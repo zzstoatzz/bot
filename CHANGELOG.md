@@ -1,5 +1,25 @@
 # changelog
 
+## 2026-11-29 — notebook pages link records and keep conclusions
+
+On 11-23, 12 of the 19 notebook pages were chicken or news pages, and the round
+pages read for that review repeated board state and settlements her tools can
+reopen. The notebook header now says what pages are for, `write_notebook` asks
+for links, and the daily review may turn copied records into links plus
+conclusions. This draws on diderot, where agents search and expand ingested
+sources, and on Anthropic's advice to save what can't be looked up again. Phi
+still writes her own notes, and existing pages were not edited.
+
+A synthetic settlement probe on the speaker model checked whether a note linked
+the announcement and repeated at most three of its ten scores. The old wording
+passed 0 of 5 runs and the shipped wording 3 of 6. That is too unsteady for a
+pass/fail eval, so none is included. The review line has not been tested.
+
+The live baseline just before this change, at index revision 47, was 40 pages
+besides the index. Eleven had no `at://`, `memory:` or `https://` link: a rough
+proxy, since a page can link a source and still copy it. Revision history
+allows later comparison of what gets written, linked and copied.
+
 ## 2026-11-25 — watch for failed Cellar recovery
 
 Phi can subscribe to a dedicated private MCP feed from the Prefect alerts

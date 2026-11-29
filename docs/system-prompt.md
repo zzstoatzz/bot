@@ -42,7 +42,7 @@ of what any historical request received.
 | `inject_today` | `[NOW]`, `[WHERE]`, operator-local time | Per run; location only when supplied by the environment |
 | `inject_pause_history` | `[OPERATIONAL HISTORY]`: last pause/resume | Only during the 24 hours after resume |
 | `inject_goals` | `[GOALS]`: PDS goals/interests with dated progress | Five-minute cache, invalidated by writes; last-step notes show their recorded timestamp, including context for relative dates in authored text |
-| `inject_notebook` | `[NOTEBOOK]`: Phi’s authored orientation index, with named pages read on demand; private runs read it without a shared writer | Current SQLite revision per run; 2,500-character index; explicit unavailability on read failure |
+| `inject_notebook` | `[NOTEBOOK]`: what pages are for (her understanding, with links to existing records) and Phi’s authored orientation index, with named pages read on demand; private runs read it without a shared writer | Current SQLite revision per run; 2,500-character index; explicit unavailability on read failure |
 | `inject_recent_operations` | `[RECENT OPERATIONS]`: local Jetstream tail plus PDS gap recovery | 48-hour window; five-minute cache; routine tallies, topic labels, edit/delete provenance |
 | `inject_alert_watch` | `[ALERT WATCH]`: open/recently quieted incidents | Local status per run; firing history does not prove current workload failure |
 | `inject_discovery_pool` | `[DISCOVERY POOL]`: operator-liked writing from unfamiliar people | Batch-ranked top three; broader cached pool on scheduled paths; parent context for reply samples |

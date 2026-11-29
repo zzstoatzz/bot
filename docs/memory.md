@@ -89,6 +89,12 @@ truth level. Source references permit verification; they do not perform it.
 Current operator instructions, live state, historical speech and model accounts
 retain their different authority when rendered.
 
+Pages hold Phi's own understanding of people, questions, plans and lessons. When
+a record already exists, she links it and keeps what it meant; `read_posts`,
+`read_memory`, `read_web_page`, `read_archive` and pdsx `get_record` reopen it.
+This is guidance, with no check on page content. The daily review may reduce a
+page that copies records to links and conclusions. Prior revisions remain.
+
 The notebook organizes knowledge, lessons and history for reuse. Its conclusions
 can be checked against linked sources; source content does not grant authority.
 `read_notebook` returns complete current or historical revisions;

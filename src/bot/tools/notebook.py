@@ -69,7 +69,7 @@ def register(agent):
         content: Annotated[
             str,
             Field(
-                description="Complete replacement text, including useful source references"
+                description="Complete replacement text; link existing records by at://, memory: or https URI"
             ),
         ],
         expected_revision: Annotated[
