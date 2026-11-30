@@ -51,12 +51,12 @@ TRADING_LOCKS_H = 30.0
 class Policy(BaseModel):
     """A declared policy. Hours count from the start of the round's posting day (00:00 UTC); trading runs from hour 6 to the lock at hour 30."""
 
-    rank_by: Literal["likes", "price"] = Field(
+    rank_by: Literal["likes", "price", "cheapest"] = Field(
         "likes",
-        description="How names are ranked when choosing candidates, highest first: 'price' starts with the most expensive name",
+        description="How names are ranked when choosing candidates: 'likes' starts with the most liked name, 'price' with the most expensive, 'cheapest' with the least expensive",
     )
     top_k: int = Field(
-        5, ge=1, le=25, description="Only the K highest names by rank_by are candidates"
+        5, ge=1, le=25, description="Only the first K names by rank_by are candidates"
     )
     start_hour: float = Field(8.0, ge=TRADING_OPENS_H, le=TRADING_LOCKS_H)
     end_hour: float = Field(24.0, ge=TRADING_OPENS_H, le=TRADING_LOCKS_H)
@@ -185,8 +185,12 @@ def replay_round(policy: Policy, rnd: Round, cash: float) -> tuple[RoundResult, 
             if st is not None:
                 board[did] = st
         if board:
-            key = 1 if policy.rank_by == "price" else 2
-            ranked = sorted(board, key=lambda d: board[d][key], reverse=True)
+            if policy.rank_by == "cheapest":
+                # stored order can follow final standings, so ties break on the DID
+                ranked = sorted(board, key=lambda d: (board[d][1], d))
+            else:
+                key = 1 if policy.rank_by == "price" else 2
+                ranked = sorted(board, key=lambda d: board[d][key], reverse=True)
             for did in list(held):
                 pos = held[did]
                 _, p, _likes, vel = board.get(did, (0, 0.0, 0, 0.0))
@@ -360,6 +364,10 @@ def report(policy: Policy, rounds: Iterable[Round], holdout: int) -> str:
         "a buy fills at the chart price + 2% spread + the size curve; heavy order flow at the time isn't in the history, so busy rounds fill better here than they would live.",
         "only each round's final top 25 have charts, so every candidate here is a name that ended top 25. keep top_k small: the bias is mildest among current leaders.",
     ]
+    if policy.rank_by == "cheapest":
+        lines.append(
+            "ranking cheapest first makes that bias worst: cheap names that finished outside the top 25 are missing, and they all lost. a positive result here isn't evidence of an edge. a clearly negative one is evidence against this policy, unless it comes from buys over $25 below about 0.05¢, where the fill model overcharges."
+        )
     if held_out.rounds < 30:
         lines.append(
             f"the holdout is {held_out.rounds} rounds; fewer than 30 is not enough to go live on."

@@ -1,5 +1,15 @@
 # changelog
 
+## 2026-11-30 — chicken backtests can rank cheapest first
+
+`rank_by="cheapest"` starts with the least expensive names, the test phi meant
+to run when `rank_by="price"` gave her the most expensive ones. Price ties
+break on the DID, so stored order can't leak final standings into the picks.
+Only a round's final top 25 have charts, so losing cheap names outside it are
+missing. These reports warn that a positive result isn't evidence of an edge.
+A loss can also come from the fill model, which overcharges for buys over $25
+below about 0.05¢, so they say that too.
+
 ## 2026-11-30 — chicken backtests skip rounds nobody could trade
 
 Top Chicken trading closed on 11-23, but the site kept settling rounds and

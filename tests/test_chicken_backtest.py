@@ -149,6 +149,34 @@ def test_top_k_by_price_follows_the_favorite():
     assert [e.did for e in result.entries] == ["fav"]
 
 
+def test_cheapest_ranks_the_lowest_prices_first():
+    names = [
+        _chart(did, [(7, p, 10, 1)])
+        for did, p in (("a", 0.04), ("b", 0.01), ("c", 0.03), ("d", 0.02))
+    ]
+    policy = Policy(rank_by="cheapest", top_k=2, start_hour=8, end_hour=9)
+    result, _ = replay_round(policy, _round("a", *names), 1000)
+    assert [e.did for e in result.entries] == ["b", "d"]
+
+
+def test_cheapest_breaks_price_ties_without_using_stored_order():
+    names = [_chart(did, [(7, 0.0001, 10, 1)]) for did in ("c", "a", "b")]
+    policy = Policy(rank_by="cheapest", top_k=2, start_hour=8, end_hour=9)
+    picks = [
+        [e.did for e in replay_round(policy, _round("c", *order), 1000)[0].entries]
+        for order in (names, names[::-1])
+    ]
+    assert picks == [["a", "b"], ["a", "b"]]
+
+
+def test_only_cheapest_reports_carry_the_missing_losers_warning():
+    rounds = [_round("cheap", CHEAP_WINNER, FAVORITE)]
+    warning = "positive result here isn't evidence of an edge"
+    assert warning in report(Policy(rank_by="cheapest"), rounds, holdout=10)
+    for rank_by in ("likes", "price"):
+        assert warning not in report(Policy(rank_by=rank_by), rounds, holdout=10)
+
+
 def test_cash_resets_on_each_monday_round():
     losing = Policy(
         entry_max_price=0.05,
