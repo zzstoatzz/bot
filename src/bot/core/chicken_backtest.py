@@ -52,10 +52,11 @@ class Policy(BaseModel):
     """A declared policy. Hours count from the start of the round's posting day (00:00 UTC); trading runs from hour 6 to the lock at hour 30."""
 
     rank_by: Literal["likes", "price"] = Field(
-        "likes", description="How names are ranked when choosing candidates"
+        "likes",
+        description="How names are ranked when choosing candidates, highest first: 'price' starts with the most expensive name",
     )
     top_k: int = Field(
-        5, ge=1, le=25, description="Only the top K names by rank_by are candidates"
+        5, ge=1, le=25, description="Only the K highest names by rank_by are candidates"
     )
     start_hour: float = Field(8.0, ge=TRADING_OPENS_H, le=TRADING_LOCKS_H)
     end_hour: float = Field(24.0, ge=TRADING_OPENS_H, le=TRADING_LOCKS_H)

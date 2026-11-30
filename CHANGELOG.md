@@ -1,5 +1,20 @@
 # changelog
 
+## 2026-11-30 — chicken backtests skip rounds nobody could trade
+
+Top Chicken trading closed on 11-23, but the site kept settling rounds and
+publishing model prices. Today's backtests stored 11-23, 11-24 and 11-25, so
+their results include buys nobody could have made. Syncs now store a round only
+if its result lists `top_traders`. In a scan of every round from 07-01 to
+11-28, that list was filled for all 142 settled rounds through 11-22 and empty
+for all 6 settled since. Untraded rounds don't count toward the three-round
+limit, so a sync can reach the next traded round.
+
+Two backtests started together had both fetched 11-23, and one failed to store
+it. Syncs now run one at a time. Void rounds no longer use up holdout slots.
+The policy fields now say that ranking is highest first: `price` starts with
+the most expensive names.
+
 ## 2026-11-29 — notebook pages link records and keep conclusions
 
 On 11-23, 12 of the 19 notebook pages were chicken or news pages, and the round
