@@ -621,7 +621,7 @@ def register(agent):
             Field(
                 ge=10,
                 le=120,
-                description="How many of the most recent settled rounds are held out for scoring.",
+                description="How many of the most recent settled rounds are held out for scoring; void rounds don't count.",
             ),
         ] = 30,
     ) -> str:

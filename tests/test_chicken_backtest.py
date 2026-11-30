@@ -180,6 +180,22 @@ def test_walk_forward_scores_the_holdout_apart():
     assert "ended top 25" in text
 
 
+def test_void_rounds_do_not_use_up_holdout_slots():
+    policy = Policy(entry_max_price=0.05, start_hour=8, end_hour=9)
+    rounds = [
+        _round(
+            "cheap",
+            CHEAP_WINNER,
+            rid=f"2026-11-{d:02d}",
+            status="void" if d == 9 else "settled",
+        )
+        for d in range(1, 11)
+    ]
+    tuned, held, first = walk_forward(policy, rounds, holdout=3)
+    assert (tuned.rounds, held.rounds, first) == (6, 3, "2026-11-07")
+    assert held.median_pnl == pytest.approx(25 / buy_fill_price(0.02, 25) - 25)
+
+
 def test_policy_rejects_an_empty_window():
     with pytest.raises(ValidationError):
         Policy(start_hour=20, end_hour=10)

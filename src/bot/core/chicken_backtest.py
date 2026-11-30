@@ -283,7 +283,8 @@ class Summary:
 
 
 def summarize(results: list[RoundResult]) -> Summary:
-    traded = [r for r in results if r.spent > 0 and not r.void]
+    scored = [r for r in results if not r.void]
+    traded = [r for r in scored if r.spent > 0]
     pnls = [r.pnl for r in results]
     peak = run = dd = 0.0
     for x in pnls:
@@ -301,10 +302,10 @@ def summarize(results: list[RoundResult]) -> Summary:
             for e in entries
         )
     return Summary(
-        rounds=len(results),
+        rounds=len(scored),
         traded=len(traded),
         total_pnl=sum(pnls),
-        median_pnl=statistics.median(pnls) if pnls else 0.0,
+        median_pnl=statistics.median(r.pnl for r in scored) if scored else 0.0,
         worst_round=min(pnls, default=0.0),
         max_drawdown=dd,
         held_winner_rate=sum(r.held_winner for r in traded) / len(traded)
@@ -322,9 +323,13 @@ def summarize(results: list[RoundResult]) -> Summary:
 def walk_forward(
     policy: Policy, rounds: Iterable[Round], holdout: int
 ) -> tuple[Summary, Summary, str]:
-    """Replay all rounds once (so season cash carries), then split results at the holdout."""
+    """Replay all rounds once (so season cash carries), then split results at the holdout.
+
+    The holdout is the last `holdout` rounds that weren't void.
+    """
     results = replay(policy, rounds)
-    cut = max(len(results) - holdout, 0)
+    scored = [i for i, r in enumerate(results) if not r.void]
+    cut = scored[-holdout] if len(scored) > holdout else 0
     first = results[cut].round if cut < len(results) else "none"
     return summarize(results[:cut]), summarize(results[cut:]), first
 
