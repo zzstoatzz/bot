@@ -125,6 +125,9 @@ Trade restrictions are enforced by the trade tool, outside heuristic retrieval:
 `core/chicken_history.py` keeps a local copy of settled market rounds in
 `/data/chicken_history.sqlite3`: each round's result, its published top 25 and
 their price/likes charts, fetched once at a pace the market's small API can take.
+Syncs run one at a time. They store a round only if its result lists
+`top_traders`, because the site keeps settling and charting rounds while
+trading is closed.
 `core/chicken_backtest.py` replays a parametric policy over that copy with a fill
 model fitted from live quotes, and scores it walk-forward: tuned before a holdout,
 judged only on it. Phi reaches it through `backtest_chicken_policy`. Only the

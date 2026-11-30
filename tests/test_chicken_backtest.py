@@ -1,6 +1,7 @@
 """Replay of declared chicken policies over stored rounds."""
 
 import asyncio
+import time
 from datetime import date
 
 import pytest
@@ -211,6 +212,7 @@ def test_history_round_trips_and_never_refetches(tmp_path, monkeypatch):
                 {
                     "round": meta,
                     "standings": [{"did": "did:a", "handle": "a.test", "likes": 9}],
+                    "top_traders": [{"user_did": "did:t", "pnl": 1}],
                 },
             )
         if "/chart/" in url:
@@ -266,3 +268,90 @@ def test_concurrent_syncs_fetch_each_round_once(tmp_path, monkeypatch):
 
     assert sorted(asyncio.run(both())) == [0, 2]
     assert fetched == ["2026-11-19", "2026-11-20"]
+
+
+class _Resp:
+    status_code = 200
+
+    def __init__(self, body: dict):
+        self._body = body
+
+    def json(self):
+        return self._body
+
+    def raise_for_status(self):
+        pass
+
+
+def _market(monkeypatch, traders: dict[str, list], settled_at: int = WS) -> list[str]:
+    """Serve a settled result for each round in `traders`; return the URLs fetched."""
+    calls: list[str] = []
+
+    async def fake_get(client, url):
+        calls.append(url)
+        if "/chart/" in url:
+            return _Resp({"ticks": [[WS + 7 * H, 0.1, 3, 1.0, 0.1]]})
+        meta = {
+            "status": "settled",
+            "window_start": WS,
+            "lock_at": WS + 30 * H,
+            "winner_did": "did:a",
+            "settled_at": settled_at,
+        }
+        return _Resp(
+            {
+                "round": meta,
+                "standings": [{"did": "did:a", "handle": "a.test", "likes": 9}],
+                "top_traders": traders[url.rsplit("/", 1)[-1]],
+            }
+        )
+
+    monkeypatch.setattr(chicken_history, "_get", fake_get)
+    monkeypatch.setattr(chicken_history, "FIRST_ROUND", date(2026, 11, 22))
+    return calls
+
+
+TRADED = [{"user_did": "did:t", "pnl": 1}]
+
+
+def test_limited_sync_passes_over_rounds_nobody_traded(tmp_path, monkeypatch):
+    traders = {f"2026-11-{d}": [] for d in range(23, 28)}
+    traders |= {"2026-11-22": TRADED, "2026-11-28": TRADED}
+    calls = _market(monkeypatch, traders)
+    db = tmp_path / "h.sqlite3"
+    assert asyncio.run(chicken_history.sync(db, today=date(2026, 11, 23))) == 1
+
+    added = asyncio.run(chicken_history.sync(db, today=date(2026, 11, 29), limit=3))
+    assert added == 1
+    assert [r.id for r in chicken_history.load(db)] == ["2026-11-22", "2026-11-28"]
+    assert not any("/chart/2026-11-23/" in u for u in calls)
+
+
+def test_rounds_nobody_traded_are_checked_once(tmp_path, monkeypatch):
+    calls = _market(monkeypatch, {"2026-11-22": TRADED, "2026-11-23": []})
+    db = tmp_path / "h.sqlite3"
+    asyncio.run(chicken_history.sync(db, today=date(2026, 11, 24)))
+    calls.clear()
+    asyncio.run(chicken_history.sync(db, today=date(2026, 11, 24), limit=3))
+    assert calls == []
+
+
+def test_a_just_settled_round_without_traders_is_checked_again(tmp_path, monkeypatch):
+    traders = {"2026-11-22": TRADED, "2026-11-23": []}
+    _market(monkeypatch, traders, settled_at=int(time.time()))
+    db = tmp_path / "h.sqlite3"
+    assert asyncio.run(chicken_history.sync(db, today=date(2026, 11, 24))) == 1
+    traders["2026-11-23"] = TRADED
+    again = asyncio.run(chicken_history.sync(db, today=date(2026, 11, 24), limit=3))
+    assert again == 1
+
+
+def test_sync_fails_if_results_stop_listing_traders(tmp_path, monkeypatch):
+    async def fake_get(client, url):
+        return _Resp({"round": {"status": "settled"}, "standings": []})
+
+    monkeypatch.setattr(chicken_history, "_get", fake_get)
+    with pytest.raises(KeyError, match="top_traders"):
+        asyncio.run(
+            chicken_history.sync(tmp_path / "h.sqlite3", today=date(2026, 7, 2))
+        )

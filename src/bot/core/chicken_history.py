@@ -5,6 +5,12 @@ or settled), the 25 published standings, and each standing's price/likes chart.
 A round that is not settled yet is skipped and picked up on a later sync, so
 after the first backfill a sync costs one new round (~10MB of charts).
 
+The site can close trading while it keeps settling rounds and publishing their
+model prices. Nobody could have bought at those prices, so a round is stored
+only if its result lists `top_traders`, the traders' P&L for that round. On
+2026-11-30 that list was filled for all 142 settled rounds through 2026-11-22
+and empty for all 6 settled rounds from 2026-11-23, when trading closed.
+
 `/api/results/{round}` publishes only the final top 25 by likes, while a live
 round carries ~150 contenders. A policy replayed here can only choose among
 names that finished in that top 25, which flatters it; `chicken_backtest`
@@ -16,6 +22,7 @@ import contextlib
 import json
 import logging
 import sqlite3
+import time
 import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -30,6 +37,7 @@ API = "https://topchicken.cee.wtf/api"
 DB_PATH = Path("/data/chicken_history.sqlite3")
 FIRST_ROUND = date(2026, 7, 1)
 REQUEST_SPACING_S = 1.5
+UNTRADED_FINAL_AFTER_S = 24 * 3600
 
 _sync_lock = asyncio.Lock()
 
@@ -49,6 +57,7 @@ CREATE TABLE IF NOT EXISTS charts (
     ticks BLOB NOT NULL,
     PRIMARY KEY (round, did)
 );
+CREATE TABLE IF NOT EXISTS untraded (id TEXT PRIMARY KEY);
 """
 
 
@@ -102,8 +111,11 @@ async def _get(client: httpx.AsyncClient, url: str) -> httpx.Response:
 
 async def _fetch_round(
     client: httpx.AsyncClient, round_id: str
-) -> tuple[dict, list[dict]] | None:
-    """A settled or void round's result and its charts; None until it settles."""
+) -> tuple[dict, list[dict] | None] | None:
+    """A settled or void round's result and its charts; None until it settles.
+
+    The charts are None, and not downloaded, when nobody traded the round.
+    """
     r = await _get(client, f"{API}/results/{round_id}")
     if r.status_code == 404:
         return None
@@ -112,6 +124,8 @@ async def _fetch_round(
     meta = data.get("round") or {}
     if meta.get("status") not in ("settled", "void"):
         return None
+    if not data["top_traders"]:
+        return meta, None
     charts = []
     for s in data.get("standings") or []:
         c = await _get(client, f"{API}/chart/{round_id}/{s['did']}")
@@ -126,9 +140,11 @@ async def sync(
     """Fetch settled rounds not stored yet; return how many were added.
 
     With `limit`, only rounds after the newest stored one are tried, at most
-    `limit` of them, and an empty store fetches nothing: the full backfill is
-    a separate one-time run, never a side effect of a tool call. Syncs run one
-    at a time, so parallel tool calls never fetch the same round twice.
+    `limit` of them are added, and an empty store fetches nothing: the full
+    backfill is a separate one-time run, never a side effect of a tool call.
+    Rounds nobody traded don't count toward `limit`, and are not checked again
+    once they have been settled for a day. Syncs run one at a time, so parallel
+    tool calls never fetch the same round twice.
     """
     async with _sync_lock:
         with contextlib.closing(connect(path)) as db:
@@ -137,23 +153,31 @@ async def sync(
 
 async def _sync(db: sqlite3.Connection, today: date | None, limit: int | None) -> int:
     have = {row[0] for row in db.execute("SELECT id FROM rounds")}
+    untraded = {row[0] for row in db.execute("SELECT id FROM untraded")}
     last = (today or datetime.now(UTC).date()) - timedelta(days=1)
     wanted = []
     d = FIRST_ROUND
     while d <= last:
-        if d.isoformat() not in have:
+        if d.isoformat() not in have | untraded:
             wanted.append(d.isoformat())
         d += timedelta(days=1)
     if limit is not None:
         newest = max(have, default=None)
-        wanted = [r for r in wanted if newest and r > newest][:limit]
+        wanted = [r for r in wanted if newest and r > newest]
     added = 0
     async with httpx.AsyncClient(timeout=60.0) as client:
         for round_id in wanted:
+            if added == limit:
+                break
             fetched = await _fetch_round(client, round_id)
             if fetched is None:
                 continue
             meta, charts = fetched
+            if charts is None:
+                if meta["settled_at"] < time.time() - UNTRADED_FINAL_AFTER_S:
+                    with db:
+                        db.execute("INSERT INTO untraded VALUES (?)", (round_id,))
+                continue
             with db:
                 db.execute(
                     "INSERT INTO rounds VALUES (?, ?, ?, ?, ?)",
