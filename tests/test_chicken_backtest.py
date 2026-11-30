@@ -1,5 +1,8 @@
 """Replay of declared chicken policies over stored rounds."""
 
+import asyncio
+from datetime import date
+
 import pytest
 from pydantic import ValidationError
 
@@ -216,9 +219,6 @@ def test_history_round_trips_and_never_refetches(tmp_path, monkeypatch):
 
     monkeypatch.setattr(chicken_history, "_get", fake_get)
     db = tmp_path / "h.sqlite3"
-    import asyncio
-    from datetime import date
-
     assert asyncio.run(chicken_history.sync(db, today=date(2026, 11, 21))) == 1
     first = len(calls)
     assert asyncio.run(chicken_history.sync(db, today=date(2026, 11, 21))) == 0
@@ -229,9 +229,6 @@ def test_history_round_trips_and_never_refetches(tmp_path, monkeypatch):
 
 
 def test_a_limited_sync_never_backfills(tmp_path, monkeypatch):
-    import asyncio
-    from datetime import date
-
     calls: list[str] = []
 
     async def fake_get(client, url):
@@ -246,3 +243,26 @@ def test_a_limited_sync_never_backfills(tmp_path, monkeypatch):
 
 def test_report_says_when_no_history_is_loaded():
     assert "hasn't been loaded" in report(Policy(), [], holdout=30)
+
+
+def test_concurrent_syncs_fetch_each_round_once(tmp_path, monkeypatch):
+    fetched: list[str] = []
+
+    async def fake_fetch(client, round_id):
+        fetched.append(round_id)
+        await asyncio.sleep(0)
+        meta = {"status": "settled", "window_start": WS, "lock_at": WS + 30 * H}
+        return meta, []
+
+    monkeypatch.setattr(chicken_history, "_fetch_round", fake_fetch)
+    monkeypatch.setattr(chicken_history, "FIRST_ROUND", date(2026, 11, 19))
+    db = tmp_path / "h.sqlite3"
+
+    async def both():
+        return await asyncio.gather(
+            chicken_history.sync(db, today=date(2026, 11, 21)),
+            chicken_history.sync(db, today=date(2026, 11, 21)),
+        )
+
+    assert sorted(asyncio.run(both())) == [0, 2]
+    assert fetched == ["2026-11-19", "2026-11-20"]

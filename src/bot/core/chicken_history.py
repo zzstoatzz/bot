@@ -12,6 +12,7 @@ limits choices to the current top K and names this bias in every report.
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 import sqlite3
@@ -29,6 +30,8 @@ API = "https://topchicken.cee.wtf/api"
 DB_PATH = Path("/data/chicken_history.sqlite3")
 FIRST_ROUND = date(2026, 7, 1)
 REQUEST_SPACING_S = 1.5
+
+_sync_lock = asyncio.Lock()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS rounds (
@@ -124,9 +127,15 @@ async def sync(
 
     With `limit`, only rounds after the newest stored one are tried, at most
     `limit` of them, and an empty store fetches nothing: the full backfill is
-    a separate one-time run, never a side effect of a tool call.
+    a separate one-time run, never a side effect of a tool call. Syncs run one
+    at a time, so parallel tool calls never fetch the same round twice.
     """
-    db = connect(path)
+    async with _sync_lock:
+        with contextlib.closing(connect(path)) as db:
+            return await _sync(db, today, limit)
+
+
+async def _sync(db: sqlite3.Connection, today: date | None, limit: int | None) -> int:
     have = {row[0] for row in db.execute("SELECT id FROM rounds")}
     last = (today or datetime.now(UTC).date()) - timedelta(days=1)
     wanted = []
@@ -171,7 +180,6 @@ async def sync(
                 )
             added += 1
             logger.info("chicken history: stored %s (%d charts)", round_id, len(charts))
-    db.close()
     return added
 
 
