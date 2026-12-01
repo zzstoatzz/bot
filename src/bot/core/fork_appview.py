@@ -18,12 +18,12 @@ from datetime import UTC, datetime
 from typing import Any
 
 from atproto import models
-from atproto_client.models.dot_dict import DotDict
 
 from bot.config import settings
 from bot.core.atproto_client import BotClient, bot_client
 from bot.core.ops_log import record_local_write
 from bot.core.rich_text import create_facets
+from bot.core.xrpc import query_params
 
 logger = logging.getLogger("bot.fork_appview")
 
@@ -94,9 +94,7 @@ class ForkAppView:
         proxied.request.set_additional_headers({"atproto-proxy": self.app.service})
         nsid = f"{self.app.namespace}.{method}"
         if kind == "query":
-            # the SDK accepts a DotDict here at runtime; its annotation
-            # names only its own generated params models
-            response = proxied.invoke_query(nsid, params=DotDict(arguments))  # ty: ignore[invalid-argument-type]
+            response = proxied.invoke_query(nsid, params=query_params(arguments))
         else:
             response = proxied.invoke_procedure(
                 nsid,

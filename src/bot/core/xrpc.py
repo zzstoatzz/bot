@@ -14,13 +14,27 @@ from typing import Any
 import dns.asyncresolver
 import httpx
 from atproto_client.exceptions import RequestErrorBase
-from atproto_client.models.dot_dict import DotDict
+from atproto_client.models.base import ParamsModelBase
+from pydantic import ConfigDict
 
 from bot.config import settings
 from bot.core import identity
 from bot.core.atproto_client import bot_client
 
 NSID = re.compile(r"^[a-zA-Z][a-zA-Z0-9-]*(\.[a-zA-Z][a-zA-Z0-9-]*){2,}$")
+
+
+class QueryParams(ParamsModelBase):
+    """Parameters for a query the SDK has no generated model for."""
+
+    model_config = ConfigDict(extra="allow")
+
+
+def query_params(arguments: dict[str, Any]) -> QueryParams:
+    # the SDK drops None from a model's parameters; "" still sends `name=`
+    return QueryParams.model_validate(
+        {name: "" if value is None else value for name, value in arguments.items()}
+    )
 
 
 def split_nsid(reference: str) -> tuple[str, str]:
@@ -90,10 +104,8 @@ def _invoke(
     client.request.set_additional_headers({"atproto-proxy": service})
     try:
         if kind == "query":
-            # the SDK accepts a DotDict here at runtime; its annotation
-            # names only its own generated params models
-            params = DotDict(arguments) if arguments else None
-            response = client.invoke_query(nsid, params=params)  # ty: ignore[invalid-argument-type]
+            params = query_params(arguments) if arguments else None
+            response = client.invoke_query(nsid, params=params)
         elif arguments is None:
             response = client.invoke_procedure(nsid)
         else:

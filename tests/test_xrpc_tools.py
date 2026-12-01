@@ -2,6 +2,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
 from atproto_client.exceptions import BadRequestError
 from atproto_client.models.common import XrpcError
@@ -11,7 +12,7 @@ from pydantic_ai import Agent
 from pydantic_ai.models.test import TestModel
 
 from bot.core import xrpc as core
-from bot.core.xrpc import authority_domain, service_for, split_nsid
+from bot.core.xrpc import authority_domain, query_params, service_for, split_nsid
 from bot.tools import xrpc
 from bot.tools._helpers import PhiDeps
 
@@ -78,6 +79,21 @@ def test_authority_domain_reverses_all_but_the_name():
     )
     with pytest.raises(ValueError):
         split_nsid("https://delve.town")
+
+
+@pytest.mark.parametrize(
+    "arguments,sent",
+    [
+        ({"limit": 1, "cursor": None}, "limit=1&cursor="),
+        ({"uris": ["a", "b"], "off": False}, "uris=a&uris=b&off=false"),
+        ({"seenAt": "x", "snake_case": 1}, "seenAt=x&snake_case=1"),
+        ({"model_config": "x", "json": "y"}, "model_config=x&json=y"),
+        ({"_private": 1, "self": 2}, "_private=1&self=2"),
+    ],
+)
+def test_query_params_reach_the_service_unchanged(arguments, sent):
+    params = get_model_as_dict(query_params(arguments))
+    assert str(httpx.QueryParams(params)) == sent
 
 
 def test_only_enabled_methods_have_a_service():
