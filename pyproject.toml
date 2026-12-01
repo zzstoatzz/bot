@@ -41,6 +41,9 @@ extend-select = ["I", "UP", "TID251"]
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "pytest.mark.asyncio".msg = "asyncio_mode is auto; drop the marker"
 
+[tool.ty.analysis]
+respect-type-ignore-comments = false
+
 [tool.pytest.ini_options]
 # bare `pytest` collects only the deterministic suite. evals/ calls a live
 # model and asserts on sampled output, so it flakes by construction and a
