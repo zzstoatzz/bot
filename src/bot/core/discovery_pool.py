@@ -92,7 +92,7 @@ async def _fetch_pool() -> list[_Entry]:
     if not isinstance(data, list):
         logger.warning(f"discovery pool returned non-list: {type(data).__name__}")
         return []
-    return data  # type: ignore[return-value]
+    return data
 
 
 async def _has_interaction(memory: NamespaceMemory, handle: str) -> bool:

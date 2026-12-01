@@ -251,7 +251,7 @@ def test_merge_prefers_event_rows_and_backfills_snapshot():
             "local": False,
         },
     ]
-    merged = _merge(event_rows, snapshot)  # type: ignore[arg-type]
+    merged = _merge(event_rows, snapshot)
     summaries = [r["summary"] for r in merged]
     assert "gap-fill" in summaries
     assert "stale" not in summaries
