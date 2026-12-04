@@ -289,3 +289,18 @@ async def test_alert_wakeup_includes_fresh_workload_evidence(monkeypatch):
     await phi.process_alerts("old entrypoint failure")
     read.assert_awaited_once_with(fresh=True)
     assert "later-success" in phi._run_agent.call_args.kwargs["prompt"]
+
+
+def test_a_rematch_keeps_the_quiet_evaluation_until_the_next_incident():
+    incidents, cursor = gate_firings([_state()], {}, {}, T0)
+    quiet = _state(has_matches=False, last_run="2026-08-17T00:10:00Z")
+    incidents, cursor = gate_firings([quiet], incidents, cursor, T0 + 600)
+    again = _state(last_run="2026-08-17T00:20:00Z")
+    opened, incidents, cursor = fold_firing(again, incidents, cursor, T0 + 1200)
+    assert not opened
+    assert quiet["last_run"] in render_alert_watch(incidents, T0 + 1200)
+    assert incidents[again["key"]]["detail_at"] == again["last_run"]
+    later = T0 + 1200 + QUIET_CLOSE_SECONDS
+    incidents, cursor = gate_firings([quiet], incidents, cursor, later)
+    _, incidents, _ = fold_firing(again, incidents, cursor, later + 1)
+    assert "last_no_match_at" not in incidents[again["key"]]

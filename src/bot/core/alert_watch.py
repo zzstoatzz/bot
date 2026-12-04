@@ -243,6 +243,8 @@ def gate_firings(
                     if state["active"] and not state["snoozed"]
                     else "monitor inactive or snoozed"
                 )
+                if inc["observation"] == "no matches" and state.get("last_run"):
+                    inc["last_no_match_at"] = state["last_run"]
                 inc["observed_ts"] = now_ts
                 inc["evaluation_at"] = state.get("last_run") or ""
             if (
@@ -355,6 +357,8 @@ def render_alert_watch(incidents: dict[str, dict[str, Any]], now_ts: float) -> s
             if inc.get("detail")
             else ""
         )
+        if last_quiet := inc.get("last_no_match_at"):
+            detail += f"\n  latest observed evaluation without matches: {last_quiet}"
         observation = inc.get("observation", "unknown; historical record")
         evaluation = inc.get("evaluation_at") or "unknown"
         lines.append(

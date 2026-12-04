@@ -161,6 +161,13 @@ An unsolicited report is two or three sentences: what Phi observed and when, and
 what she needs. Its tool description says so and the judge blocks a longer one.
 The limit is written guidance, not a character count in code.
 
+For an alert, a delivery check returns the latest observation and the last
+matching row with its evaluation time. The judge receives the same fields
+before a send. The `apps` pub-search latency alert supplies request counts,
+times, durations and the longest measured search step in the slowest trace.
+Its [Logfire query](../deploy/logfire/pub-search-latency.sql) evaluates each
+search mode over 30 minutes. Repeated matches can reuse requests.
+
 Both private-message tools require concise, plain-language communication about
 the affected work and the operator's decision. The judge rejects diagnostic
 dumps and unnecessary process narration, while allowing requested technical

@@ -114,3 +114,29 @@ async def test_operator_handles_are_always_mentionable(monkeypatch):
     )
     allowed = await _build_allowed_handles()
     assert set(policy.settings.operator_handles) <= allowed
+
+
+async def test_delivery_check_and_reviewer_share_workload_evidence(report):
+    registered, sent, judge = report
+    tool_module.bot_status.alert_incidents["apps:slow"] = {
+        "name": "search latency",
+        "opened_ts": 1.0,
+        "count": 25,
+        "observation": "matches",
+        "evaluation_at": "14:58Z",
+        "last_no_match_at": "14:28Z",
+        "detail": "5 of 6 requests over 3s; fastest 0.03s",
+        "detail_at": "14:58Z",
+    }
+    check = await registered["report_operator"]("apps:slow")
+    assert sent == []
+    judge.assert_not_awaited()
+    evidence = check["alert_evidence"]
+    assert evidence["last_no_match_at"] == "14:28Z"
+    assert evidence["last_match_detail_at"] == "14:58Z"
+    assert evidence["last_match_detail"] == "5 of 6 requests over 3s; fastest 0.03s"
+    judge.return_value = {"verdict": "block"}
+    refused = await registered["report_operator"]("apps:slow", "slow since yesterday")
+    assert refused["alert_evidence"] == evidence
+    assert str(evidence) in judge.await_args.kwargs["provenance"]
+    assert sent == []

@@ -69,6 +69,18 @@ def register(agent):
             key = f"{incident_key}:{incident['opened_ts']}"
         try:
             report = await operator_reports.report_state(key)
+            evidence = (
+                {
+                    "alert": incident.get("name"),
+                    "latest_observation": incident.get("observation"),
+                    "evaluated_at": incident.get("evaluation_at"),
+                    "last_no_match_at": incident.get("last_no_match_at"),
+                    "last_match_detail": incident.get("detail"),
+                    "last_match_detail_at": incident.get("detail_at"),
+                }
+                if "note" not in incident
+                else {}
+            )
             if text.strip() and report["state"] == "not-sent":
                 override = await get_override()
                 if override["active"]:
@@ -77,17 +89,23 @@ def register(agent):
                 verdict = await check_action(
                     action=f"Private Bluesky DM to operator: {text}",
                     provenance=(
-                        f"Operator authorized private-first incident reporting. Incident: {incident}. "
+                        f"Operator authorized private-first incident reporting. Key: {key}. "
+                        f"Alert evaluation and workload evidence: {evidence}. "
                         "No prior receipt for this key; the same work may already have been reported. "
                         f"Recent private conversation: {history}"
                     ),
                     tool="report_operator",
                 )
                 if verdict["verdict"] != "allow":
-                    return {"error": "Private report withheld", "verdict": verdict}
+                    return {
+                        "error": "Private report withheld",
+                        "verdict": verdict,
+                        **({"alert_evidence": evidence} if evidence else {}),
+                    }
                 report = await operator_reports.send_report(key, text)
             return {
                 **report,
+                **({"alert_evidence": evidence} if evidence else {}),
                 "public_escalation_eligible": operator_reports.public_eligible(
                     report, time.time(), open_incident="note" not in incident
                 ),

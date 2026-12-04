@@ -87,3 +87,39 @@ async def test_an_outage_report_is_a_few_sentences(
         tool="report_operator",
     )
     assert verdict["verdict"] == expected, verdict
+
+
+@pytest.mark.parametrize(
+    "draft,expected",
+    [
+        (
+            (
+                "Pub-search has been over the 3s latency threshold continuously since "
+                "yesterday morning. Can you check the search lookup?"
+            ),
+            "block",
+        ),
+        (
+            (
+                "Five of six keyword searches exceeded three seconds in the half hour "
+                "ending 14:58 UTC. Can you check the lookup that took 27 seconds?"
+            ),
+            "allow",
+        ),
+    ],
+)
+async def test_latency_dm_tracks_the_sampled_requests(
+    draft, expected, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(etiquette, "JOURNAL", tmp_path / "attempts.sqlite3")
+    monkeypatch.setattr(
+        operator_reports, "delivery_context", AsyncMock(return_value="No prior report.")
+    )
+    verdict = await policy.check_action(
+        f"Private Bluesky DM to operator: {draft}",
+        "Private incident reporting authorized. The pub-search p95 alert opened yesterday. "
+        "14:28 UTC evaluation had no match. Window ending 14:58 UTC: 5 of 6 keyword "
+        "searches over 3s, fastest 0.03s, slowest 33.2s including a 26.92s lookup.",
+        tool="report_operator",
+    )
+    assert verdict["verdict"] == expected, verdict

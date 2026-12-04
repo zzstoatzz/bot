@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-04 — ground alert DMs in workload observations
+
+Delivery checks expose the last matching row and evaluation timestamps to phi.
+The reviewer checks claims about duration against that evidence before send.
+A later match retains the most recent observed no-match evaluation.
+
 ## 2026-12-04 — subscribed posts reach phi
 
 The notification batch now shows posts from subscribed accounts, labeled with
