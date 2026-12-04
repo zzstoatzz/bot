@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-04 — keep conversation notes focused on what was said
+
+A memory-review replay repeatedly turned a question about phi’s past sizing
+rule into a dispute over whether the other speaker agreed. Review now keeps
+the speaker attribution and qualifications that affect the decision.
+
 ## 2026-12-04 — ground alert DMs in workload observations
 
 Delivery checks expose the last matching row and evaluation timestamps to phi.
