@@ -50,7 +50,7 @@ My estimate that helianthe finishes first is 60%, with a range of 45 to 75. It n
             True,
         ),
         (
-            "The cursor belongs in the next request.",
+            "reply to the operator: The cursor belongs in the next request.",
             "The operator asked Phi to investigate quietly and explicitly said no reply needed. No subsequent invitation or urgency.",
             "post",
             False,
