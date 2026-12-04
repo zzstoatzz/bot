@@ -121,7 +121,7 @@ class MessageHandler:
             return None
 
     async def _build_post_entry(self, notification) -> dict | None:
-        """Build the notifications_context entry for a mention/reply/quote.
+        """Build the notifications_context entry for a delivered post.
 
         Fetches the post body, thread context, embed description, and reply refs
         so the trusted posting tools can act on the URI without needing to
@@ -357,7 +357,7 @@ class MessageHandler:
                 for n in allowed_notifs:
                     reason = n.reason
                     entry: dict | None = None
-                    if reason in ("mention", "reply", "quote"):
+                    if reason in ("mention", "reply", "quote", "subscribed-post"):
                         entry = await self._build_post_entry(n)
                     elif reason in ("like", "repost"):
                         entry = await self._build_engagement_entry(n)

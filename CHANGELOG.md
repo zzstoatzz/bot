@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-04 — subscribed posts reach phi
+
+The notification batch now shows posts from subscribed accounts, labeled with
+their source. Previously the poller captured them and marked them seen while
+the handler skipped them.
+
 ## 2026-11-30 — chicken backtests can rank cheapest first
 
 `rank_by="cheapest"` starts with the least expensive names, the test phi meant

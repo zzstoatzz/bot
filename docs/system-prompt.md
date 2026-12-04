@@ -46,7 +46,7 @@ of what any historical request received.
 | `inject_recent_operations` | `[RECENT OPERATIONS]`: local Jetstream tail plus PDS gap recovery | 48-hour window; five-minute cache; routine tallies, topic labels, edit/delete provenance |
 | `inject_alert_watch` | `[ALERT WATCH]`: open/recently quieted incidents | Local status per run; firing history does not prove current workload failure |
 | `inject_discovery_pool` | `[DISCOVERY POOL]`: operator-liked writing from unfamiliar people | Batch-ranked top three; broader cached pool on scheduled paths; parent context for reply samples |
-| `inject_notifications` | `[NEW NOTIFICATIONS]`: received events grouped by thread | Current batch; delivered versions and hydration status remain distinct from verified reply targets |
+| `inject_notifications` | `[NEW NOTIFICATIONS]`: received events grouped by thread, with subscribed posts labeled | Current batch; delivered versions and hydration status remain distinct from verified reply targets |
 | `inject_recent_encounters` | `[RECENT ENCOUNTERS]`: captured events, mute state and prior replies | Newest eight within 48 hours; exact incoming event text is referenced rather than repeated; metadata and coverage remain |
 | `inject_user_memory` | Relevant original exchanges with dates and source references; a post from any operator account recalls all of them | Five semantic matches per author; excerpts are labelled and bounded; no synthesized impression |
 | `inject_prior_coverage` | `[PRIOR COVERAGE]`: Phi's published work relevant to incoming material | Batch/event material; feed/search reads also return coverage |

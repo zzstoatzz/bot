@@ -54,9 +54,10 @@ async def test_reply_reference_keeps_post_author_separate_from_liker():
     assert ref[3] == ""
 
 
+@pytest.mark.parametrize("reason", ["reply", "subscribed-post"])
 @pytest.mark.parametrize("failure", [False, True])
 async def test_unavailable_post_reaches_real_agent_entry_without_verified_target(
-    monkeypatch, failure
+    monkeypatch, failure, reason
 ):
     notification = (
         models.AppBskyNotificationListNotifications.Notification.model_validate(
@@ -64,7 +65,7 @@ async def test_unavailable_post_reaches_real_agent_entry_without_verified_target
                 "uri": TARGET,
                 "cid": "bafyreicaafen4qlk56o5yby5bykss5cwbf5lodep62dnw5alwft4mwrnhq",
                 "author": {"did": "did:plc:alice", "handle": "alice.test"},
-                "reason": "reply",
+                "reason": reason,
                 "indexedAt": "2026-09-05T04:59:01Z",
                 "isRead": False,
                 "record": {
@@ -95,6 +96,8 @@ async def test_unavailable_post_reaches_real_agent_entry_without_verified_target
     assert deps.notifications_context == {}
     block = _format_notifications_block(notification_input(deps))
     assert isinstance(notification.record, models.AppBskyFeedPost.Record)
+    if reason == "subscribed-post":
+        assert "subscription: @alice.test" in block
     assert notification.record.text in block
     assert notification.cid in block
     assert TARGET in block

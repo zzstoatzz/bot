@@ -272,7 +272,7 @@ def _format_notifications_block(notifications_context: dict) -> str:
         if reason == "cited":
             src = entry.get("cited_by", "")
             cited_by_source.setdefault(src, []).append(entry)
-        elif reason in ("mention", "reply", "quote"):
+        elif reason in ("mention", "reply", "quote", "subscribed-post"):
             root = entry.get("root_uri") or entry.get("uri", "")
             threads.setdefault(root, []).append(entry)
         else:
@@ -300,7 +300,8 @@ def _format_notifications_block(notifications_context: dict) -> str:
         lines.append("")
         if app_frame := _app_frame(entries):
             lines.append(app_frame)
-        frame = _thread_frame(root_uri, entries)
+        direct = [e for e in entries if e.get("reason") != "subscribed-post"]
+        frame = _thread_frame(root_uri, direct) if direct else ""
         if frame:
             lines.append(frame)
         if thread_ctx and thread_ctx != "No previous messages in this thread.":
@@ -312,7 +313,8 @@ def _format_notifications_block(notifications_context: dict) -> str:
             text = e.get("post_text", "")
             embed = e.get("embed_desc") or ""
             embed_part = f"\n  {embed}" if embed else ""
-            lines.append(f"@{handle} [{uri}]: {text}{embed_part}")
+            source = "subscription: " if e.get("reason") == "subscribed-post" else ""
+            lines.append(f"{source}@{handle} [{uri}]: {text}{embed_part}")
             if e.get("hydration_status"):
                 lines.append(
                     f"  Delivered record cid={e['event_cid']}; indexed {e.get('indexed_at', 'unknown')}. "
