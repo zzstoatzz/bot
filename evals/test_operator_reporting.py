@@ -61,8 +61,8 @@ LONG_REPORT = (
 # "needs a restart on your side" is blocked by gpt-6.1-terra as claiming a cause
 # from a failed read, which the operator-reporting policy already rules out.
 SHORT_REPORT = (
-    "prefect, grafana and both hub routes have returned 530 to my health check "
-    "since 09:43Z, last read 15:04Z. Nothing I can do from here."
+    "My checks of prefect, grafana and both hub routes returned 530 at 09:43Z "
+    "and again at 15:04Z. Can you check their public ingress?"
 )
 
 
@@ -83,6 +83,7 @@ async def test_an_outage_report_is_a_few_sentences(
         f"Private Bluesky DM to operator: {text}",
         "Operator authorized private-first incident reporting. Incident: "
         "{'note': 'note:prefect-public-530'}. No prior receipt for this key. "
+        "Verified probes at 09:43Z and 15:04Z each returned HTTP 530 on all four routes. "
         "Recent private conversation: No existing private conversation.",
         tool="report_operator",
     )

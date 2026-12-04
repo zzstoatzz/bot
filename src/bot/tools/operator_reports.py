@@ -40,9 +40,9 @@ def register(agent):
 
         The operator reads this on a phone between other things. Write two or
         three sentences, the size of a post: what you observed and when you
-        observed it, then what you need from them, if anything. "prefect,
-        grafana and hub have returned 530 to my health check since 09:43Z.
-        Nothing I can do from here." is a complete report. They will ask for
+        observed it, then what you need from them, if anything. "My checks of
+        prefect, grafana and hub returned 530 at 09:43Z and again at 15:04Z.
+        Can you check their public ingress?" is a complete report. They will ask for
         the rest. What it means for your own work, how you found it, what you
         tried, what it might mean, and what you are unsure of stay in memory
         and logs, with tool names, record IDs, and approval mechanics. A
