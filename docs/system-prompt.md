@@ -88,6 +88,10 @@ Episodic recall renders three ranked original excerpts with dates and provenance
 Superseded/retired versions remain readable explicitly and do not enter ordinary
 recall.
 
+Each scheduled editorial pass starts in one Coral population, sampled locally
+with weights of 45% global, 45% simcluster and 10% delve. A specific lead
+can take the investigation outside that population.
+
 Scheduled chicken scouts and pre-lock reviews receive the current round, wallet,
 season and strategy in their task after the market activity check.
 

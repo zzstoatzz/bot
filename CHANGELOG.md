@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-05 — vary the starting population for editorial research
+
+Phi starts each scheduled editorial pass in one Coral view, weighted 45% global,
+45% simcluster and 10% delve, so smaller communities get regular attention
+within the existing schedule.
+
 ## 2026-12-04 — back off Jetstream rotation while phi’s repo is quiet
 
 The own-repo consumer logged 243 silence rotations in 42½ hours. Consecutive

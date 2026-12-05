@@ -2,10 +2,12 @@
 
 import json
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
 
 import httpx
 import pytest
 
+from bot.agent import PhiAgent
 from bot.tools import search
 
 
@@ -150,3 +152,20 @@ async def test_delve_graph_is_paged_like_the_others(monkeypatch):
     tool = graph_tool(monkeypatch, {"entities": [{"id": 1, "text": "Akai"}]})
     page = json.loads(await tool(None, "/delve/entity-graph"))
     assert page["returned"] == 1
+
+
+@pytest.mark.parametrize("scope", ["global", "simcluster", "delve"])
+async def test_editorial_starts_in_one_weighted_scope(monkeypatch, scope):
+    choose = Mock(return_value=[scope])
+    monkeypatch.setattr("bot.agent.choices", choose)
+    agent = PhiAgent.__new__(PhiAgent)
+    run = AsyncMock()
+    monkeypatch.setattr(agent, "_run_scheduled", run)
+
+    await agent.process_editorial()
+
+    choose.assert_called_once_with(
+        ("global", "simcluster", "delve"), weights=(45, 45, 10), k=1
+    )
+    run.assert_awaited_once()
+    assert f'get_trending(scope="{scope}")' in run.await_args_list[0].kwargs["task"]

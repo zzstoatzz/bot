@@ -9,6 +9,7 @@ import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from random import choices
 from typing import Any, cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -1345,8 +1346,12 @@ class PhiAgent:
         The existing external schedule invokes /api/control/trigger/editorial.
         The runtime skill owns the reading, publishing, and curator-note guidance.
         """
+        scope = choices(("global", "simcluster", "delve"), weights=(45, 45, 10), k=1)[0]
         task = (
-            "Editorial pass. Load coral-editorial. Look at what is developing, "
+            "Editorial pass. Load coral-editorial. "
+            f'Start with get_trending(scope="{scope}"). Use that population for '
+            "Coral history and follow-ups unless a specific lead calls for another. "
+            "Look at what is developing, "
             "including how it has changed over time, and choose what merits "
             "investigation. Follow the sources and your earlier coverage. "
             "Preserve useful findings for readers and future revisits; decide "
