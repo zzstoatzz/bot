@@ -43,6 +43,15 @@ def test_preview_skips_points_without_coordinates():
     assert len(preview["dots"]) == 3
 
 
+def test_docket_centers_share_the_preview_coordinates_and_record_revision():
+    atlas = _atlas(11)
+    atlas["record_cid"] = "first"
+    atlas["clusters_fine"] = [{"id": 4, "x": 5, "y": 15}, {"id": 5, "x": None}]
+    preview = atlas_preview(atlas)
+    assert preview["record_cid"] == "first"
+    assert preview["centers"] == {"4": [0.5, 0.75]}
+
+
 @pytest.mark.parametrize(
     ("path", "expected"),
     [

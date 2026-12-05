@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-05 — put the docket on the research atlas
+
+The home page pairs each proposal with its atlas location and related public
+records. It reuses the thumbnail and docket requests. Cluster markers require
+a matching atlas record revision.
+
 ## 2026-12-05 — vary the starting population for editorial research
 
 Phi starts each scheduled editorial pass in one Coral view, weighted 45% global,

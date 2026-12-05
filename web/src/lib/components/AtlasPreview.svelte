@@ -3,9 +3,10 @@
 	import { atlasPalette } from '$lib/atlas-palette';
 	let {
 		preview,
+		center,
 		opening,
 		onclick,
-	}: { preview: AtlasPreview; opening: boolean; onclick: () => void } =
+	}: { center?: readonly [number, number]; preview: AtlasPreview; opening: boolean; onclick: () => void } =
 		$props();
 
 	const dots = $derived(
@@ -35,6 +36,12 @@
 					r="1.8"
 					fill={dot.color}
 				/>{/each}
+			{#if center}
+				<g transform={`translate(${20 + center[0]*280} ${16 + center[1]*138})`}>
+					<circle r="12" fill="#f7c99822" stroke="#ffe3b7" stroke-width="1.4" />
+					<circle r="3" fill="#fff0d9" />
+				</g>
+			{/if}
 		</svg>
 	{:else}<span class="missing">Map preview unavailable</span>{/if}
 	<span class="caption"
@@ -49,7 +56,7 @@
 	.atlas-preview {
 		display: block;
 		width: 100%;
-		margin-top: 14px;
+		margin-top: 0;
 		padding: 0;
 		border: 1px solid #426470;
 		background: #08151c;
@@ -72,7 +79,7 @@
 		display: block;
 		width: 100%;
 		height: auto;
-		max-height: 190px;
+		max-height: 350px;
 	}
 	.grid {
 		stroke: #7dbbcc;

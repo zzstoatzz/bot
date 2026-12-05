@@ -2,7 +2,7 @@
 	import '$lib/reading.css';
 	import { onMount } from 'svelte';
 	import CommandK from '$lib/components/CommandK.svelte';
-	import AtlasPreview from '$lib/components/AtlasPreview.svelte';
+	import ResearchAtlas from '$lib/components/ResearchAtlas.svelte';
 	import { logbook, mindCounts } from '$lib/state.svelte';
 	import {
 		getPeople,
@@ -104,7 +104,9 @@
 		now = loadedAt;
 		refreshing = false;
 	}
-	async function openAtlas() {
+	let focusCluster = $state<number>();
+	async function openAtlas(cluster?: number) {
+		focusCluster = cluster;
 		atlasState = 'opening';
 		if (atlasOpenDecision(atlas, preview) === 'reuse') {
 			atlasState = 'open';
@@ -153,11 +155,14 @@
 <svelte:head><title>Phi · Mind</title></svelte:head>
 <main class="reading-page mind">
 	<div class="reading-inner">
+		<ResearchAtlas {preview} {docket} atlasStatus={states.atlas} docketStatus={states.docket}
+			opening={atlasState === 'opening'} onExplore={openAtlas} />
+		{#if atlasState === 'failed'}<p role="alert">The full atlas could not be opened. Try again.</p>{/if}
 		<div class="mind-layout">
 			<div class="main-column">
 				<section class="latest" aria-labelledby="latest-heading">
 					<div class="section-top">
-						<h1 id="latest-heading">Latest from Phi</h1>
+						<h2 id="latest-heading">Latest from Phi</h2>
 						<button class="quiet" onclick={refresh} disabled={refreshing}
 							>{refreshing
 								? 'Updating…'
@@ -265,32 +270,6 @@
 					<h2 id="memory-heading">Memory</h2>
 					<p class="muted">Look up what Phi kept about someone.</p>
 					<div class="lookup"><CommandK inline /></div>
-					{#if states.atlas === 'loading'}
-						<div class="atlas-placeholder" role="status">
-							<span class="visually-hidden">Loading atlas…</span>
-						</div>
-					{:else if states.atlas === 'error'}
-						<p class="notice">The memory map could not be loaded.</p>
-					{:else if preview}
-						<AtlasPreview
-							{preview}
-							opening={atlasState === 'opening'}
-							onclick={openAtlas}
-						/>
-						{#if atlasState === 'failed'}
-							<p class="notice" role="alert">
-								The full map could not be opened.
-							</p>
-						{/if}
-						{#if preview.generated_at}
-							<p class="footnote">
-								Mapped {relativeWhen(preview.generated_at, now)}. Newer memories
-								may not appear yet.
-							</p>
-						{/if}
-					{:else}
-						<p class="empty">No memory map has been published yet.</p>
-					{/if}
 					<details
 						class="people-browser"
 						ontoggle={(event) => {
@@ -340,36 +319,6 @@
 					</details>
 				</section>
 
-				<section aria-labelledby="ideas-heading">
-					<h2 id="ideas-heading">Considering</h2>
-					{#if states.docket === 'loading'}
-						<p class="empty" role="status">Loading suggestions…</p>
-					{:else if states.docket === 'error'}
-						<p class="notice">Suggestions could not be loaded.</p>
-					{:else if docket?.candidates.length}
-						<p class="muted">Possibilities from the daily review.</p>
-						<ol class="ideas">
-							{#each docket.candidates.slice(0, 3) as candidate}<li>
-									<button
-										class="idea"
-										onclick={() => logbook.set({ kind: 'docket', candidate })}
-										>{candidate.title}</button
-									>
-								</li>{/each}
-						</ol>
-						<button
-							class="quiet more"
-							onclick={() =>
-								docket && logbook.set({ kind: 'docket-list', docket })}
-							>See all {docket.candidates.length} suggestions</button
-						>
-						<p class="footnote">
-							Reviewed {relativeWhen(docket.generated_at, now)}.
-						</p>
-					{:else}
-						<p class="empty">Nothing is under consideration right now.</p>
-					{/if}
-				</section>
 			</aside>
 		</div>
 	</div>
@@ -381,7 +330,7 @@
 {/if}
 {#if atlasState === 'open' && atlas}
 	{#await import('$lib/components/AtlasOverlay.svelte') then { default: AtlasOverlay }}
-		<AtlasOverlay {atlas} onClose={() => (atlasState = 'closed')} />
+		<AtlasOverlay {atlas} initialCluster={atlas.record_cid && atlas.record_cid === docket?.atlas_record_cid ? focusCluster : undefined} onClose={() => (atlasState = 'closed')} />
 	{/await}
 {/if}
 
@@ -400,7 +349,6 @@
 	.mind section::after {
 		display: none;
 	}
-	.mind h1,
 	.mind h2 {
 		font: 500 22px/1.2 var(--font-chrome);
 		letter-spacing: 0.01em;
@@ -495,13 +443,6 @@
 	.lead.placeholder {
 		min-height: 220px;
 	}
-	.atlas-placeholder {
-		aspect-ratio: 320 / 214;
-		margin-top: 14px;
-		background: #08151c;
-		border: 1px solid #1d323c;
-	}
-
 	.earlier {
 		list-style: none;
 		margin: 6px 0 0;
@@ -638,8 +579,7 @@
 	.people {
 		margin-top: 8px;
 	}
-	.mind .people button,
-	.mind .idea {
+	.mind .people button {
 		display: block;
 		width: 100%;
 		min-height: 44px;
@@ -658,15 +598,6 @@
 	.mind .people button {
 		color: #a0d9e6;
 	}
-	.ideas {
-		list-style: none;
-		margin: 8px 0 0;
-		padding: 0;
-	}
-	.mind .idea {
-		color: #ece6da;
-	}
-	.mind .idea:hover,
 	.mind .people button:hover {
 		background: none;
 		color: #fff;
@@ -694,8 +625,7 @@
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.placeholder,
-		.atlas-placeholder {
+		.placeholder {
 			animation: breathe 1.6s ease-in-out infinite alternate;
 		}
 		@keyframes breathe {

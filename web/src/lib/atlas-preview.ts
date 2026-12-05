@@ -1,4 +1,6 @@
 export interface AtlasPreview {
+	record_cid?: string;
+	centers?: Record<string, readonly [number, number]>;
 	generated_at: string | null;
 	point_count: number;
 	group_count: number;
@@ -41,12 +43,17 @@ function count(value: unknown): number {
 export function parseAtlasPreview(value: unknown): AtlasPreview {
 	if (!value || typeof value !== 'object')
 		throw new Error('Invalid atlas preview');
-	const { generated_at, point_count, group_count, dots } = Object.fromEntries(
+	const { generated_at, point_count, group_count, dots, record_cid, centers } = Object.fromEntries(
 		Object.entries(value),
 	);
 	if (!Array.isArray(dots)) throw new Error('Invalid atlas preview dots');
 	return {
 		generated_at: typeof generated_at === 'string' ? generated_at : null,
+		record_cid: typeof record_cid === 'string' ? record_cid : undefined,
+		centers: Object.fromEntries(Object.entries(centers ?? {}).filter(
+			(entry): entry is [string, [number, number]] => Array.isArray(entry[1]) &&
+				entry[1].length === 2 && entry[1].every(n => typeof n === 'number' && Number.isFinite(n))
+		)),
 		point_count: count(point_count),
 		group_count: count(group_count),
 		dots: dots.map((dot: unknown) => {

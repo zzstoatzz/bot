@@ -208,6 +208,7 @@ export interface AtlasCluster {
 }
 
 export interface Atlas {
+	record_cid?: string;
 	generated_at: string;
 	points: {
 		id?: string;

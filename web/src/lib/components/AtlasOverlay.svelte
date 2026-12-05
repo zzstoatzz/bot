@@ -5,10 +5,11 @@
 
 	interface Props {
 		atlas: Atlas;
+		initialCluster?: number;
 		onClose: () => void;
 	}
 
-	let { atlas, onClose }: Props = $props();
+	let { atlas, initialCluster, onClose }: Props = $props();
 
 	type Point = Atlas['points'][number];
 	type Cluster = Atlas['clusters_coarse'][number];
@@ -689,6 +690,11 @@
 	onMount(() => {
 		bounds = computeBounds();
 		resize();
+		const cluster = atlas.clusters_fine.find(c => c.id === initialCluster);
+		if (typeof cluster?.x === 'number' && typeof cluster.y === 'number' && scale > 0) {
+			view.zoom = 4.2;
+			focusDataAtScreen(cluster.x, cluster.y, W / 2, H / 2);
+		}
 		ro = new ResizeObserver(resize);
 		if (canvas?.parentElement) ro.observe(canvas.parentElement);
 		window.addEventListener('keydown', handleKey);

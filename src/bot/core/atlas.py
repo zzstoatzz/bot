@@ -108,6 +108,7 @@ async def get_atlas() -> dict[str, Any] | None:
         logger.warning(f"atlas blob {blob_cid} is not valid JSON: {e}")
         return None
 
+    atlas["record_cid"] = record_cid
     _cached_record_cid = record_cid
     _cached_atlas = atlas
     return atlas
@@ -130,10 +131,24 @@ def atlas_preview(atlas: dict[str, Any]) -> dict[str, Any]:
         and math.isfinite(p["y"])
     ]
     dots: list[list[float | str]] = []
+    centers = {}
     if placed:
         min_x, max_x = min(p[0] for p in placed), max(p[0] for p in placed)
         min_y, max_y = min(p[1] for p in placed), max(p[1] for p in placed)
         span_x, span_y = max(max_x - min_x, 1e-9), max(max_y - min_y, 1e-9)
+        for cluster in atlas.get("clusters_fine") or []:
+            x, y = cluster.get("x"), cluster.get("y")
+            if (
+                isinstance(cluster.get("id"), int)
+                and isinstance(x, int | float)
+                and isinstance(y, int | float)
+                and math.isfinite(x)
+                and math.isfinite(y)
+            ):
+                centers[str(cluster["id"])] = [
+                    round((x - min_x) / span_x, 3),
+                    round((y - min_y) / span_y, 3),
+                ]
         step = max(1, math.ceil(len(placed) / PREVIEW_DOTS))
         dots = [
             [round((x - min_x) / span_x, 3), round((y - min_y) / span_y, 3), kind]
@@ -144,6 +159,8 @@ def atlas_preview(atlas: dict[str, Any]) -> dict[str, Any]:
         "point_count": len(points),
         "group_count": len(atlas.get("clusters_coarse") or []),
         "dots": dots,
+        "record_cid": atlas.get("record_cid"),
+        "centers": centers,
     }
 
 
