@@ -11,7 +11,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
+import pytest
 
+from bot.agent import PhiAgent
 from bot.tools import topchicken
 
 
@@ -552,3 +554,52 @@ async def test_backtest_runs_on_stored_history_when_the_sync_fails(
     )
     assert out.startswith("holdout (from 2026-11-20): 1 rounds, traded 1")
     assert "couldn't fetch newly settled rounds" in out
+
+
+@pytest.mark.parametrize(
+    "method", ["process_chicken_scout", "process_chicken_precheck"]
+)
+@pytest.mark.parametrize("round_", [None, {"status": "locked"}, {"status": "settled"}])
+async def test_idle_schedule_only_reads_market_and_wallet(method, round_, monkeypatch):
+    market = topchicken.MARKET_URL
+    wallet = topchicken.TRADER_URL.format(did="did:plc:phi")
+    agent = PhiAgent.__new__(PhiAgent)
+    run = AsyncMock()
+    monkeypatch.setattr(agent, "_run_scheduled", run)
+    monkeypatch.setattr(topchicken, "bot_client", _mock_bot_client())
+    with _patch_get_json({market: {"round": round_}, wallet: {"positions": []}}) as get:
+        summary = await getattr(agent, method)()
+    assert summary == "No tradable round and no open positions."
+    assert sorted(c.args[0] for c in get.await_args_list) == sorted([market, wallet])
+    run.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "market,wallet",
+    [
+        (OPEN_MARKET, {"positions": []}),
+        ({"round": None}, {"positions": [{"shares": 1}]}),
+        ({}, {"positions": []}),
+        ({"round": None}, {}),
+        (httpx.ConnectError("offline"), {"positions": []}),
+        ({"round": None}, httpx.ConnectError("offline")),
+    ],
+)
+async def test_schedule_uses_market_and_wallet_reads_in_full_review(
+    market, wallet, monkeypatch
+):
+    wallet_url = topchicken.TRADER_URL.format(did="did:plc:phi")
+    monkeypatch.setattr(topchicken, "bot_client", _mock_bot_client())
+    monkeypatch.setattr(topchicken.settings, "typesafe_api_key", None)
+    with _patch_get_json(
+        {
+            topchicken.MARKET_URL: market,
+            wallet_url: wallet,
+            topchicken.RECOMMEND_URL: {},
+            topchicken.LEADERBOARD_URL: {},
+        }
+    ) as get:
+        report = await topchicken.chicken_report(scheduled=True)
+    assert report and "[SEASON]" in report
+    urls = [c.args[0] for c in get.await_args_list]
+    assert urls.count(topchicken.MARKET_URL) == urls.count(wallet_url) == 1

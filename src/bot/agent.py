@@ -68,6 +68,7 @@ from bot.memory.run_evidence import RunEvidence, current_run, run_status
 from bot.status import bot_status
 from bot.tools import PhiDeps, _check_services_impl, register_all
 from bot.tools._helpers import notification_input, notification_recall
+from bot.tools.topchicken import chicken_report
 from bot.utils.time import humanize_duration
 
 logger = logging.getLogger("bot.agent")
@@ -1288,10 +1289,18 @@ class PhiAgent:
             context_blocks=[await self._recent_conversations_block()],
         )
 
+    async def _chicken_review(self, name: str, task: str) -> str:
+        if settings.voice_reset:
+            return "normal runs suspended for voice reset"
+        report = await chicken_report(scheduled=True)
+        if report is None:
+            return "No tradable round and no open positions."
+        return await self._run_scheduled(name=name, task=task, context_blocks=[report])
+
     async def process_chicken_precheck(self) -> str:
         """Review the market position at the externally scheduled pre-lock wake."""
         task = (
-            "Pre-lock chicken market review. Read check_top_chicken for the "
+            "Pre-lock chicken market review. Use the supplied report for the "
             "current round, timing, positions and relevant strategy. Decide "
             "whether to hold, adjust, enter or pass using that evidence. "
             "Stay off the feed during this pass.\n\n"
@@ -1300,12 +1309,12 @@ class PhiAgent:
             "only when evidence warrants it; update goal progress only when "
             "the goal's state actually changed."
         )
-        return await self._run_scheduled(name="chicken precheck", task=task)
+        return await self._chicken_review("chicken precheck", task)
 
     async def process_chicken_scout(self) -> str:
         """Review emerging opportunities at the externally scheduled scout wake."""
         task = (
-            "Chicken market scout. Read check_top_chicken for the current "
+            "Chicken market scout. Use the supplied report for the current "
             "round, timing, candidates, positions and relevant strategy. "
             "Consider emerging candidates as well as current leaders; price "
             "and momentum must come from the live evidence. Decide whether "
@@ -1314,7 +1323,7 @@ class PhiAgent:
             "estimated hit probability with its uncertainty. Update goal "
             "progress only when the goal's state actually changed."
         )
-        return await self._run_scheduled(name="chicken scout", task=task)
+        return await self._chicken_review("chicken scout", task)
 
     async def process_curation(self) -> str:
         """Weekly pass over the publications network's most-recommended surface.

@@ -88,6 +88,9 @@ Episodic recall renders three ranked original excerpts with dates and provenance
 Superseded/retired versions remain readable explicitly and do not enter ordinary
 recall.
 
+Scheduled chicken scouts and pre-lock reviews receive the current round, wallet,
+season and strategy in their task after the market activity check.
+
 ## Tool results and enforcement
 
 Tool docstrings carry procedure; tool results carry new evidence and explicit

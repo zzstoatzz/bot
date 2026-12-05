@@ -117,7 +117,7 @@ def _contender_line(c: dict) -> str:
 
 
 async def _market_section(
-    handle: str | None, snapshot: dict | None = None
+    handle: str | None, snapshot: dict | None = None, *, scheduled: bool = False
 ) -> list[str]:
     """Current round: board, status, and bisk's advice garnish."""
     try:
@@ -126,13 +126,19 @@ async def _market_section(
         logger.warning(f"chicken market fetch failed: {e}")
         return ["the chicken market is unreachable right now — try again in a bit"]
 
-    round_ = market.get("round") or {}
+    if not isinstance(market, dict) or "round" not in market:
+        return ["active round unavailable in the market response"]
+    if market["round"] is not None and not isinstance(market["round"], dict):
+        return ["invalid round in the market response"]
+    round_ = market["round"] or {}
     if snapshot is not None:
-        snapshot["round"] = round_
+        snapshot["round"] = market["round"]
     contenders = round_.get("contenders", [])
     lines = [
         f"round {round_.get('id')} · {round_.get('status')} · {len(contenders)} contenders"
     ]
+    if scheduled and market["round"] is None:
+        return ["no active round"]
     if contenders:
         by_p = sorted(contenders, key=lambda c: c.get("p") or 0, reverse=True)
         leaders = by_p[:12]
@@ -177,6 +183,9 @@ async def _market_section(
         if zero:
             lines.append(f"(+{zero} contenders at 0 likes)")
 
+    if scheduled and round_.get("status") in ("locked", "settled"):
+        return lines
+
     # bisk's strategy advice is garnish on top of the live board — its tracker
     # can desync (empty board, "@undefined" leader), so only relay it when it
     # agrees with the market about whether there's a field at all
@@ -212,11 +221,14 @@ async def _portfolio_section(snapshot: dict | None = None) -> list[str]:
                     "place_chicken_trade auto-creates one with $1,000 play money"
                 )
             ]
-        raise
+        logger.warning(f"chicken trader fetch failed: {e}")
+        return ["your wallet is unreachable right now — try again in a bit"]
     except Exception as e:
         logger.warning(f"chicken trader fetch failed: {e}")
         return ["your wallet is unreachable right now — try again in a bit"]
 
+    if not isinstance(data, dict) or not isinstance(data.get("positions"), list):
+        return ["positions unavailable in the wallet response"]
     if snapshot is not None:
         snapshot["wallet"] = data
     lines = [f"balance: {_fmt_subc(data.get('balance_subc', 0))}"]
@@ -304,6 +316,53 @@ async def _season_section() -> list[str]:
     return lines
 
 
+async def chicken_report(
+    handle: str | None = None, *, scheduled: bool = False
+) -> str | None:
+    """A scheduled review can stop once both market and wallet confirm inactivity."""
+    snapshot: dict = {
+        "observed_at": datetime.now(UTC).isoformat(),
+        "requested_handle": handle,
+        "decision": "Assess current entries and existing positions; passing is valid.",
+    }
+    market, portfolio = await asyncio.gather(
+        _market_section(handle, snapshot, scheduled=scheduled),
+        _portfolio_section(snapshot),
+    )
+    round_ = snapshot.get("round", {})
+    idle = round_ is None or (
+        isinstance(round_, dict) and round_.get("status") in ("locked", "settled")
+    )
+    if scheduled and idle and snapshot.get("wallet", {}).get("positions") == []:
+        return None
+    season = await _season_section()
+    heuristics = "Heuristic selection unavailable: TypeSafe is not configured. Explicit rule lookup is available."
+    if settings.typesafe_api_key:
+        try:
+            rules, _ = await read_catalog(bot_client)
+            heuristics = await select_rules(rules, snapshot)
+        except Exception as exc:
+            logger.warning("strategy catalog failed: %s", type(exc).__name__)
+            heuristics = (
+                "Heuristic selection unavailable: the catalog could not be read."
+            )
+
+    return "\n".join(
+        [
+            "[ROUND]",
+            *market,
+            "",
+            "[WALLET]",
+            *portfolio,
+            "",
+            "[SEASON]",
+            *season,
+            "",
+            heuristics,
+        ]
+    )
+
+
 def register(agent):
     @agent.tool
     async def check_top_chicken(
@@ -351,41 +410,9 @@ def register(agent):
             except Exception as exc:
                 logger.warning("strategy lookup failed: %s", type(exc).__name__)
                 return "Strategy lookup unavailable; the catalog could not be read."
-        snapshot = {
-            "observed_at": datetime.now(UTC).isoformat(),
-            "requested_handle": handle,
-            "decision": "Assess current entries and existing positions; passing is valid.",
-        }
-        market, portfolio, season = await asyncio.gather(
-            _market_section(handle, snapshot),
-            _portfolio_section(snapshot),
-            _season_section(),
-        )
-        heuristics = "Heuristic selection unavailable: TypeSafe is not configured. Explicit rule lookup is available."
-        if settings.typesafe_api_key:
-            try:
-                rules, _ = await read_catalog(bot_client)
-                heuristics = await select_rules(rules, snapshot)
-            except Exception as exc:
-                logger.warning("strategy catalog failed: %s", type(exc).__name__)
-                heuristics = (
-                    "Heuristic selection unavailable: the catalog could not be read."
-                )
-
-        return "\n".join(
-            [
-                "[ROUND]",
-                *market,
-                "",
-                "[WALLET]",
-                *portfolio,
-                "",
-                "[SEASON]",
-                *season,
-                "",
-                heuristics,
-            ]
-        )
+        report = await chicken_report(handle)
+        assert report is not None
+        return report
 
     @agent.tool
     async def update_chicken_strategy(

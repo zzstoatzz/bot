@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-04 — skip idle Top Chicken reviews
+
+Scout and pre-lock wakes check the live round and wallet once. A confirmed idle
+market and flat wallet finish the wake before recommendations, season reads or
+model calls. Active positions and incomplete reads reach the full review.
+
 ## 2026-12-04 — keep conversation notes focused on what was said
 
 A memory-review replay repeatedly turned a question about phi’s past sizing

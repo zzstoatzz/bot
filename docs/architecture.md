@@ -47,6 +47,10 @@ is three minutes, or ten when image review is due. Failed writes preserve the
 existing profile; failed image-review passes remain due. Last completed review
 state persists across restarts. Pause, voice reset and operator override apply.
 
+Scheduled Top Chicken reviews read the round and wallet at the existing wake. A
+flat wallet and an explicitly absent, locked or settled round end the pass.
+Otherwise the review receives the market report built from those same reads.
+
 ## Notification and evidence flow
 
 Notifications are captured before filtering or hydration. The handler groups
