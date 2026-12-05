@@ -507,3 +507,49 @@ def test_endpoint_rotates_on_each_attempt(monkeypatch):
     assert c._url().startswith("wss://b/subscribe?")
     c._attempt += 1
     assert c._url().startswith("wss://a/subscribe?")
+
+
+async def test_silence_backs_off_across_reconnects_until_a_new_commit(monkeypatch):
+    from contextlib import asynccontextmanager
+
+    import websockets
+
+    consumer = ops_log.OpsLogConsumer("did:plc:x")
+    monkeypatch.setattr(
+        ops_log,
+        "STREAM_CURSOR_FILE",
+        Path(ops_log.settings.ops_log_path).with_suffix(".cursor"),
+    )
+    first = json.dumps(_event("create", rev="a"))
+    replay = json.dumps(_event("create", rev="a"))
+    fresh = json.dumps(_event("create", rev="b"))
+    frames = iter([first, None, replay, None, None, None, None, fresh])
+    waits = []
+    connections = []
+
+    class Socket:
+        async def recv(self):
+            frame = next(frames, "finished")
+            if frame == "finished":
+                raise ops_log.asyncio.CancelledError
+            if frame is None:
+                raise TimeoutError
+            return frame
+
+    @asynccontextmanager
+    async def connect(url, **kwargs):
+        connections.append(url)
+        yield Socket()
+
+    async def wait_for(read, timeout):
+        waits.append(timeout)
+        return await read
+
+    monkeypatch.setattr(websockets, "connect", connect)
+    monkeypatch.setattr(ops_log.asyncio, "wait_for", wait_for)
+    with pytest.raises(ops_log.asyncio.CancelledError):
+        await consumer._run()
+    assert waits == [600, 600, 1200, 1200, 2400, 3600, 3600, 3600, 600]
+    assert len(connections) == 6
+    assert all("wantedDids=did:plc:x" in url for url in connections)
+    assert all("cursor=" in url for url in connections[1:])

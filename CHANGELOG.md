@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-04 — back off Jetstream rotation while phi’s repo is quiet
+
+The own-repo consumer logged 243 silence rotations in 42½ hours. Consecutive
+quiet connections now wait 10, 20, 40, then 60 minutes before rotating. A newer
+commit restores the ten-minute interval. Disconnects still fail over and resume
+from the saved cursor.
+
 ## 2026-12-04 — skip idle Top Chicken reviews
 
 Scout and pre-lock wakes check the live round and wallet once. A confirmed idle

@@ -40,6 +40,7 @@ logger = logging.getLogger("bot.ops_log")
 RETENTION_DAYS = 14
 _RECONNECT_MAX_SECONDS = 60
 _SILENCE_RECONNECT_SECONDS = 600
+_MAX_SILENCE_SECONDS = 3600
 # collections whose record body we keep (for summaries); everything else
 # logs op/nsid/rkey only, so likes on huge embeds don't bloat the file.
 RECORD_KEPT_NSIDS: frozenset[str] = frozenset(
@@ -271,6 +272,8 @@ class OpsLogConsumer:
         self.on_post = on_post
         self._task: asyncio.Task | None = None
         self._attempt = 0
+        self._silence_seconds = _SILENCE_RECONNECT_SECONDS
+        self._latest_rev = ""
 
     async def start(self) -> None:
         prune_log()
@@ -310,19 +313,17 @@ class OpsLogConsumer:
                     )
                     backoff = 1.0
                     while True:
-                        # silence is not proof the stream is healthy: an
-                        # instance can stay connected and deliver nothing.
-                        # after ten quiet minutes, reconnect on the next
-                        # instance from the persisted cursor — cheap when
-                        # the quiet was real, decisive when it was not.
                         try:
                             message = await asyncio.wait_for(
-                                ws.recv(), timeout=_SILENCE_RECONNECT_SECONDS
+                                ws.recv(), timeout=self._silence_seconds
                             )
                         except TimeoutError:
                             logger.info(
-                                f"jetstream silent for {_SILENCE_RECONNECT_SECONDS}s "
+                                f"jetstream silent for {self._silence_seconds}s "
                                 f"on {self._endpoint()}; rotating"
+                            )
+                            self._silence_seconds = min(
+                                self._silence_seconds * 2, _MAX_SILENCE_SECONDS
                             )
                             break
                         await self._handle(message)
@@ -348,6 +349,11 @@ class OpsLogConsumer:
         if row is None:
             return
         append_op(row)
+        # Rotating rewinds the cursor. Replayed commits can carry new stream
+        # timestamps on another instance, but retain their original repo rev.
+        if row["rev"] > self._latest_rev:
+            self._latest_rev = row["rev"]
+            self._silence_seconds = _SILENCE_RECONNECT_SECONDS
         if (
             self.on_post is not None
             and row["nsid"] == "app.bsky.feed.post"
