@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-05 — consolidate research around the question
+
+Research is the home view. Each question has a shareable link, its evidence,
+related public records, and a position on the memory map. New Semble notes and
+blog entries that cite its link appear on the same page. Observed questions
+remain readable after the daily list changes. The old docket URL redirects home.
+
 ## 2026-12-05 — put the docket on the research atlas
 
 The home page pairs each proposal with its atlas location and related public

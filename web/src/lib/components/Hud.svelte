@@ -8,7 +8,7 @@
 	import HudReadout from './HudReadout.svelte';
 
 	const LENSES = [
-		{ key: 'mind', href: '/', label: 'mind' },
+		{ key: 'mind', href: '/', label: 'research' },
 		{ key: 'capabilities', href: '/capabilities', label: 'capabilities', shortLabel: 'tools' },
 		{ key: 'market', href: '/market', label: 'market' },
 		{ key: 'architecture', href: '/architecture', label: 'architecture', shortLabel: 'system' }

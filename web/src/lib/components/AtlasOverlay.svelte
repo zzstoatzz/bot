@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
-	import type { Atlas } from '$lib/types';
+	import type { Atlas, DocketCandidate } from '$lib/types';
 	import { atlasPalette as palette } from '$lib/atlas-palette';
 
 	interface Props {
 		atlas: Atlas;
 		initialCluster?: number;
+		questions?: DocketCandidate[];
 		onClose: () => void;
 	}
 
-	let { atlas, initialCluster, onClose }: Props = $props();
+	let { atlas, initialCluster, questions = [], onClose }: Props = $props();
 
 	type Point = Atlas['points'][number];
 	type Cluster = Atlas['clusters_coarse'][number];
@@ -783,6 +784,11 @@
 				{:else}
 					<div class="private-note">private memory point · no public entity link</div>
 				{/if}
+				{#each questions.filter(q => q.atlas_cluster_fine === p.cluster_fine) as question (question.id)}
+					<a class="source-link" href={'/?question=' + encodeURIComponent(question.id)} onclick={onClose}>
+						<small>Question in this cluster</small><span>{question.title}</span>
+					</a>
+				{/each}
 				{#if neighbors.length}
 					<div class="neighbors">
 						<div class="chrome neighbor-label">nearby</div>

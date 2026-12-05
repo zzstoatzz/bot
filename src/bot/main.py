@@ -19,7 +19,7 @@ from pathlib import Path
 import httpx
 import logfire
 from fastapi import BackgroundTasks, FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -768,6 +768,14 @@ async def docket():
     if data is None:
         return JSONResponse({"error": "no docket record on PDS yet"}, status_code=404)
     return JSONResponse(data)
+
+
+@app.get("/docket")
+@app.get("/docket/")
+async def legacy_docket(request: Request):
+    return RedirectResponse(
+        "/" + ("?" + request.url.query if request.url.query else ""), status_code=308
+    )
 
 
 @app.get("/api/research")

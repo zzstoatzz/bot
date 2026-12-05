@@ -71,3 +71,10 @@ def test_research_routes_share_the_question(monkeypatch):
     current = client.get("/api/research").json()["candidates"][0]
     assert client.get(f"/api/research/{KEY}").json()["candidate"] == current
     assert client.get("/api/research/missing").status_code == 404
+
+
+def test_legacy_docket_preserves_question_links():
+    client = TestClient(main.app)
+    redirect = client.get(f"/docket/?question={KEY}", follow_redirects=False)
+    assert redirect.status_code == 308
+    assert redirect.headers["location"] == f"/?question={KEY}"

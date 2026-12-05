@@ -174,6 +174,7 @@ export interface DocketAnchorRef {
 }
 
 export interface DocketCandidate {
+	citations?: { at_uri: string; label: string }[];
 	id: string;
 	title: string;
 	rationale: string;
@@ -262,8 +263,6 @@ export interface AtlasPoint {
 export type LogbookEntry =
 	| { kind: 'handle'; handle: string; did?: string; engaged: boolean; payload: unknown }
 	| { kind: 'goal'; goal: Goal }
-	| { kind: 'docket'; candidate: DocketCandidate }
-	| { kind: 'docket-list'; docket: Docket }
 	| {
 			kind: 'store';
 			store: 'pds' | 'memory' | 'atlas';

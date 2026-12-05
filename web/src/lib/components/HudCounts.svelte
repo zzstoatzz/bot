@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { getGoals, getActivity, getDocket } from '$lib/api';
+	import { getGoals, getActivity, getResearch } from '$lib/api';
 	import { mindCounts } from '$lib/state.svelte';
 
 	let goalsCount = $state<number | null>(null);
@@ -23,7 +23,7 @@
 		const [goals, activity, docket] = await Promise.allSettled([
 			getGoals(),
 			getActivity(),
-			getDocket()
+			getResearch()
 		]);
 		goalsCount = goals.status === 'fulfilled' ? goals.value.length : null;
 		outputCount = activity.status === 'fulfilled' ? activity.value.length : null;
@@ -40,7 +40,7 @@
 			><span class="k chrome">people</span><span class="v mono">{displayed.ppl ?? '—'}</span></span
 		>
 		<span class="kv"
-			><span class="k chrome">cand</span><span class="v mono">{displayed.cand ?? '—'}</span></span
+			><span class="k chrome">questions</span><span class="v mono">{displayed.cand ?? '—'}</span></span
 		>
 		<span class="kv"
 			><span class="k chrome">out</span><span class="v mono">{displayed.out ?? '—'}</span></span

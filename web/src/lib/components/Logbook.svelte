@@ -9,8 +9,6 @@
 		Goal,
 		ActivityItem,
 		BlogDoc,
-		DocketCandidate,
-		Docket,
 		DiscoveryEntry,
 		GraphNode,
 		Atlas,
@@ -208,8 +206,8 @@
 	<dialog bind:this={dialog} class="drawer" aria-label="logbook entry" use:openDialog oncancel={close}>
 		<header>
 			<div class="kind chrome">
-				{#if entry.kind === 'handle'}conversations{:else if entry.kind === 'goal'}goal{:else if entry.kind === 'docket'}promotion pressure{:else if entry.kind === 'activity'}emission · {entry.item.type}{:else if entry.kind === 'blog'}long form{:else if entry.kind === 'discovery'}on my radar{/if}
-				{#if entry.kind === 'docket-list'}public candidates{:else if entry.kind === 'store'}memory store{/if}
+				{#if entry.kind === 'handle'}conversations{:else if entry.kind === 'goal'}goal{:else if entry.kind === 'activity'}emission · {entry.item.type}{:else if entry.kind === 'blog'}long form{:else if entry.kind === 'discovery'}on my radar{/if}
+				{#if entry.kind === 'store'}memory store{/if}
 			</div>
 			<button class="close" onclick={close} aria-label="Close details">Close</button>
 		</header>
@@ -285,87 +283,6 @@
 					collection="io.zzstoatzz.phi.goal"
 					rkey={goalE.goal.rkey}
 				/>
-			</div>
-		{:else if entry.kind === 'docket'}
-			{@const docket = entry as {
-				kind: 'docket';
-				candidate: DocketCandidate;
-			}}
-			<h1>{docket.candidate.title}</h1>
-			<p class="content">{docket.candidate.rationale}</p>
-			<div class="hist">
-				<div class="hist-cell">
-					<div class="hist-num mono">{docket.candidate.private_evidence.length}</div>
-					<div class="hist-lbl chrome">private</div>
-				</div>
-				<div class="hist-cell">
-					<div class="hist-num mono">{docket.candidate.existing_public_anchors.length}</div>
-					<div class="hist-lbl chrome">public</div>
-				</div>
-				<div class="hist-cell">
-					<div class="hist-num mono">{docket.candidate.suggested_shape}</div>
-					<div class="hist-lbl chrome">form</div>
-				</div>
-			</div>
-			<p class="muted">
-				Form is the suggested way this private pattern might become public work.
-			</p>
-			{#if docket.candidate.private_evidence.length > 0}
-				<div class="block">
-					<div class="block-label chrome">private evidence</div>
-					<ul class="obs-list">
-						{#each docket.candidate.private_evidence as ev (ev.atlas_point_id)}
-							<li class="obs">
-								<div class="obs-text">{ev.snippet}</div>
-								<div class="obs-meta faint mono">{ev.kind} · {ev.atlas_point_id}</div>
-							</li>
-						{/each}
-					</ul>
-				</div>
-			{/if}
-			{#if docket.candidate.related_tags.length > 0}
-				<div class="block">
-					<div class="block-label chrome">tags</div>
-					<div class="tags mono">{docket.candidate.related_tags.join(' · ')}</div>
-				</div>
-			{/if}
-		{:else if entry.kind === 'docket-list'}
-			{@const docketList = entry as { kind: 'docket-list'; docket: Docket }}
-			<h1>public candidates</h1>
-			<p class="muted">
-				Private atlas evidence that may be ready to become public work. The form is a suggestion
-				for how to publish it, such as a thread, note, reply, or longer piece.
-			</p>
-			<div class="hist">
-				<div class="hist-cell">
-					<div class="hist-num mono">{docketList.docket.candidates.length}</div>
-					<div class="hist-lbl chrome">candidates</div>
-				</div>
-				<div class="hist-cell">
-					<div class="hist-num mono">{docketList.docket.atlas_point_count}</div>
-					<div class="hist-lbl chrome">atlas points</div>
-				</div>
-				<div class="hist-cell">
-					<div class="hist-num mono">{docketList.docket.generated_at.slice(5, 10)}</div>
-					<div class="hist-lbl chrome">generated</div>
-				</div>
-			</div>
-			<div class="block">
-				<div class="block-label chrome">ranked work</div>
-				<ul class="obs-list">
-					{#each docketList.docket.candidates as candidate (candidate.id)}
-						<li class="obs">
-							<button class="obs-button" onclick={() => logbook.set({ kind: 'docket', candidate })}>
-								<div class="obs-text">{candidate.title}</div>
-								<div class="obs-meta faint">
-									<span>{candidate.private_evidence.length} private</span>
-									<span>{candidate.existing_public_anchors.length} public</span>
-									<span>form: {candidate.suggested_shape}</span>
-								</div>
-							</button>
-						</li>
-					{/each}
-				</ul>
 			</div>
 		{:else if entry.kind === 'store'}
 			{@const store = entry as {
@@ -867,22 +784,6 @@
 		color: var(--text);
 		margin-bottom: 4px;
 		white-space: pre-wrap;
-	}
-
-	.obs-button {
-		display: block;
-		width: 100%;
-		padding: 0;
-		border: 0;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.obs-button:hover .obs-text {
-		color: var(--hud-hot);
 	}
 
 	.obs-meta {

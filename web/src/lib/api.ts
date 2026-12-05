@@ -142,10 +142,10 @@ export async function getSkills(): Promise<Skill[]> {
 // `docket` Prefect flow after each atlas. The bot endpoint caches by PDS
 // record CID so a hot endpoint reuses the parsed JSON. Returns null when
 // no docket has been written yet (page renders an empty state).
-export async function getDocket(): Promise<Docket | null> {
-	const res = await fetch('/api/docket');
+export async function getResearch(): Promise<Docket | null> {
+	const res = await fetch('/api/research');
 	if (res.status === 404) return null;
-	if (!res.ok) throw new Error(`docket: ${res.status}`);
+	if (!res.ok) throw new Error(`research: ${res.status}`);
 	return await res.json();
 }
 

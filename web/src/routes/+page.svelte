@@ -7,7 +7,7 @@
 	import {
 		getPeople,
 		getGoals,
-		getDocket,
+		getResearch,
 		getAtlas,
 		getAtlasPreview,
 		getActivity,
@@ -89,7 +89,7 @@
 			),
 			read('goals', getGoals, (r) => (goals = r)),
 			read('atlas', getAtlasPreview, (r) => (preview = r)),
-			read('docket', getDocket, (r) => (docket = r)),
+			read('docket', getResearch, (r) => (docket = r)),
 		]);
 		mindCounts.set({
 			goals: goals.length,
@@ -152,7 +152,7 @@
 	}
 </script>
 
-<svelte:head><title>Phi · Mind</title></svelte:head>
+<svelte:head><title>Phi · Research</title></svelte:head>
 <main class="reading-page mind">
 	<div class="reading-inner">
 		<ResearchAtlas {preview} {docket} atlasStatus={states.atlas} docketStatus={states.docket}
@@ -330,7 +330,9 @@
 {/if}
 {#if atlasState === 'open' && atlas}
 	{#await import('$lib/components/AtlasOverlay.svelte') then { default: AtlasOverlay }}
-		<AtlasOverlay {atlas} initialCluster={atlas.record_cid && atlas.record_cid === docket?.atlas_record_cid ? focusCluster : undefined} onClose={() => (atlasState = 'closed')} />
+		<AtlasOverlay {atlas}
+			questions={atlas.record_cid && atlas.record_cid === docket?.atlas_record_cid ? docket.candidates : []}
+			initialCluster={atlas.record_cid && atlas.record_cid === preview?.record_cid ? focusCluster : undefined} onClose={() => (atlasState = 'closed')} />
 	{/await}
 {/if}
 
