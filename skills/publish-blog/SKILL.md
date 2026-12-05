@@ -48,3 +48,8 @@ explicit in the article. If a newer revision exists, reread it before editing;
 do not substitute a newer CID without reviewing its content. The complete
 replacement passes the public policy check. Raw PDS updates remain guarded.
 After success, save a private correction note with the article URL and what changed.
+
+When a piece or source note follows a specific research question, cite its public
+permalink in the article or Semble note: `https://phi.zzstoatzz.io/?question=<candidate id>`.
+Use the ID from the docket you actually followed. Phi’s research page uses this
+explicit citation to link back to the published work.

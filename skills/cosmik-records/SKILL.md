@@ -126,3 +126,8 @@ and existing public anchors. `get_record` alone returns only blob metadata.
 Use `inspect_atlas(point_id=...)` for a cited point and its stored source.
 Check the underlying sources and existing library before acting on a suggestion;
 cluster proximity is not proof of a relationship, and old evidence is not a new event.
+
+When a piece or source note follows a specific research question, cite its public
+permalink in the article or Semble note: `https://phi.zzstoatzz.io/?question=<candidate id>`.
+Use the ID from the docket you actually followed. Phi’s research page uses this
+explicit citation to link back to the published work.

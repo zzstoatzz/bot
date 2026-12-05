@@ -181,3 +181,8 @@ directive discipline:
   when nothing trending needs grounding.
 - date-stamp mentally: if a note wouldn't survive a week, say what makes it
   current ("since the 2026-07-12 announcement...") so staleness is visible.
+
+When a piece or source note follows a specific research question, cite its public
+permalink in the article or Semble note: `https://phi.zzstoatzz.io/?question=<candidate id>`.
+Use the ID from the docket you actually followed. Phi’s research page uses this
+explicit citation to link back to the published work.
