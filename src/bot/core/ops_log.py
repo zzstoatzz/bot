@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from bot.config import settings
+from bot.core.research import index_publication
 
 logger = logging.getLogger("bot.ops_log")
 
@@ -344,11 +345,13 @@ class OpsLogConsumer:
             return
         if event.get("did") not in (None, self.did):
             return
-        self._advance_cursor(int(event.get("time_us") or 0))
         row = event_to_row(event)
         if row is None:
+            self._advance_cursor(int(event.get("time_us") or 0))
             return
         append_op(row)
+        index_publication(self.did, row["nsid"], row["rkey"], row["rev"], row["record"])
+        self._advance_cursor(int(event.get("time_us") or 0))
         # Rotating rewinds the cursor. Replayed commits can carry new stream
         # timestamps on another instance, but retain their original repo rev.
         if row["rev"] > self._latest_rev:

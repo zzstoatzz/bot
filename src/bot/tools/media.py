@@ -7,7 +7,9 @@ from atproto import AtUri
 from pydantic import Field
 from pydantic_ai import BinaryContent, RunContext
 
+from bot.core.docket import DOCKET_COLLECTION, DOCKET_RKEY, PHI_DID
 from bot.core.media import fetch_blob_bytes, fetch_record, find_allowed_blobs
+from bot.core.research import current_questions
 from bot.tools._helpers import PhiDeps
 
 MAX_TEXT_BYTES = 64_000
@@ -102,7 +104,19 @@ def register(agent):
                     **({"max_bytes": MAX_TEXT_BYTES} if is_docket else {}),
                 )
                 if is_docket:
-                    json.loads(data)
+                    docket = json.loads(data)
+                    if (
+                        uri == f"at://{PHI_DID}/{DOCKET_COLLECTION}/{DOCKET_RKEY}"
+                        and isinstance(docket, dict)
+                        and docket.get("generated_at")
+                        and docket.get("atlas_record_cid")
+                        and isinstance(docket.get("candidates"), list)
+                        and all(
+                            isinstance(c, dict) and c.get("id")
+                            for c in docket["candidates"]
+                        )
+                    ):
+                        current_questions(docket)
             except Exception as e:
                 parts.append(f"{label} - fetch failed: {type(e).__name__}: {e}")
                 continue

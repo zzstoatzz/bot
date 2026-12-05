@@ -7,7 +7,7 @@ import pytest
 from pydantic_ai import Agent, RunContext, RunUsage
 from pydantic_ai.models.test import TestModel
 
-from bot.core import identity, media
+from bot.core import identity, media, research
 from bot.tools import media as media_tool
 
 DOCKET = "io.zzstoatzz.phi.docket"
@@ -23,6 +23,12 @@ URI = f"at://did:plc:65sucjiel52gefhcdcypynsr/{DOCKET}/self"
             "read the source",
             True,
         ),
+        (
+            b'{"generated_at":"2026-12-05","atlas_record_cid":"atlas","candidates":[{"id":"cand-test","title":"archived on read"}]}',
+            DOCKET,
+            "archived on read",
+            True,
+        ),
         (b"not JSON", DOCKET, "JSONDecodeError", True),
         (
             b" " * (media_tool.MAX_TEXT_BYTES + 1),
@@ -34,8 +40,9 @@ URI = f"at://did:plc:65sucjiel52gefhcdcypynsr/{DOCKET}/self"
     ],
 )
 async def test_docket_reader_over_http(
-    monkeypatch, payload, record_type, expected, fetches_blob
+    monkeypatch, tmp_path, payload, record_type, expected, fetches_blob
 ):
+    monkeypatch.setattr(research.settings, "ops_log_path", str(tmp_path / "ops.jsonl"))
     requests = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -84,6 +91,9 @@ async def test_docket_reader_over_http(
         server.server_close()
         thread.join()
 
+    if expected == "archived on read":
+        saved = research.archived_question("cand-test")
+        assert saved and saved["candidate"]["title"] == expected
     assert expected in str(result)
     assert ("/xrpc/com.atproto.sync.getBlob" in requests) is fetches_blob
 

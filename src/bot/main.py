@@ -36,6 +36,7 @@ from bot.core.discovery_pool import get_filtered_pool
 from bot.core.docket import get_docket
 from bot.core.etiquette import board as etiquette_board
 from bot.core.profile_manager import ProfileManager
+from bot.core.research import archived_question, current_questions
 from bot.core.tool_usage import board as tool_usage_board
 from bot.logging_config import _clear_uvicorn_handlers
 from bot.memory import NamespaceMemory
@@ -767,6 +768,24 @@ async def docket():
     if data is None:
         return JSONResponse({"error": "no docket record on PDS yet"}, status_code=404)
     return JSONResponse(data)
+
+
+@app.get("/api/research")
+async def research():
+    data = await get_docket()
+    if data is None:
+        return JSONResponse(
+            {"error": "research questions unavailable"}, status_code=404
+        )
+    return JSONResponse(current_questions(data))
+
+
+@app.get("/api/research/{question_id}")
+async def research_question(question_id: str):
+    question = archived_question(question_id)
+    if question is None:
+        return JSONResponse({"error": "question unavailable"}, status_code=404)
+    return JSONResponse(question)
 
 
 @app.get("/api/cache")
