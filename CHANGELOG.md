@@ -1,5 +1,10 @@
 # changelog
 
+## 2026-12-09 — overnight attention
+
+Phi now wakes for a general cycle at 03:00 Chicago time, halfway between
+the evening and morning slots. The cycle may finish without posting.
+
 ## 2026-12-05 — consolidate research around the question
 
 Research is the home view. Each question has a shareable link, its evidence,

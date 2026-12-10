@@ -214,11 +214,8 @@ class Settings(BaseSettings):
         description="Hour-of-day (operator local time) to post the daily reflection",
     )
 
-    # Original thought posts — local hours in operator_timezone. 4 slots
-    # spread across the operator's waking hours (9am, 1pm, 5pm, 9pm), every
-    # 4h. Quiet enough to feel deliberate rather than noisy.
     thought_post_hours: list[int] = Field(
-        default=[9, 13, 17, 21],
+        default=[3, 9, 13, 17, 21],
         description=(
             "Hours-of-day (operator local time) to attempt original thought "
             "posts. Each slot fires at most once."

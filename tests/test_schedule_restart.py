@@ -19,7 +19,6 @@ def _restart(monkeypatch, tmp_path, now: datetime) -> NotificationPoller:
     monkeypatch.setattr(module, "_now_local", lambda: now)
     monkeypatch.setattr(module, "_operator_tz", lambda: TZ)
     monkeypatch.setattr(module.settings, "daily_reflection_hour", 14)
-    monkeypatch.setattr(module.settings, "thought_post_hours", [9, 13, 17, 21])
     return NotificationPoller.__new__(NotificationPoller)
 
 
@@ -58,3 +57,14 @@ def test_unknown_history_counts_current_slots_as_run(monkeypatch, tmp_path):
 
     poller = _restart(monkeypatch, tmp_path, now + timedelta(hours=4))
     assert poller._should_run_cycle()
+
+
+def test_overnight_cycle_after_evening_and_restart(monkeypatch, tmp_path):
+    evening = datetime(2026, 12, 9, 21, tzinfo=TZ)
+    overnight = evening + timedelta(hours=6)
+    _restart(monkeypatch, tmp_path, evening)
+    module.bot_status.record_cycle(evening)
+
+    assert _restart(monkeypatch, tmp_path, overnight)._should_run_cycle()
+    module.bot_status.record_cycle(overnight)
+    assert not _restart(monkeypatch, tmp_path, overnight)._should_run_cycle()
