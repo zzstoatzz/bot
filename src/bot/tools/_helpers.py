@@ -28,6 +28,7 @@ class WebSourceCapture:
     captured_at: str
     content_sha256: str
     content: str
+    notebook_cue: str = ""
 
 
 @dataclass

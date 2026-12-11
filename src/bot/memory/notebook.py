@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from bot.config import settings
+from bot.core.prior_coverage import links_in_text
 
 logger = logging.getLogger(__name__)
 INDEX_LIMIT = 2500
@@ -95,6 +96,41 @@ def find_pages(query: str = "", after: str = "", limit: int = 20) -> dict:
         "pages": [dict(row) for row in rows[:limit]],
         "next_after": rows[limit - 1]["name"] if len(rows) > limit else None,
     }
+
+
+def _source_links(text: str) -> set[str]:
+    return {url.rstrip(".,;:!?/") for url in links_in_text(text)}
+
+
+def source_cue(text: str) -> str:
+    """A source cited again is a reason to reopen its current notebook pages."""
+    links = _source_links(text)
+    if not links:
+        return ""
+    matches = []
+    try:
+        with connect() as db:
+            rows = db.execute(
+                "SELECT name, revision, content FROM pages JOIN "
+                "(SELECT name, max(revision) AS revision FROM pages GROUP BY name) "
+                "USING (name, revision) WHERE name != 'index' AND content != '' "
+                "ORDER BY written_at DESC, name"
+            )
+            for row in rows:
+                if links.intersection(_source_links(row["content"])):
+                    matches.append(f"{row['name']} (revision {row['revision']})")
+                    if len(matches) == 3:
+                        break
+    except Exception:
+        logger.exception("notebook source lookup unavailable")
+        return ""
+    if not matches:
+        return ""
+    return (
+        "You have notes citing this source. Before using it in a public claim, "
+        "open the matching pages with read_notebook and check later corrections "
+        "against dated evidence. " + ", ".join(matches)
+    )
 
 
 def orientation() -> str:

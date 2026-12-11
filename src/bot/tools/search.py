@@ -4,6 +4,7 @@ cosmik/semble network search lives in the semble MCP toolset
 (Semble method discovery and calling), not here.
 """
 
+import asyncio
 import json
 import re
 from datetime import UTC, date, datetime
@@ -21,6 +22,7 @@ from bot.core.export_guard import Permissioned
 from bot.core.post_reading import post_uri_from_url, read_post_batch, read_post_url
 from bot.core.prior_coverage import coverage_note
 from bot.core.typeahead_sources import STATS_URL, fetch_public_sources, read_sources
+from bot.memory.notebook import source_cue
 from bot.tools._helpers import PhiDeps, WebSourceCapture, _relative_age
 from bot.tools.coral import entity_page
 from bot.utils.thread import post_line
@@ -58,6 +60,7 @@ def captured_page_slice(source_id: str, source: WebSourceCapture, offset: int) -
             "offset": offset,
             "total_chars": len(source.content),
             "content": source.content[offset:end],
+            **({"notebook_cue": source.notebook_cue} if source.notebook_cue else {}),
             "next_offset": end if end < len(source.content) else None,
         },
         ensure_ascii=False,
@@ -320,6 +323,7 @@ def register(agent):
                     captured_at=datetime.now(UTC).isoformat(),
                     content_sha256=sha256(content.encode("utf-8")).hexdigest(),
                     content=content,
+                    notebook_cue=await asyncio.to_thread(source_cue, url),
                 )
                 ctx.deps.web_sources[source_id] = source
                 return captured_page_slice(source_id, source, offset)

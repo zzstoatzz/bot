@@ -63,7 +63,7 @@ from bot.memory.encounters import (
     read_recent_encounters,
     render_recent_encounters,
 )
-from bot.memory.notebook import orientation
+from bot.memory.notebook import orientation, source_cue
 from bot.memory.review import review as review_notebook
 from bot.memory.run_evidence import RunEvidence, current_run, run_status
 from bot.status import bot_status
@@ -628,9 +628,11 @@ class PhiAgent:
             return await get_state_block(bot_client, self.memory)
 
         @_run_scoped
-        async def inject_notebook() -> str:
-            """[NOTEBOOK] — Phi's small authored index; pages are read on demand."""
-            return await asyncio.to_thread(orientation)
+        async def inject_notebook(ctx: RunContext[PhiDeps]) -> str:
+            """[NOTEBOOK] — orientation and current pages citing a returning source."""
+            index = await asyncio.to_thread(orientation)
+            cue = await asyncio.to_thread(source_cue, notification_recall(ctx.deps))
+            return f"{index}\n{cue}" if cue else index
 
         @_run_scoped
         async def inject_recent_operations() -> str:

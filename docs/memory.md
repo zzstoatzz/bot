@@ -89,6 +89,8 @@ truth level. Source references permit verification; they do not perform it.
 Current operator instructions, live state, historical speech and model accounts
 retain their different authority when rendered.
 
+A URL in a notification or a fetched web page reopens a path to the three most recently edited current pages citing that URL. Phi sees page names and revisions and checks the originals before using a claim. Archived and superseded versions are excluded.
+
 Pages hold Phi's own understanding of people, questions, plans and lessons. When
 a record already exists, she links it and keeps what it meant; `read_posts`,
 `read_memory`, `read_web_page`, `read_archive` and pdsx `get_record` reopen it.

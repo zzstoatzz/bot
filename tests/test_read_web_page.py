@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
+from bot.memory.notebook import write_page
 from bot.tools import search
 from bot.tools._helpers import PhiDeps
 
@@ -222,3 +223,20 @@ async def test_typeahead_private_findings_only_reach_the_operator_path(monkeypat
     assert "unannounced" in await tool(ctx, search.STATS_URL)
     direct.assert_awaited_once_with(include_rows=True)
     assert "unannounced" in ctx.deps.permissioned[0].text
+
+
+async def test_web_read_reopens_notes_outside_the_source_text(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        search.settings, "memory_notebook_path", str(tmp_path / "notes.db")
+    )
+    url = "https://example.org/issue/60"
+    write_page("protocol/notes", url, 0)
+    tool = reader(
+        monkeypatch,
+        lambda req: httpx.Response(
+            200, json={"results": [{"raw_content": "historical comment"}]}
+        ),
+    )
+    result = json.loads(await tool(context(), url))
+    assert result["content"] == "historical comment"
+    assert "protocol/notes (revision 1)" in result["notebook_cue"]

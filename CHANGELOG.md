@@ -1,5 +1,10 @@
 # changelog
 
+## 2026-12-11 — revisit notes when a source returns
+
+A returning source link now cues Phi to check earlier work and corrections before
+writing about it. This also works for notes outside the short notebook index.
+
 ## 2026-12-11 — subscribe to an account's replies
 
 follow_user takes subscribe_replies. relay-eval posts each recovery as a

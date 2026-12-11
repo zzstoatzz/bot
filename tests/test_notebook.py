@@ -145,3 +145,19 @@ async def test_historical_read_does_not_authorize_write(tools):
     ctx = SimpleNamespace(deps=PhiDeps(author_handle="alice"))
     await tools["read_notebook"](ctx, "index", revision=1)
     assert "Read this page" in await tools["write_notebook"](ctx, "index", "second", 1)
+
+
+def test_returning_source_cues_current_pages_without_copying_old_claims():
+    url = "https://tangled.org/tangled.org/core/issues/60"
+    notebook.write_page("index", url, 0)
+    notebook.write_page("protocol/other", url + "0", 0)
+    notebook.write_page("protocol/archived", url, 0)
+    notebook.write_page("protocol/archived", "", 1)
+    notebook.write_page("protocol/spaces", "old claim " + url, 0)
+    notebook.write_page("protocol/spaces", f"({url}, 200) corrected claim", 1)
+    cue = notebook.source_cue("revisit " + url)
+    assert "protocol/spaces (revision 2)" in cue
+    assert "claim " not in cue and "corrected claim" not in cue
+    assert "protocol/other" not in cue and "archived" not in cue
+    notebook.write_page("protocol/spaces", "new source", 2)
+    assert notebook.source_cue(url) == ""
