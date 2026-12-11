@@ -1354,6 +1354,9 @@ class PhiAgent:
             "Look at what is developing, "
             "including how it has changed over time, and choose what merits "
             "investigation. Follow the sources and your earlier coverage. "
+            "Compare today’s sources with earlier Semble cards. When one supports, "
+            "answers or corrects another, check for an existing typed connection, "
+            "write the missing relationship with its evidence and verify it on your PDS. "
             "Preserve useful findings for readers and future revisits; decide "
             "whether there is something worth publishing."
         )

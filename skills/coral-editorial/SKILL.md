@@ -88,7 +88,10 @@ of the attention around it. Follow contradictory evidence and record corrections
 Save sources that add something worth retaining. Load `cosmik-records` for the
 write shapes and duplicate checks. A source card should say what changed, when it
 happened if known, and what remains uncertain. Keep its original source reference;
-connect it to earlier developments when the relationship is supported. Sharing or
+compare it with the earlier source it confirms, answers or corrects. Read
+both, including their dates. Check existing connections before writing a typed
+URL-to-URL connection with a sentence explaining the relationship. Verify the
+record on your PDS. A shelf link or annotation alone does not express that claim. Sharing or
 quoting somebody's words does not make you their author.
 
 Use monthly collections such as `September 2026` as an additional reading index.

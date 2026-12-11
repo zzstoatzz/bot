@@ -168,4 +168,6 @@ async def test_editorial_starts_in_one_weighted_scope(monkeypatch, scope):
         ("global", "simcluster", "delve"), weights=(45, 45, 10), k=1
     )
     run.assert_awaited_once()
-    assert f'get_trending(scope="{scope}")' in run.await_args_list[0].kwargs["task"]
+    task = run.await_args_list[0].kwargs["task"]
+    assert f'get_trending(scope="{scope}")' in task
+    assert "typed connection" in task and "verify it on your PDS" in task
