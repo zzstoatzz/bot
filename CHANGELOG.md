@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-11 — daily source curation and private Typeahead research
+
+Daily editorial research revisits earlier Semble sources and verifies the relationships
+that new evidence supports. The private Typeahead watch compares caller labels across
+days so low-volume apps can be investigated while their makers control release timing.
+
 ## 2026-12-09 — overnight attention
 
 Phi now wakes for a general cycle at 03:00 Chicago time, halfway between
