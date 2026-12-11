@@ -60,7 +60,10 @@ def register(agent):
 
     @agent.tool(metadata={"operator_only": True})
     async def follow_user(
-        ctx: RunContext[PhiDeps], handle: str, subscribe_posts: bool = False
+        ctx: RunContext[PhiDeps],
+        handle: str,
+        subscribe_posts: bool = False,
+        subscribe_replies: bool = False,
     ) -> str:
         """Follow a user on bluesky. Only the bot's owner can use this tool.
 
@@ -68,25 +71,31 @@ def register(agent):
         their new top-level posts then arrive in your notifications instead of
         waiting for a timeline read. Right for official sources you must not
         miss (e.g. a market's exchange account); wrong for ordinary friends.
+        Add subscribe_replies=True when the source continues in its own
+        replies, as an alert account does when it posts recoveries under the
+        incident. Calling again on an account you follow changes only the
+        subscription.
         """
         if not _is_owner(ctx):
             return f"only @{settings.owner_handle} can ask me to follow people"
         override = await get_override()
         if override["active"]:
             return refusal_text(override)
+        subscribe = subscribe_posts or subscribe_replies
         try:
-            # check if already following
-            already = False
             following = await bot_client.get_following()
-            for f in following.follows:
-                if f.handle == handle:
-                    if not subscribe_posts:
-                        return f"already following @{handle}"
-                    already = True
-                    break
-            uri = await bot_client.follow_user(handle, subscribe_posts=subscribe_posts)
-            base = f"now following @{handle}" if not already else f"@{handle}"
-            sub = " + subscribed to their posts" if subscribe_posts else ""
-            return f"{base}{sub} ({uri})"
+            already = any(f.handle == handle for f in following.follows)
+            if already and not subscribe:
+                return f"already following @{handle}"
+            result = f"@{handle}"
+            if not already:
+                _, uri = await bot_client.follow_user(handle)
+                result = f"now following @{handle} ({uri})"
+            if subscribe:
+                await bot_client.subscribe_activity(handle, replies=subscribe_replies)
+                result += " + subscribed to their posts" + (
+                    " and replies" if subscribe_replies else ""
+                )
+            return result
         except Exception as e:
             return f"failed to follow @{handle}: {e}"

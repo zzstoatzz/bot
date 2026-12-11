@@ -1,6 +1,7 @@
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
+from typing import cast
 from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlparse
 
@@ -123,3 +124,49 @@ async def test_authorized_follow_reaches_real_sdk_write(pds):
     assert body["repo"] == DID
     assert body["collection"] == "app.bsky.graph.follow"
     assert body["record"]["subject"] == TARGET
+
+
+def _with_session(monkeypatch):
+    bot = feeds.bot_client
+    monkeypatch.setattr(bot, "_access_jwt", lambda: "jwt")
+    url = cast(AsyncMock, identity.pds_for).return_value
+    monkeypatch.setattr(identity, "pds_for_handle", AsyncMock(return_value=url))
+    return bot
+
+
+async def test_follow_can_subscribe_to_replies(pds, monkeypatch):
+    """relay-eval posts recoveries as replies to the incident (2026-12)."""
+    _with_session(monkeypatch)
+    result = await tool("follow_user")(
+        context(settings.owner_handle),
+        "source.test",
+        subscribe_posts=True,
+        subscribe_replies=True,
+    )
+    assert "subscribed to their posts and replies" in result
+    paths = [path for path, _ in pds]
+    assert "/xrpc/com.atproto.repo.createRecord" in paths
+    path, body = pds[-1]
+    assert path == "/xrpc/app.bsky.notification.putActivitySubscription"
+    assert body == {
+        "subject": TARGET,
+        "activitySubscription": {"post": True, "reply": True},
+    }
+
+
+async def test_resubscribing_a_followed_account_writes_no_second_follow(
+    pds, monkeypatch
+):
+    bot = _with_session(monkeypatch)
+    followed = type("F", (), {"handle": "source.test"})()
+    monkeypatch.setattr(
+        bot,
+        "get_following",
+        AsyncMock(return_value=type("R", (), {"follows": [followed]})()),
+    )
+    result = await tool("follow_user")(
+        context(settings.owner_handle), "source.test", subscribe_replies=True
+    )
+    assert result == "@source.test + subscribed to their posts and replies"
+    assert "/xrpc/com.atproto.repo.createRecord" not in [path for path, _ in pds]
+    assert pds[-1][1]["activitySubscription"] == {"post": True, "reply": True}

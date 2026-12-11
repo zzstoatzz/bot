@@ -419,36 +419,39 @@ class BotClient:
             params={"feed": feed_uri, "limit": limit}
         )
 
-    async def follow_user(self, handle: str, subscribe_posts: bool = False) -> str:
-        """Resolve handle to DID and create a follow record. Returns the record URI.
-
-        With subscribe_posts, also sets a bsky activity subscription so the
-        account's new posts arrive as notifications (requires the follow to
-        exist first — bsky only allows subscribing to accounts you follow).
-        """
+    async def follow_user(self, handle: str) -> tuple[str, str]:
+        """Resolve handle to DID and create a follow record. Returns (did, record URI)."""
         await self.authenticate()
         resolved = self.client.resolve_handle(handle)
         response = self.client.follow(resolved.did)
         record_local_write(response.uri)
-        if subscribe_posts:
-            # not in this atproto SDK version yet — raw XRPC procedure with
-            # the session JWT, sent to our PDS (it proxies to the AppView)
-            session = getattr(self.client, "_session", None)
-            jwt = getattr(session, "access_jwt", None)
-            pds = await identity.pds_for_handle(settings.bluesky_handle)
-            if not jwt:
-                raise RuntimeError("no session JWT for activity subscription")
-            async with httpx.AsyncClient(timeout=15) as http:
-                r = await http.post(
-                    f"{pds}/xrpc/app.bsky.notification.putActivitySubscription",
-                    headers={"Authorization": f"Bearer {jwt}"},
-                    json={
-                        "subject": resolved.did,
-                        "activitySubscription": {"post": True, "reply": False},
-                    },
-                )
-                r.raise_for_status()
-        return response.uri
+        return resolved.did, response.uri
+
+    def _access_jwt(self) -> str | None:
+        return getattr(getattr(self.client, "_session", None), "access_jwt", None)
+
+    async def subscribe_activity(self, handle: str, replies: bool) -> None:
+        """Set a bsky activity subscription: the account's new posts, and with
+        replies also its replies, arrive as `subscribed-post` notifications.
+        The bot must already follow the account."""
+        await self.authenticate()
+        did = self.client.resolve_handle(handle).did
+        # not in this atproto SDK version yet — raw XRPC procedure with
+        # the session JWT, sent to our PDS (it proxies to the AppView)
+        jwt = self._access_jwt()
+        pds = await identity.pds_for_handle(settings.bluesky_handle)
+        if not jwt:
+            raise RuntimeError("no session JWT for activity subscription")
+        async with httpx.AsyncClient(timeout=15) as http:
+            r = await http.post(
+                f"{pds}/xrpc/app.bsky.notification.putActivitySubscription",
+                headers={"Authorization": f"Bearer {jwt}"},
+                json={
+                    "subject": did,
+                    "activitySubscription": {"post": True, "reply": replies},
+                },
+            )
+            r.raise_for_status()
 
     async def get_following(self, limit: int = 100):
         """Get accounts the bot is following."""

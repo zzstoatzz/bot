@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-11 — subscribe to an account's replies
+
+follow_user takes subscribe_replies. relay-eval posts each recovery as a
+reply to its incident, so with posts only Phi heard outages but never
+their end. Calling it on an account she already follows now changes only
+the subscription instead of writing a second follow record.
+
 ## 2026-12-11 — recheck old requests before repeating them
 
 Phi repeated a 12-04 request about subscribed posts on 12-10, six days
