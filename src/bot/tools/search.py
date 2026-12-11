@@ -17,8 +17,10 @@ from pydantic_ai import BinaryContent, RunContext
 
 from bot.config import settings
 from bot.core.atproto_client import bot_client
+from bot.core.export_guard import Permissioned
 from bot.core.post_reading import post_uri_from_url, read_post_batch, read_post_url
 from bot.core.prior_coverage import coverage_note
+from bot.core.typeahead_sources import STATS_URL, read_sources
 from bot.tools._helpers import PhiDeps, WebSourceCapture, _relative_age
 from bot.tools.coral import entity_page
 from bot.utils.thread import post_line
@@ -268,6 +270,22 @@ def register(agent):
                 if offset:
                     return "Bluesky post records are returned in one read; use offset zero."
                 return await read_post_url(url, uri)
+            if url == STATS_URL and ctx.deps.private_message_id:
+                if offset:
+                    return "Private Typeahead counts are returned together. Use offset zero."
+                try:
+                    report = await read_sources(include_rows=True)
+                except Exception as exc:
+                    return f"First-party Typeahead observation unavailable: {type(exc).__name__}: {exc}"
+                private = {k: v for k, v in report.items() if k != "hits_by_label"}
+                ctx.deps.permissioned.append(
+                    Permissioned(
+                        "private Typeahead watch",
+                        json.dumps(private),
+                        frozenset({settings.owner_did}),
+                    )
+                )
+                return json.dumps(report, ensure_ascii=False)
             if not settings.tavily_api_key:
                 return "Page reading unavailable: TAVILY_API_KEY not set."
             async with httpx.AsyncClient(timeout=30) as client:

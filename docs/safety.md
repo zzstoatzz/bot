@@ -39,9 +39,8 @@ governed path. A boundary must not leave Phi able to publish but unable to retra
 Access control decides who can fetch a record, not what Phi writes after
 reading one. `core/export_guard.py` handles the second part. The code that
 loads permissioned material appends it to `PhiDeps.permissioned` with its
-source and the DIDs allowed to read it; Phi does not maintain this list. A
-private operator conversation is the only source today. Records from a
-permissioned space are the intended next one.
+source and the DIDs allowed to read it. The private operator conversation and
+private Typeahead findings both use this mechanism.
 
 In a run with anything on that list, each write is compared against it before
 it runs: native tools through the `ExportGuard` capability, MCP mutations
@@ -52,7 +51,7 @@ returns a refusal. The write does not run when the reviewer is unavailable.
 | Write | Handling |
 |---|---|
 | `reply_operator_dm`, `report_operator` | Not reviewed against material the operator may read; the operator is the only reader |
-| `post`, `publish_blog_post`, `write_bio`, repository prose, record deletion | Their own policy gate, which also treats the conversation as authorization evidence |
+| `post`, `publish_blog_post`, `write_bio`, repository prose, record deletion | Their own policy gate handles the conversation as authorization evidence. Other private sources still receive export review |
 | `save_memory` | Declines in a private run: the atlas publishes note openings |
 | Every other native write and MCP mutation | Export review |
 

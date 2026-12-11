@@ -7,13 +7,11 @@ audience is wider than an item's readers is compared against that item before
 it runs. The list is built by the code that loaded the material, never by Phi:
 an uncited paraphrase is the case this exists for.
 
-A private operator conversation is the first source. Records read from a
-permissioned space are the next.
+Private operator conversations and Typeahead watch findings are sources.
 
 `post`, `publish_blog_post`, `write_bio`, repository prose and record
-deletion are not reviewed here. Their own gate already hands the private
-conversation to the policy judge, where it also counts as evidence of what
-the operator authorized.
+deletion already pass the private conversation to their own policy gate.
+This guard checks other permissioned material for those writes.
 """
 
 import json
@@ -37,6 +35,7 @@ from bot.core.model_health import checked
 logger = logging.getLogger("bot.export_guard")
 
 # Writes that reach the operator and nobody else.
+OPERATOR_CONVERSATION = "private operator conversation"
 OPERATOR_ONLY = frozenset({"reply_operator_dm", "report_operator"})
 REVIEWED_BY_POLICY_GATE = etiquette.PUBLIC_TOOLS | {"delete_record"}
 # save_memory answers for itself: it declines in a private run.
@@ -103,8 +102,10 @@ def needs_review(
     tool: str, permissioned: list[Permissioned], *, mutation: bool
 ) -> list[Permissioned]:
     """The loaded items this write could carry past their readers."""
-    if not mutation or tool in REVIEWED_BY_POLICY_GATE | DECLINES_ITSELF:
+    if not mutation or tool in DECLINES_ITSELF:
         return []
+    if tool in REVIEWED_BY_POLICY_GATE:
+        return [item for item in permissioned if item.source != OPERATOR_CONVERSATION]
     if tool in OPERATOR_ONLY:
         return [p for p in permissioned if settings.owner_did not in p.readers]
     return list(permissioned)

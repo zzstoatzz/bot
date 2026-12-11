@@ -41,6 +41,7 @@ def reviewer(monkeypatch, finding: Finding | Exception) -> AsyncMock:
         ("update_goal_progress", True, [DM], [DM]),
         ("reply_operator_dm", True, [DM, SPACE], [SPACE]),
         ("post", True, [DM], []),
+        ("post", True, [DM, SPACE], [SPACE]),
         ("save_memory", True, [DM], []),
     ],
     ids=[
@@ -49,6 +50,7 @@ def reviewer(monkeypatch, finding: Finding | Exception) -> AsyncMock:
         "a public write",
         "the operator may read his own conversation, not another space",
         "post is reviewed by the policy gate",
+        "other private evidence still requires disclosure review",
         "save_memory declines by itself",
     ],
 )

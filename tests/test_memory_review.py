@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
+import pytest
 from pydantic_ai import Agent
 from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
@@ -12,6 +13,22 @@ from bot.memory import review as review_module
 from bot.memory.review import review_agent
 from bot.services.message_handler import MessageHandler
 from bot.tools._helpers import PhiDeps
+
+
+@pytest.fixture(autouse=True)
+def typeahead_snapshot(monkeypatch):
+    monkeypatch.setattr(
+        review_module,
+        "read_sources",
+        AsyncMock(
+            return_value={
+                "observed_at": "2026-12-11T12:00:00+00:00",
+                "listed": 4,
+                "first_observed_today": [],
+                "awaiting_review": [],
+            }
+        ),
+    )
 
 
 async def test_real_phi_review_does_not_borrow_skill_owned_toolsets(
@@ -124,3 +141,47 @@ async def test_failed_memory_review_does_not_remove_daily_reflection():
     handler.agent = agent
     await handler.daily_reflection()
     agent.process_reflection.assert_awaited_once()
+
+
+async def test_typeahead_research_cannot_publish_or_write_notebook(
+    monkeypatch, tmp_path
+):
+    seen = []
+
+    def respond(messages, info):
+        seen.extend(t.name for t in info.function_tools)
+        return ModelResponse(
+            parts=[
+                ToolCallPart(
+                    info.output_tools[0].name,
+                    {"response": {"quiet.example": "Unconfirmed."}},
+                )
+            ]
+        )
+
+    source = Agent()
+
+    @source.tool_plain
+    def read_web_page(url: str) -> str:
+        return "a public source"
+
+    @source.tool_plain
+    def write_notebook() -> None:
+        raise AssertionError("private leads must not enter the shared notebook")
+
+    @source.tool_plain
+    def post() -> None:
+        raise AssertionError("private reviews cannot publish")
+
+    monkeypatch.setattr(settings, "memory_review_model", FunctionModel(respond))
+    monkeypatch.setattr(tool_usage, "JOURNAL", tmp_path / "usage.sqlite3")
+    monkeypatch.setattr(
+        review_module,
+        "read_sources",
+        AsyncMock(return_value={"awaiting_review": ["quiet.example"]}),
+    )
+    keep = Mock()
+    monkeypatch.setattr(review_module, "keep_findings", keep)
+    await review_module.review_typeahead(list(source.toolsets))
+    assert seen == ["read_web_page"]
+    keep.assert_called_once_with({"quiet.example": "Unconfirmed."}, ["quiet.example"])

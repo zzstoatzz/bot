@@ -106,6 +106,14 @@ to 2,500 characters and pages to 12,000; oversized edits are rejected, never
 clipped. An empty page archives it from search while retaining every revision.
 Private conversations and runs containing permissioned material cannot write it.
 
+The daily reflection wake also reads Typeahead’s first-party stats. Its private
+SQLite tables retain the initial caller labels, subsequent first observations
+and research findings. A reader-only pass examines up to eight pending labels
+per wake, including one-hit sources. Unexamined labels carry over. A caller
+label is self-reported via X-Client or derived from the Origin or Referer host.
+The private operator DM can inspect the watch through the stats URL. The
+source list is capped upstream at 1,000, so first observation cannot date a launch.
+
 Before daily reflection, a separate review uses `memory_review_model` and Phi's live
 personality, the index, and at most twenty recent episodic accounts as leads.
 Its allowlist contains source readers and notebook tools only: no publication,

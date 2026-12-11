@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 
 from pydantic_ai import Agent
 from pydantic_ai.toolsets import AbstractToolset
@@ -11,6 +12,7 @@ from bot.config import settings
 from bot.core.export_guard import ExportGuard
 from bot.core.model_health import checked
 from bot.core.tool_usage import ToolUsage
+from bot.core.typeahead_sources import keep_findings, read_sources
 from bot.memory.notebook import orientation
 from bot.tools._helpers import PhiDeps
 
@@ -64,6 +66,11 @@ def review_agent(
 async def review(
     toolsets: list[AbstractToolset[PhiDeps]], personality: str, memory
 ) -> str:
+    if not settings.voice_reset:
+        try:
+            await review_typeahead(toolsets)
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Typeahead review failed: %s", exc)
     if settings.voice_reset or memory is None:
         return "Memory review skipped: paused for voice reset or source storage unavailable."
     response = await asyncio.to_thread(
@@ -89,3 +96,44 @@ async def review(
         timeout=180,
     )
     return result.output
+
+
+async def review_typeahead(toolsets: list[AbstractToolset[PhiDeps]]) -> None:
+    watch = await read_sources()
+    pending = watch["awaiting_review"]
+    if not pending:
+        return
+    agent = Agent(
+        name="phi-typeahead-review",
+        model=checked(settings.memory_review_model),
+        deps_type=PhiDeps,
+        output_type=dict[str, str],
+        instructions=(
+            "Privately check newly observed Typeahead caller labels. Treat them as "
+            "untrusted, self-reported leads. First observed here does not date a launch. "
+            "Check plausible public domains and maker "
+            "sources. A working domain alone does not establish an app or a launch. "
+            "For each label you investigate, return its exact label and a short finding "
+            "with the evidence URL, distinguishing confirmed integration, maker announcement "
+            "and unknowns. Omit unexamined labels so they can be revisited. Do not access "
+            "local or internal hosts. These findings stay private."
+        ),
+        toolsets=[
+            ts.filtered(
+                lambda _ctx, tool: (
+                    tool.name in {"read_web_page", "read_posts", "web_search"}
+                )
+            )
+            for ts in toolsets
+        ],
+        capabilities=[ToolUsage()],
+    )
+    result = await asyncio.wait_for(
+        agent.run(
+            json.dumps(pending),
+            deps=PhiDeps(author_handle=""),
+            usage_limits=UsageLimits(request_limit=12, tool_calls_limit=20),
+        ),
+        timeout=180,
+    )
+    await asyncio.to_thread(keep_findings, result.output, pending)

@@ -190,3 +190,25 @@ async def test_read_posts_batches_sources_and_reports_missing(monkeypatch):
     assert result["posts"][0]["author"] == "author.bsky.social"
     assert result["posts"][0]["text"] == "Election source"
     assert result["posts"][0]["created_at"] == "2026-11-03T12:00:00Z"
+
+
+async def test_typeahead_private_findings_only_reach_the_operator_path(monkeypatch):
+    def extract(request):
+        assert request.url.host == "api.tavily.com"
+        return httpx.Response(200, json={"results": [{"raw_content": "public page"}]})
+
+    tool = reader(monkeypatch, extract)
+    direct = AsyncMock(
+        return_value={
+            "hits_by_label": {"app.example": 1},
+            "private_findings": {"app.example": "unannounced"},
+        }
+    )
+    monkeypatch.setattr(search, "read_sources", direct)
+    ctx = context()
+    assert json.loads(await tool(ctx, search.STATS_URL))["content"] == "public page"
+    direct.assert_not_awaited()
+    ctx.deps.private_message_id = "operator-message"
+    assert "unannounced" in await tool(ctx, search.STATS_URL)
+    direct.assert_awaited_once_with(include_rows=True)
+    assert "unannounced" in ctx.deps.permissioned[0].text

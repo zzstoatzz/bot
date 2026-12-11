@@ -93,6 +93,11 @@ with weights of 45% global, 45% simcluster and 10% delve. A specific lead
 can take the investigation outside that population. The daily pass compares new
 evidence to earlier Semble sources and verifies warranted typed connections on the PDS.
 
+The daily reflection wake compares the first-party Typeahead source list against
+its private baseline, including one-hit labels. A separate reader-only pass checks
+new candidates. Its findings stay in SQLite and are available in the operator DM
+via the canonical stats URL. The public notebook index and Semble receive none.
+
 Scheduled chicken scouts and pre-lock reviews receive the current round, wallet,
 season and strategy in their task after the market activity check.
 

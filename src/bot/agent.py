@@ -30,7 +30,7 @@ from bot.core.cache_stability import (
     model_cache_settings,
 )
 from bot.core.discovery_pool import get_discovery_pool_block
-from bot.core.export_guard import ExportGuard, Permissioned
+from bot.core.export_guard import OPERATOR_CONVERSATION, ExportGuard, Permissioned
 from bot.core.graze_client import GrazeClient
 from bot.core.mcp_skills import MCPSkillsRegistry
 from bot.core.mcp_tools import (
@@ -977,7 +977,9 @@ class PhiAgent:
             prompt=(
                 "You received private messages from the operator. Read the conversation "
                 "and decide what it needs, including silence. Use reply_operator_dm "
-                "if replying. You have your memory here: recall and search work. Keep this conversation private; do not publish, "
+                "if replying. For Typeahead callers, read_web_page on https://typeahead.waow.tech/stats "
+                "reads the first-party labels, hit counts and private first-observation history. "
+                "You have your memory here: recall and search work. Keep this conversation private; do not publish, "
                 "forward, or save its contents to public memory or PDS records "
                 "without specific authorization."
                 "\n[PRIVATE CONVERSATION]\n" + material
@@ -989,7 +991,7 @@ class PhiAgent:
                 private_message_context=material,
                 permissioned=[
                     Permissioned(
-                        "private operator conversation",
+                        OPERATOR_CONVERSATION,
                         material,
                         frozenset({settings.owner_did}),
                     )
