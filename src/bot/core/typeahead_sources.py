@@ -108,13 +108,17 @@ def observe(
     return report
 
 
-async def read_sources(*, include_rows: bool = False) -> dict:
+async def fetch_public_sources() -> dict[str, int]:
     async with httpx.AsyncClient(timeout=15) as client:
         response = await client.get(
             STATS_URL, headers={"User-Agent": "Phi-Typeahead-Watch/1"}
         )
         response.raise_for_status()
-    sources = decode_sources(response.text)
+    return decode_sources(response.text)
+
+
+async def read_sources(*, include_rows: bool = False) -> dict:
+    sources = await fetch_public_sources()
     return await asyncio.to_thread(
         observe, sources, datetime.now(UTC), include_rows=include_rows
     )

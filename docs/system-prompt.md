@@ -95,8 +95,8 @@ evidence to earlier Semble sources and verifies warranted typed connections on t
 
 The daily reflection wake compares the first-party Typeahead source list against
 its private baseline, including one-hit labels. A separate reader-only pass checks
-new candidates. Its findings stay in SQLite and are available in the operator DM
-via the canonical stats URL. The public notebook index and Semble receive none.
+new candidates. Every run can read the public caller counts directly at /stats without credentials.
+The operator DM also sees Phi’s local research findings from SQLite. The public notebook index and Semble receive none.
 
 Scheduled chicken scouts and pre-lock reviews receive the current round, wallet,
 season and strategy in their task after the market activity check.

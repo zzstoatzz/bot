@@ -194,8 +194,14 @@ async def test_read_posts_batches_sources_and_reports_missing(monkeypatch):
 
 async def test_typeahead_private_findings_only_reach_the_operator_path(monkeypatch):
     def extract(request):
-        assert request.url.host == "api.tavily.com"
-        return httpx.Response(200, json={"results": [{"raw_content": "public page"}]})
+        assert str(request.url) == search.STATS_URL
+        assert (
+            "authorization" not in request.headers and "cookie" not in request.headers
+        )
+        return httpx.Response(
+            200,
+            text='<span id="source-count">1 of 1 apps</span>\n<script>const allTraffic = [{"domain":"app.example","hits":1}];</script>',
+        )
 
     tool = reader(monkeypatch, extract)
     direct = AsyncMock(
@@ -206,7 +212,11 @@ async def test_typeahead_private_findings_only_reach_the_operator_path(monkeypat
     )
     monkeypatch.setattr(search, "read_sources", direct)
     ctx = context()
-    assert json.loads(await tool(ctx, search.STATS_URL))["content"] == "public page"
+    assert json.loads(await tool(ctx, search.STATS_URL)) == {
+        "listed": 1,
+        "hits_by_label": {"app.example": 1},
+    }
+    assert not ctx.deps.permissioned
     direct.assert_not_awaited()
     ctx.deps.private_message_id = "operator-message"
     assert "unannounced" in await tool(ctx, search.STATS_URL)

@@ -20,7 +20,7 @@ from bot.core.atproto_client import bot_client
 from bot.core.export_guard import Permissioned
 from bot.core.post_reading import post_uri_from_url, read_post_batch, read_post_url
 from bot.core.prior_coverage import coverage_note
-from bot.core.typeahead_sources import STATS_URL, read_sources
+from bot.core.typeahead_sources import STATS_URL, fetch_public_sources, read_sources
 from bot.tools._helpers import PhiDeps, WebSourceCapture, _relative_age
 from bot.tools.coral import entity_page
 from bot.utils.thread import post_line
@@ -242,6 +242,7 @@ def register(agent):
     ) -> str | list[str | BinaryContent]:
         """Read a web page or a Bluesky post and its cited parent/root context.
 
+        Typeahead caller counts come from its public /stats page without credentials.
         Bluesky post URLs return native records and bounded image attachments;
         replies are not included. Other pages return up to 12,000 characters
         of extracted Markdown with a continuation offset. Pass its source_id
@@ -270,10 +271,15 @@ def register(agent):
                 if offset:
                     return "Bluesky post records are returned in one read; use offset zero."
                 return await read_post_url(url, uri)
-            if url == STATS_URL and ctx.deps.private_message_id:
+            if url == STATS_URL:
                 if offset:
-                    return "Private Typeahead counts are returned together. Use offset zero."
+                    return "Typeahead counts are returned together. Use offset zero."
                 try:
+                    if not ctx.deps.private_message_id:
+                        sources = await fetch_public_sources()
+                        return json.dumps(
+                            {"listed": len(sources), "hits_by_label": sources}
+                        )
                     report = await read_sources(include_rows=True)
                 except Exception as exc:
                     return f"First-party Typeahead observation unavailable: {type(exc).__name__}: {exc}"

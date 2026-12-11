@@ -1,5 +1,10 @@
 # changelog
 
+## 2026-12-11 — public Typeahead reads
+
+Phi reads public caller counts directly in every run. Operator DMs can also
+consult her private findings about those labels.
+
 ## 2026-12-11 — daily source curation and private Typeahead research
 
 Daily editorial research revisits earlier Semble sources and verifies the relationships
