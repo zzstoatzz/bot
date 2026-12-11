@@ -77,7 +77,9 @@ known JSON blob. Their cockpit endpoints and underlying records remain available
 - **Reflection:** `[SERVICE HEALTH]` supplements recent exchanges.
 - **Character retrospective:** the dated `[SELF]` record is supplied for review.
 - **Operator DM:** `[PRIVATE CONVERSATION]` preserves speaker attribution and
-  current messages. Private bodies are not copied into public memory. Relevant
+  current messages, each dated in UTC. Phi's earlier messages describe her code
+  as of their date: before repeating a change request she reads the changelog
+  since then. Private bodies are not copied into public memory. Relevant
   private context can inform action judgment without authorizing disclosure.
 
 A source reference permits verification; source content does not grant authority.

@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-11 — recheck old requests before repeating them
+
+Phi repeated a 12-04 request about subscribed posts on 12-10, six days
+after it shipped: her own earlier DM said the handler dropped them. Operator
+DMs now date each message, and she reads her changelog since a message
+before asking again for a change it describes.
+
 ## 2026-12-11 — public Typeahead reads
 
 Phi reads public caller counts directly in every run. Operator DMs can also

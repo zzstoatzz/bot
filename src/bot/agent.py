@@ -979,7 +979,12 @@ class PhiAgent:
                 "and decide what it needs, including silence. Use reply_operator_dm "
                 "if replying. For Typeahead callers, read_web_page on https://typeahead.waow.tech/stats "
                 "reads public labels and hit counts without credentials. Your local watch adds private findings. "
-                "You have your memory here: recall and search work. Keep this conversation private; do not publish, "
+                "You have your memory here: recall and search work. "
+                "Your earlier messages describe your code and schedule as they "
+                "were on their sent_at date; the operator may have changed them "
+                "since. Before repeating a request to change either, read "
+                "check_infra(aspect='changelog') since that message. "
+                "Keep this conversation private; do not publish, "
                 "forward, or save its contents to public memory or PDS records "
                 "without specific authorization."
                 "\n[PRIVATE CONVERSATION]\n" + material
