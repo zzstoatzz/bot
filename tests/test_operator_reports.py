@@ -138,3 +138,23 @@ def test_conversation_preserves_speaker_and_new_turn():
     assert not material["messages"][0]["new_incoming"]
     assert material["messages"][1]["speaker"] == "operator"
     assert material["messages"][1]["new_incoming"]
+
+
+def test_conversation_dates_each_turn_readably():
+    """Epoch floats hid that phi's own claims were days old (2026-12-10)."""
+    import json
+
+    history = [
+        {"id": "old", "author": "did:plc:phi", "sent": 1796363576.606, "text": "a"},
+        {
+            "id": "new",
+            "author": reports.settings.owner_did,
+            "sent": 1796872044.351,
+            "text": "b",
+        },
+    ]
+    material = json.loads(reports.conversation_material(history, ["new"]))
+    assert [m["sent_at"] for m in material["messages"]] == [
+        "2026-12-04T05:52:56Z",
+        "2026-12-10T03:07:24Z",
+    ]

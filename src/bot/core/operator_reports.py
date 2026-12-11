@@ -246,7 +246,9 @@ def conversation_material(history: list[dict], new_ids: list[str]) -> str:
                     else "phi",
                     "did": message["author"],
                     "new_incoming": message["id"] in new_ids,
-                    "sent_at": message["sent"],
+                    "sent_at": datetime.fromtimestamp(message["sent"], UTC).strftime(
+                        "%Y-%m-%dT%H:%M:%SZ"
+                    ),
                     "text": message["text"],
                     **{
                         key: message[key]
