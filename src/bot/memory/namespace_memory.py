@@ -884,19 +884,24 @@ class NamespaceMemory:
         """Count up to two prior exchanges for the unfamiliar-person lookup."""
         user_ns = self.get_user_namespace(handle)
         try:
-            response = user_ns.query(
+            response = await asyncio.to_thread(
+                user_ns.query,
                 rank_by=("created_at", "desc"),
                 top_k=2,
                 filters=("kind", "Eq", "interaction"),
                 include_attributes=["kind"],
             )
             return len(response.rows) if response.rows else 0
-        except Exception:
-            return 0  # namespace may not exist yet — treated as stranger
+        except NotFoundError:
+            return 0
 
     async def is_stranger(self, handle: str) -> bool:
         """True until two exchanges have been stored for this handle."""
-        return await self.get_interaction_count(handle) < 2
+        try:
+            return await self.get_interaction_count(handle) < 2
+        except Exception:
+            logger.warning("Interaction history unavailable")
+            return True
 
     async def after_interaction(
         self,
