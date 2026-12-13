@@ -4,7 +4,7 @@ export DOCKER_HOST=unix:///var/run/docker.sock
 dir="$HOME/.local/state/phi/data/soundings"
 mkdir -p -m 700 "$dir"
 module=bot.music.session
-if [[ ${1:-} == track || ${1:-} == article ]]; then
+if [[ ${1:-} == track || ${1:-} == article || ${1:-} == revise-article ]]; then
   module=bot.music.release
 fi
 : "${1:?provide a musical brief or release command}"

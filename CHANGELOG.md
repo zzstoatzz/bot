@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — keep the player inside the essay
+
+Drop redundant player labels from generated prose. Allow Phi to revise an existing public music article without changing its URL.
+
 ## 2026-12-13 — publish selected takes and playable essays
 
 Reserve exact audio before a Next write. Pair the public article with the same record key so a reader can hear the piece in place.

@@ -125,3 +125,12 @@ def test_only_public_matching_entries_embed():
     assert article(key, {**record, "visibility": "author"}).status_code == 404
     assert article(key, {**record, "content": "draft"}).status_code == 404
     assert article("../", record).status_code == 404
+
+
+def test_only_one_real_player():
+    draft = release.Article(
+        title="One", introduction="A tune.", paragraphs=["[Player: One]", "The turn."]
+    )
+    assert release.prose(draft) == ["The turn."]
+    with pytest.raises(ValueError):
+        release.prose(draft.model_copy(update={"paragraphs": ["[embed]"]}))

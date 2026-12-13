@@ -154,3 +154,6 @@ with article instead of track. The article and fm.plyr.track share a record
 key in different collections. /music/KEY renders the public blog document
 with the Next player. The GreenGale reader receives links to both.
 STUDIO_MODEL selects an existing provider for this one session.
+
+For corrections use revise-article with the same arguments. The revision
+preserves publication identity, requires the prior CID and repeats review.

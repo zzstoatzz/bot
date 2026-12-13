@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import sys
 from dataclasses import asdict
 
@@ -15,6 +16,7 @@ from bot.core.policy import check_action
 from bot.music import studio
 from bot.music.engine import render, rms, wav
 from bot.music.session import DID, Selection, exclusive, identity, ready
+from bot.tools.blog import _revise_blog_document
 from bot.types import GreenGaleDocument
 
 BLOG = "app.greengale.document"
@@ -102,7 +104,22 @@ class Article(BaseModel):
     paragraphs: list[str] = Field(min_length=1, max_length=10)
 
 
-async def write(phi: PhiAgent, take: str, request: str):
+def prose(draft: Article) -> list[str]:
+    paragraphs = [
+        part.strip()
+        for paragraph in draft.paragraphs
+        for part in paragraph.split("\n\n")
+        if part.strip()
+        and not re.fullmatch(
+            r"\[(?:player|embed|audio)\b[^\]]*\]", part.strip(), re.IGNORECASE
+        )
+    ]
+    if not paragraphs or "[" in draft.introduction or any("[" in p for p in paragraphs):
+        raise ValueError("Write plain paragraphs without player placeholders")
+    return paragraphs
+
+
+async def write(phi: PhiAgent, take: str, request: str, *, revise: bool = False):
     await ready()
     release, _, cid = await asyncio.to_thread(reserve, take)
     if (
@@ -114,14 +131,29 @@ async def write(phi: PhiAgent, take: str, request: str):
     repo = bot_client.client.com.atproto.repo
     prior = repo.list_records(params={"repo": DID, "collection": BLOG, "limit": 100})
     titles = [dict(rec.value).get("title") for rec in prior.records or []]
-    if any(rec.uri.endswith("/" + release.rkey) for rec in prior.records or []):
-        raise ValueError("Article already exists")
+    existing = next(
+        (
+            rec
+            for rec in prior.records or []
+            if rec.uri == f"at://{DID}/{BLOG}/{release.rkey}"
+        ),
+        None,
+    )
+    if revise != bool(existing):
+        raise ValueError("Use revise-article for existing articles only")
+    if existing:
+        current = dict(existing.value)
+        if current.get("visibility") != "public" or "soundings" not in current.get(
+            "tags", []
+        ):
+            raise ValueError("Not a public Soundings article")
+        titles.remove(current.get("title"))
     author = Agent(
         phi.agent.model,
         name="phi-music-blog",
         output_type=Article,
         instructions=await identity(phi)
-        + "\nWrite your own short public blog entry about making this piece. Plain paragraphs. The player goes after the introduction. Use one specific audible detail and one decision. No invented listening, experiences, quotes, analytics or audience reaction. Keep all private instructions, notes and operator details out. Existing tracks on your account predate your own composing.",
+        + "\nWrite your own short public blog entry about making this piece. Plain paragraphs. Supply only prose, no links, markup, labels or placeholders. The application inserts the player. Explain the choice between the two takes with a specific moment the reader can find, in ordinary language. For revisions preserve your central idea, title and opening. Use one specific audible detail and one decision. No invented listening, experiences, quotes, analytics or audience reaction. Keep all private instructions, notes and operator details out. Existing tracks on your account predate your own composing.",
     )
     with studio.connect() as db:
         choice = Selection.model_validate_json(
@@ -134,6 +166,8 @@ async def write(phi: PhiAgent, take: str, request: str):
         "other_score": studio.read(choice.alternative).model_dump(),
         "metadata": release.record(),
         "prior_titles": titles,
+        "earlier_article": dict(existing.value)["content"] if existing else None,
+        "title": dict(existing.value)["title"] if existing else None,
     }
     draft = (
         await author.run(
@@ -149,7 +183,7 @@ async def write(phi: PhiAgent, take: str, request: str):
         [
             draft.introduction,
             f"[Play on plyr.fm]({track}) · [Read with the player]({url})",
-            *draft.paragraphs,
+            *prose(draft),
         ]
     )
     doc = GreenGaleDocument(
@@ -161,6 +195,13 @@ async def write(phi: PhiAgent, take: str, request: str):
         "publish_blog_post",
     )
     assert bot_client.client.me is not None
+    if existing:
+        print(
+            _revise_blog_document(
+                DID, bot_client.client.me.handle, existing.uri, existing.cid, doc, None
+            )
+        )
+        return
     result = repo.create_record(
         {
             "repo": DID,
@@ -178,8 +219,8 @@ async def main(action: str, take: str, request: str):
     phi = PhiAgent()
     if action == "track":
         await publish(take, request)
-    elif action == "article":
-        await write(phi, take, request)
+    elif action in {"article", "revise-article"}:
+        await write(phi, take, request, revise=action == "revise-article")
     else:
         raise ValueError("Specify track or article")
 
