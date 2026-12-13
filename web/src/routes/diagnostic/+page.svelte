@@ -1,313 +1,125 @@
 <script lang="ts">
+	import '$lib/reading.css';
 	import { onMount } from 'svelte';
-	import { getContextPreview } from '$lib/api';
-	import type { ContextPreview } from '$lib/types';
-
-	let preview = $state<ContextPreview | null>(null);
-	let loading = $state(true);
-	let err = $state<string | null>(null);
-	let selectedIdx = $state(0);
-
-	// blocks that rendered nothing are real information (the path renders
-	// them empty), but they shouldn't crowd the list — group them at the end
-	const rendered = $derived(preview?.blocks.filter((b) => b.chars > 0 || b.error) ?? []);
-	const silent = $derived(preview?.blocks.filter((b) => b.chars === 0 && !b.error) ?? []);
-	const rows = $derived([...rendered, ...silent]);
-	const selected = $derived(rows[selectedIdx] ?? null);
-
-	async function load() {
-		loading = true;
-		err = null;
-		const p = await getContextPreview();
-		if (p) {
-			preview = p;
-			selectedIdx = 0;
-		} else {
-			err = 'preview unavailable';
+	type MapData = { checked_at: string | null; sources: Record<string,string> };
+	const paths = [
+		{ key:'discovery_pool', title:'Discovery', input:'Public likes', model:'Liked posts', asset:'Reading pool', gate:'30+ authors', use:'Explore', local:'Prior exchanges and people notes', detail:'Phi skips people she has filed, then fills up to 30 places. On notifications she ranks by topic and reads three authors. Private messages skip discovery.',check:'Each sample needs text and a matching author ID. A short pool blocks publication.' },
+		{ key:'fastmcp_triage', title:'FastMCP', input:'GitHub activity', model:'dbt cohorts', asset:'PR history', gate:'Valid cohorts', use:'Weekly review', local:'Phi’s question and time window', detail:'Phi reads how long contributors wait for a response and which pull requests are still open. Prefect Cloud handles maintainer triage.',check:'Dagster checks the report date and complete cohorts. The floor can read only the aggregate.' }
+	];
+	let selected = $state(0);
+	let data = $state<MapData | null>(null);
+	let failed = $state(false);
+	let now = $state(Date.now());
+	const route = $derived(paths[selected]);
+	const age = $derived(data?.checked_at ? Math.max(0, Math.floor((now - Date.parse(data.checked_at))/60000)) : null);
+	const stamp = $derived(failed ? 'Update unavailable' : !data ? 'Checking publication…' : age===null ? 'Waiting for first check' : (age>=180?'Overdue · ':'Checked · ')+(age<1?'just now':age<60?age+' min ago':Math.floor(age/60)+' h ago'));
+	const groups = $derived([...new Set(Object.values(data?.sources ?? {}))].sort());
+	let expanded = $state('');
+	onMount(()=>{
+		let active=true;
+		async function sync(){
+			if(document.hidden)return;
+			try{
+				const res=await fetch('/api/context/map',{cache:'no-store'});
+				if(!res.ok)throw new Error();
+				const json=await res.json();
+				if(active){data=json;failed=false;}
+			}catch{if(active)failed=true;}
+			now=Date.now();
 		}
-		loading = false;
-	}
-
-	onMount(load);
-
-	function pad(i: number): string {
-		return String(i).padStart(2, '0');
-	}
-
-	function kb(chars: number): string {
-		return chars >= 1000 ? `${(chars / 1000).toFixed(1)}k` : String(chars);
-	}
+		void sync();
+		const tick=setInterval(sync,60000);
+		document.addEventListener('visibilitychange',sync);
+		return ()=>{active=false;clearInterval(tick);document.removeEventListener('visibilitychange',sync);};
+	});
 </script>
 
-<svelte:head>
-	<title>phi · diagnostic</title>
-</svelte:head>
-
-<div class="lens">
-	<div class="frame-wrap">
-		<header class="head">
-			<div class="head-rule">
-				<span class="head-tag chrome">phi · diagnostic</span>
-				<span class="head-meta chrome faint">
-					{#if preview}
-						next-run context · {preview.path} · {kb(preview.total_chars)} chars ·
-						rendered {new Date(preview.generated_at).toLocaleTimeString()}
-					{:else}
-						if phi woke up right now, what would she read?
-					{/if}
-				</span>
-				<button class="refresh chrome" onclick={load} disabled={loading}>
-					{loading ? 'rendering…' : 'refresh'}
-				</button>
-			</div>
-		</header>
-
-		<div class="panes">
-			<aside class="list-pane">
-				{#if loading}
-					<div class="empty chrome muted">composing the prompt…</div>
-				{:else if err}
-					<div class="empty chrome muted">unreachable · {err}</div>
-				{:else}
-					<ul class="list scroll" role="listbox" aria-label="context blocks">
-						{#each rows as b, i (b.name)}
-							{#if i === rendered.length && silent.length > 0}
-								<li class="section">
-									<span class="section-tag chrome">silent on this path</span>
-								</li>
-							{/if}
-							<li>
-								<button
-									class="row"
-									class:active={i === selectedIdx}
-									role="option"
-									aria-selected={i === selectedIdx}
-									onclick={() => (selectedIdx = i)}
-								>
-									<span class="idx mono">{pad(i)}</span>
-									<span class="name mono">{b.name}</span>
-									{#if b.error}
-										<span class="err-dot" title={b.error}></span>
-									{/if}
-									<span class="size mono faint">{b.chars > 0 ? kb(b.chars) : '·'}</span>
-								</button>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			</aside>
-
-			<section class="detail-pane">
-				<div class="pane-rule chrome">as phi would read it</div>
-				{#if selected}
-					<div class="detail scroll">
-						<div class="d-head">
-							<div class="d-name mono">{selected.name}</div>
-							<div class="d-meta chrome">
-								<span class="num mono">{selected.chars}</span>
-								<span class="dim">chars</span>
-								<span class="seg"></span>
-								<span class="num mono">{selected.ms}</span>
-								<span class="dim">ms</span>
-							</div>
-						</div>
-						<div class="d-rule"></div>
-						{#if selected.error}
-							<div class="block-error mono">{selected.error}</div>
-						{:else if selected.chars === 0}
-							<div class="d-body muted">
-								renders nothing on this path — batch-seeded blocks (notifications,
-								per-author memory, episodic, prior coverage) need material to react to.
-							</div>
-						{:else}
-							<!-- one element per line, not one giant <pre>: content-visibility
-							     lets the browser skip painting offscreen text, which is the
-							     difference between smooth and herky-jerky on a 7k-char block -->
-							<div class="block-text">
-								{#each selected.text.split('\n') as line, i (i)}
-									<div class="line mono">{line || ' '}</div>
-								{/each}
-							</div>
-						{/if}
-					</div>
-				{:else if !loading}
-					<div class="empty chrome muted">no block selected</div>
-				{/if}
-			</section>
-		</div>
+<svelte:head><title>Phi · Context map</title></svelte:head>
+<main class="reading-page">
+ <div class="reading-inner">
+	<header class="page-heading"><h1>Context map</h1><a href="/operator#current-context">Operator console ↗</a></header>
+	<p class="intro">How Phi decides what to read</p>
+	<div class="switch">
+		{#each paths as item,i}
+			<button aria-pressed={i===selected} onclick={()=>selected=i}>{item.title}</button>
+		{/each}
+		<span class:warn={failed || age===null || age>=180} title={data?.checked_at ?? ''} role="status">{stamp}</span>
 	</div>
-</div>
-
+	<section class="map" aria-label="From source to reader">
+		<div class="track">
+			<div><small>Source</small><strong>{route.input}</strong><em>Public records</em></div>
+			<div><small>Hub</small><strong>{route.model}</strong><em>Hourly export</em></div>
+			<div class="checked"><small>Dagster</small><strong>{route.asset}</strong><em>{route.gate}</em></div>
+			<div class="private"><small>Phi</small><strong>{route.use}</strong><em>Private context</em></div>
+		</div>
+		<div class="branch"><span>Local input</span> {route.local}</div>
+	</section>
+	<div class="explain">
+		<article><h2>What passes</h2><p>{route.check} A failed check leaves the last good snapshot in place. Hub stops serving it after three hours.</p></article>
+		<article><h2>What stays with Phi</h2><p>{route.detail}</p></article>
+	</div>
+	<section class="index">
+		<h2>Source directory</h2>
+		<p>Only the wiring and publication time are public. Select a source to see which parts of context use it.</p>
+		{#if data?.checked_at}<p class="timestamp">Last successful publication · {new Date(data.checked_at).toLocaleString()}</p>{/if}
+		<div class="directory">
+			{#each groups as group}
+				{@const keys=Object.keys(data?.sources ?? {}).filter(k=>data?.sources[k]===group)}
+				<button aria-expanded={expanded===group} onclick={()=>expanded=expanded===group?'':group}>
+					<span>{group.replaceAll('_',' ')}</span><b>{keys.length} {expanded===group?'−':'+'}</b>
+					{#if expanded===group}<em>{keys.map(k=>k.replaceAll('_',' ')).join(' · ')}</em>{/if}
+				</button>
+			{/each}
+		</div>
+		{#if !groups.length}<p>{failed?'Source directory unavailable. The diagram shows the intended path.':'Waiting for the catalog from Hub.'}</p>{/if}
+		<p class="links"><a href="https://github.com/zzstoatzz/my-prefect-server/blob/main/hub_dagster/context.py">Dagster definitions ↗</a><a href="https://github.com/zzstoatzz/bot/blob/main/src/bot/core/context_pipeline.py">Phi’s reader ↗</a></p>
+	</section>
+ </div>
+</main>
 <style>
-	.lens {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		justify-content: center;
-		padding: 76px 28px 56px;
-		overflow: hidden;
-	}
-
-	.frame-wrap {
-		position: relative;
-		width: 100%;
-		max-width: 1100px;
-		height: 100%;
-		display: grid;
-		grid-template-rows: auto 1fr;
-		gap: 14px;
-	}
-
-	.head-rule {
-		display: flex;
-		align-items: baseline;
-		gap: 12px;
-		border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25));
-		padding-bottom: 8px;
-	}
-
-	.head-meta {
-		flex: 1;
-		font-size: 0.72rem;
-	}
-
-	.refresh {
-		background: none;
-		border: 1px solid var(--line, rgba(128, 128, 128, 0.35));
-		color: inherit;
-		font-size: 0.7rem;
-		padding: 2px 10px;
-		cursor: pointer;
-	}
-	.refresh:disabled {
-		opacity: 0.5;
-		cursor: default;
-	}
-
-	.panes {
-		display: grid;
-		grid-template-columns: 280px 1fr;
-		gap: 16px;
-		min-height: 0;
-	}
-
-	.list-pane,
-	.detail-pane {
-		display: flex;
-		flex-direction: column;
-		min-height: 0;
-	}
-
-	.pane-rule {
-		font-size: 0.68rem;
-		padding-bottom: 6px;
-	}
-
-	.list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		overflow-y: auto;
-	}
-
-	.section {
-		padding: 10px 4px 4px;
-	}
-	.section-tag {
-		font-size: 0.65rem;
-		opacity: 0.6;
-	}
-
-	.row {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		width: 100%;
-		background: none;
-		border: none;
-		color: inherit;
-		padding: 5px 6px;
-		cursor: pointer;
-		text-align: left;
-		font-size: 0.78rem;
-	}
-	.row:hover {
-		background: rgba(128, 128, 128, 0.08);
-	}
-	.row.active {
-		background: rgba(128, 128, 128, 0.14);
-	}
-
-	.idx {
-		opacity: 0.45;
-		font-size: 0.68rem;
-	}
-	.name {
-		flex: 1;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.size {
-		font-size: 0.68rem;
-	}
-
-	.err-dot {
-		width: 7px;
-		height: 7px;
-		border-radius: 50%;
-		background: #d3574e;
-		flex-shrink: 0;
-	}
-
-	.detail {
-		overflow-y: auto;
-		min-height: 0;
-		contain: content;
-		overscroll-behavior: contain;
-	}
-
-	.d-head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 12px;
-	}
-	.d-name {
-		font-size: 0.85rem;
-	}
-	.d-meta {
-		font-size: 0.7rem;
-	}
-	.d-meta .seg {
-		display: inline-block;
-		width: 10px;
-	}
-	.d-rule {
-		border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25));
-		margin: 8px 0 12px;
-	}
-
-	.block-text {
-		max-width: 86ch;
-	}
-
-	.line {
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-		font-size: 0.85rem;
-		line-height: 1.65;
-		content-visibility: auto;
-		contain-intrinsic-size: auto 1.65em;
-	}
-
-	.block-error {
-		color: #d3574e;
-		font-size: 0.78rem;
-	}
-
-	.empty {
-		padding: 24px 8px;
-		font-size: 0.75rem;
-	}
+ a {color:var(--scan-hot)}
+ .reading-page .intro{font-size:clamp(20px,2.8vw,32px);letter-spacing:-.035em}
+ .switch,.links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+ .switch{margin:16px 0}
+ button{font:inherit;cursor:pointer;border:1px solid #40515c;padding:9px 18px;min-height:44px;background:#101922;color:var(--text);border-radius:5px;text-transform:none;letter-spacing:normal}
+ .switch button[aria-pressed=true]{border-color:var(--scan-hot);background:#18343e;color:#b9eef9}
+ button:hover,button:focus-visible{border-color:var(--hud-hot)}
+ .switch span{margin-left:auto;color:#8fdbb5;font:13px var(--font-mono)}
+ .switch span.warn{color:var(--warn-hot)}
+ .map{padding:34px 26px 24px;background:radial-gradient(circle,#32414b80 1px,transparent 1px) 0 0/16px 16px,#0a121b;border-block:1px solid #344854}
+ .track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4%}
+ .track>div{position:relative;padding:14px;background:#101d29;border:1px solid #456272;border-top:3px solid #79baca;border-radius:4px;display:grid;align-content:center}
+ .track>div:not(:first-child)::before{content:'';position:absolute;right:100%;top:50%;width:19%;height:10px;background:#77adbe;clip-path:polygon(0 42%,78% 42%,78% 0,100% 50%,78% 100%,78% 60%,0 60%)}
+ .track .checked{border-color:#79baca;background:#122731}
+ .track .private{border-color:var(--hud-hot);background:#251e1c}
+ small,.branch span{font:13px var(--font-mono);color:var(--scan-hot)}
+ strong{font-weight:500;font-size:clamp(15px,2vw,22px);letter-spacing:-.025em;margin:6px 0}
+ em{font:13px/1.5 var(--font-content);color:var(--text-mid)}
+ .branch{position:relative;margin:28px 0 0 auto;max-width:fit-content;border:1px dashed #9a704d;padding:9px 15px;color:#eac7a5;background:#151719}
+ .branch span,.private small{color:#f6ac7b}
+ .branch span{margin-right:10px}
+ .branch::before{content:'↑';position:absolute;right:12%;bottom:100%;font:24px/28px var(--font-mono);color:var(--hud-hot)}
+ .explain,.directory{display:grid;grid-template-columns:1fr 1fr;gap:18px 44px}
+ .explain{padding:24px 0;border-bottom:1px solid #35404a;margin-bottom:20px}
+ article p,.index p{color:var(--text-mid);max-width:72ch;margin-top:7px}
+ .index .timestamp{font:12px/1.6 var(--font-mono);color:var(--scan-hot)}
+ .directory{margin:18px 0;gap:0 36px;align-items:start}
+ .directory button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:6px;background:none;border:0;border-top:1px solid #33404a;border-radius:0;padding:11px 4px}
+ .directory button:hover,.directory button[aria-expanded=true]{background:#15232c}
+ b{color:var(--scan-hot);font:14px var(--font-mono);align-self:center}
+ .directory em{grid-column:1/-1;color:#efba8e}
+ .links{padding:4px 0 30px;gap:20px}
+ @media(max-width:760px){
+ .page-heading a{font-size:13px;text-align:right}
+ .switch span{margin:0;width:100%}
+ .map{padding:16px}
+ .track{grid-template-columns:1fr;gap:18px}
+ .track>div{grid-template-columns:66px 1fr;align-items:center;padding:8px 12px;border-top-width:1px;border-left-width:3px}
+ small{grid-row:span 2}
+ strong{margin:0;font-size:17px}
+ .track>div:not(:first-child)::before{top:-15px;left:20px;right:auto;width:17px;transform:rotate(90deg)}
+ .branch{font-size:13px;margin-top:22px;padding:8px 10px}
+ .branch::before{line-height:22px}
+ .explain,.directory{grid-template-columns:1fr}
+ }
 </style>

@@ -5,11 +5,9 @@
 	import type { OAuthSession } from '@atproto/oauth-client-browser';
 	import { initOAuth, OVERRIDE_COLLECTION } from '$lib/operator/oauth';
 	import { fetchOverride, OPERATOR_DID, type Override } from '$lib/operator/override';
-	import CachePanel from '$lib/components/CachePanel.svelte';
+	import ContextConsole from '$lib/components/ContextConsole.svelte';
 	import ToolUsageBoard from '$lib/components/ToolUsageBoard.svelte';
 	import EtiquetteBoard from '$lib/components/EtiquetteBoard.svelte';
-	import ContextBudget from '$lib/components/ContextBudget.svelte';
-	import VoiceRequest from '$lib/components/VoiceRequest.svelte';
 
 	let oauth = $state<Awaited<ReturnType<typeof initOAuth>> | null>(null);
 	let session = $state<OAuthSession | null>(null);
@@ -106,7 +104,8 @@
 				{live ? (live.active ? 'Operator override active' : 'Operator override off') : (loaded ? 'Override status unavailable' : 'Reading status…')}
 			</span>
 		</header>
-		<nav class="operator-nav" aria-label="Operator sections"><a href="#control-heading">Controls</a><a href="#working-together">Work with Phi</a><a href="#current-context">Context</a><a href="#tool-activity">Tool use</a><a href="#public-checks">Public checks</a></nav>
+		<nav class="operator-nav" aria-label="Operator sections"><a href="#current-context">Context</a><a href="#control-heading">Controls</a><a href="#working-together">Work with Phi</a><a href="#tool-activity">Tool use</a><a href="#public-checks">Public checks</a></nav>
+		<div id="current-context"><ContextConsole /></div>
 		<section class="control-panel" aria-labelledby="control-heading">
 		<h2 id="control-heading">Public action control</h2>
 
@@ -189,11 +188,8 @@
                     An uncertain request or reply must be reconciled before retrying under a new identity.</p>
             </details>
         </section>
-		<div id="current-context"><ContextBudget /></div>
 		<div id="tool-activity"><ToolUsageBoard /></div>
 		<div id="public-checks"><EtiquetteBoard /></div>
-		<CachePanel />
-		<details class="historical"><summary>Voice investigation · September 8</summary><p>A saved experiment from an earlier release. Current context is shown above.</p><VoiceRequest /></details>
 	</div>
 </main>
 
@@ -207,8 +203,6 @@
  .working-together strong { color:var(--text); }
  .conversation-link, .working-together summary { display:block; padding:12px 0; min-height:44px; box-sizing:border-box; color:var(--scan-hot); }
  .working-together summary { cursor:pointer; }
- .historical { border-top:1px solid #45616b; margin-top:24px; padding-top:16px; }
- .historical > summary { min-height:44px; cursor:pointer; color:var(--scan-hot); }
 
 	.operator-page {
 		z-index: 1;

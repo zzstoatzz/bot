@@ -13,6 +13,7 @@
 	import type { CacheRun, CacheStability } from '$lib/types';
 	import { relativeWhen, whenTooltip } from '$lib/time';
 
+	let { ticket }: {ticket:string} = $props();
 	let data = $state<CacheStability | null>(null);
 	let loaded = $state(false);
 	let now = $state(Date.now());
@@ -24,7 +25,7 @@
 	async function load() {
 		if (inFlight) return;
 		inFlight = true;
-		const latest = await getCacheStability();
+		const latest = await getCacheStability(ticket);
 		if (latest) data = latest;
 		loaded = true;
 		inFlight = false;

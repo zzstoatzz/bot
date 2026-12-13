@@ -5,7 +5,6 @@
 
 	let goalsCount = $state<number | null>(null);
 	let outputCount = $state<number | null>(null);
-	let peopleCount = $state<number | null>(null);
 	let candidateCount = $state<number | null>(null);
 
 	const displayed = $derived(
@@ -14,7 +13,7 @@
 			: {
 					goals: goalsCount,
 					out: outputCount,
-					ppl: peopleCount,
+					ppl: null,
 					cand: candidateCount
 				}
 	);
@@ -35,9 +34,6 @@
 	<div class="row">
 		<span class="kv"
 			><span class="k chrome">goals</span><span class="v mono">{displayed.goals ?? '—'}</span></span
-		>
-		<span class="kv"
-			><span class="k chrome">people</span><span class="v mono">{displayed.ppl ?? '—'}</span></span
 		>
 		<span class="kv"
 			><span class="k chrome">questions</span><span class="v mono">{displayed.cand ?? '—'}</span></span

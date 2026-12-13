@@ -11,7 +11,8 @@
 		{ key: 'mind', href: '/', label: 'research' },
 		{ key: 'capabilities', href: '/capabilities', label: 'capabilities', shortLabel: 'tools' },
 		{ key: 'market', href: '/market', label: 'market' },
-		{ key: 'architecture', href: '/architecture', label: 'architecture', shortLabel: 'system' }
+		{ key: 'architecture', href: '/architecture', label: 'architecture', shortLabel: 'system' },
+		{ key: 'context', href: '/diagnostic', label: 'context', shortLabel: 'map' }
 	] as const;
 
 	const current = $derived.by(() => {
@@ -19,6 +20,7 @@
 		if (path === '/') return 'mind';
 		if (path.startsWith('/capabilities')) return 'capabilities';
 		if (path.startsWith('/market')) return 'market';
+		if (path.startsWith('/diagnostic')) return 'context';
 		if (path.startsWith('/operator')) return 'operator';
 		if (path.startsWith('/architecture')) return 'architecture';
 		return 'mind';
@@ -32,6 +34,7 @@
 		if (e.key === '2') goto('/capabilities');
 		if (e.key === '3') goto('/market');
 		if (e.key === '4') goto('/architecture');
+		if (e.key === '5') goto('/diagnostic');
 	}
 
 	onMount(() => {
@@ -48,6 +51,7 @@
 	<nav aria-label="Cockpit pages"><HudLensCycler {current} {LENSES} /></nav>
 </header>
 
+{#if current !== "context" && current !== "operator"}
 <div class="hud-bottom">
 	<div class="hud hud-br">
 		<HudReadout />
@@ -57,6 +61,7 @@
 	{/if}
 </div>
 
+{/if}
 <style>
 	.cockpit-header {
 		position: fixed;

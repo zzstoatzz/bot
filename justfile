@@ -34,3 +34,7 @@ setup:
     @[ -d .eggs/void ] || git clone https://tangled.sh/@cameron.pfiffer.org/void.git .eggs/void
     @[ -d .eggs/penelope ] || git clone https://github.com/haileyok/penelope.git .eggs/penelope
     @[ -d .eggs/marvin ] || git clone https://github.com/PrefectHQ/marvin.git .eggs/marvin
+
+# Open the operator dashboard on macOS using your existing HeavyPad SSH login
+cockpit:
+    uv run --no-project python scripts/open_context.py

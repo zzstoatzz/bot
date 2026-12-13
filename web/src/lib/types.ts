@@ -392,23 +392,6 @@ export interface CacheStability {
 	runs: CacheRun[];
 }
 
-// --- /diagnostic: next-run context preview ---
-
-export interface ContextBlock {
-	name: string;
-	text: string;
-	chars: number;
-	ms: number;
-	error: string | null;
-}
-
-export interface ContextPreview {
-	generated_at: string;
-	path: string;
-	total_chars: number;
-	blocks: ContextBlock[];
-}
-
 // --- /api/context/budget: the next run's context, weighed against the window ---
 
 export type ContextSectionKind = 'static' | 'block' | 'tool';

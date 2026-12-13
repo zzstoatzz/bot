@@ -16,6 +16,7 @@
 	import type { ContextBudget, ContextSection } from '$lib/types';
 	import { relativeWhen, whenTooltip } from '$lib/time';
 
+	let { ticket }: {ticket:string} = $props();
 	let data = $state<ContextBudget | null>(null);
 	let loading = $state(true);
 	let err = $state<string | null>(null);
@@ -25,23 +26,16 @@
 	let now = $state(Date.now());
 	let inFlight = false;
 
-	// the page reads a server-side snapshot; only the refresh button asks
-	// for a recomposition. right after a restart the snapshot is still
-	// being built, so poll until it lands.
 	async function load(refresh = false) {
 		if (inFlight) return;
 		inFlight = true;
 		loading = true;
 		err = null;
-		let reply = await getContextBudget(refresh);
-		for (let tries = 0; reply.kind === 'computing' && tries < 12; tries++) {
-			await new Promise((r) => setTimeout(r, 5000));
-			reply = await getContextBudget();
-		}
+        const reply = await getContextBudget(ticket, refresh);
 		if (reply.kind === 'ready') {
 			data = reply.budget;
 		} else if (reply.kind === 'computing') {
-			err = 'still composing after a restart — try again in a minute';
+			err = 'No snapshot yet. Refresh to render a preview and count tokens on demand.';
 		} else {
 			err = 'The snapshot could not be retrieved. Try refreshing again.';
 		}
@@ -170,7 +164,7 @@
 		{#if err}
 			<p class="status" role="status">Refresh failed. Showing the previous snapshot. {err}</p>
 		{/if}
-		<p class="guidance-status">Operator working guidance: {guidance ? (guidance.error ? 'could not be rendered' : `${guidance.tokens.toLocaleString()} tokens in this snapshot`) : 'not listed in this snapshot'}. <a href="/diagnostic">Read the rendered context</a>.</p>
+		<p class="guidance-status">Operator working guidance: {guidance ? (guidance.error ? 'could not be rendered' : `${guidance.tokens.toLocaleString()} tokens in this snapshot`) : 'not listed in this snapshot'}. <a href="/diagnostic">See how context is assembled</a>.</p>
 		<div class="headline">
 			{#if window !== null}
 				<span class="big">{pctLabel(prompt, window)}</span>
@@ -389,7 +383,7 @@
 								>trace ↗</a
 							>
 						{/if}
-						· <a class="linkish" href="/diagnostic">read each block as phi would →</a>
+						· <a class="linkish" href="/diagnostic">explore the source map →</a>
 					</div>
 				{/if}
 			</div>

@@ -15,11 +15,9 @@ import type {
 	CacheStability,
 	Capability,
 	ContextBudget,
-	ContextPreview,
 	ChickenResultRound,
 	ChickenMarket,
 	ChickenTrader,
-	DiscoveryEntry,
 	Docket,
 	Goal,
 	HealthInfo,
@@ -111,12 +109,6 @@ export async function getMentionConsent(): Promise<string[]> {
 export async function getActivity(): Promise<ActivityItem[]> {
 	const res = await fetch('/api/activity');
 	if (!res.ok) throw new Error(`activity: ${res.status}`);
-	return await res.json();
-}
-
-export async function getPeople(): Promise<string[]> {
-	const res = await fetch('/api/memory/people', { signal: AbortSignal.timeout(15000) });
-	if (!res.ok) throw new Error(`people: ${res.status}`);
 	return await res.json();
 }
 
@@ -238,18 +230,6 @@ export async function getPhiProfile(): Promise<PhiProfile | null> {
 
 // --- discovery pool ---
 //
-// The public list excludes prior interactions. Notebook filtering stays private.
-
-export async function getDiscoveryPool(): Promise<DiscoveryEntry[]> {
-	try {
-		const res = await fetch('/api/discovery');
-		if (!res.ok) return [];
-		return await res.json();
-	} catch {
-		return [];
-	}
-}
-
 // --- top chicken market ---
 //
 // topchicken.cee.wtf serves no CORS headers, so these reads go through the
@@ -290,9 +270,9 @@ export async function getChickenResults(refresh = false): Promise<ChickenResultR
 // provider's usage numbers. this is the only check that phi's 1h tool +
 // instruction cache and 5m message cache are doing what agent.py claims.
 
-export async function getCacheStability(): Promise<CacheStability | null> {
+export async function getCacheStability(ticket: string): Promise<CacheStability | null> {
 	try {
-		const res = await fetch('/api/cache');
+		const res = await fetch('/api/cache', { headers: { Authorization: 'Bearer ' + ticket } });
 		if (!res.ok) return null;
 		return await res.json();
 	} catch {
@@ -308,25 +288,15 @@ export async function getCacheStability(): Promise<CacheStability | null> {
 
 // the server keeps a snapshot; `refresh` asks it to recompose (slow, seconds)
 export type ContextBudgetReply = { kind: 'ready'; budget: ContextBudget } | { kind: 'computing' } | { kind: 'unavailable' };
-export async function getContextBudget(refresh = false): Promise<ContextBudgetReply> {
+export async function getContextBudget(ticket: string, refresh = false): Promise<ContextBudgetReply> {
 	try {
 		const res = refresh
-			? await fetch('/api/context/budget/refresh', { method: 'POST' })
-			: await fetch('/api/context/budget');
+			? await fetch('/api/context/budget/refresh', { method: 'POST', headers: { Authorization: 'Bearer ' + ticket } })
+			: await fetch('/api/context/budget', { headers: { Authorization: 'Bearer ' + ticket } });
 		if (res.status === 202) return { kind: 'computing' };
 		if (!res.ok) return { kind: 'unavailable' };
 		return { kind: 'ready', budget: await res.json() };
 	} catch {
 		return { kind: 'unavailable' };
-	}
-}
-
-export async function getContextPreview(): Promise<ContextPreview | null> {
-	try {
-		const res = await fetch('/api/diagnostic/context');
-		if (!res.ok) return null;
-		return await res.json();
-	} catch {
-		return null;
 	}
 }

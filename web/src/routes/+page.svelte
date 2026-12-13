@@ -1,11 +1,9 @@
 <script lang="ts">
 	import '$lib/reading.css';
 	import { onMount } from 'svelte';
-	import CommandK from '$lib/components/CommandK.svelte';
 	import ResearchAtlas from '$lib/components/ResearchAtlas.svelte';
 	import { logbook, mindCounts } from '$lib/state.svelte';
 	import {
-		getPeople,
 		getGoals,
 		getResearch,
 		getAtlas,
@@ -24,16 +22,14 @@
 	const EARLIER_SHOWN = 6;
 
 	let goals = $state<Goal[]>([]);
-	let known = $state<string[]>([]);
 	let docket = $state<Docket | null>(null);
 	let preview = $state<Preview | null>(null);
 	let atlas = $state<Atlas | null>(null);
 	let activity = $state<ActivityItem[]>([]);
-	type Source = 'activity' | 'goals' | 'people' | 'atlas' | 'docket';
+	type Source = 'activity' | 'goals' | 'atlas' | 'docket';
 	let states = $state<Record<Source, 'idle' | 'loading' | 'ready' | 'error'>>({
 		activity: 'loading',
 		goals: 'loading',
-		people: 'idle',
 		atlas: 'loading',
 		docket: 'loading',
 	});
@@ -41,27 +37,10 @@
 	let loadedAt = $state<number | null>(null);
 	let now = $state(Date.now());
 	let atlasState = $state<'closed' | 'opening' | 'open' | 'failed'>('closed');
-	let query = $state('');
 	let showAll = $state(false);
-	let peopleLimit = $state(12);
-
-	const matchingPeople = $derived(
-		known.filter((handle) =>
-			handle.includes(query.toLowerCase().replace(/^@/, '')),
-		),
-	);
-	const people = $derived(matchingPeople.slice(0, peopleLimit));
 	const latest = $derived(activity.at(0));
 	const earlier = $derived(activity.slice(1, showAll ? 30 : 1 + EARLIER_SHOWN));
 
-	async function loadPeople() {
-		if (states.people === 'loading') return;
-		await read('people', getPeople, (handles) => (known = handles));
-		mindCounts.set({
-			...mindCounts.value,
-			ppl: states.people === 'ready' ? known.length : null,
-		});
-	}
 	async function read<T>(
 		source: Source,
 		fetcher: () => Promise<T>,
@@ -94,10 +73,10 @@
 		mindCounts.set({
 			goals: goals.length,
 			out: activity.length,
-			ppl: states.people === 'ready' ? known.length : null,
+			ppl: null,
 			cand: docket?.candidates.length ?? 0,
 			loaded: Object.entries(states).every(
-				([key, state]) => key === 'people' || state === 'ready',
+				([, state]) => state === 'ready',
 			),
 		});
 		loadedAt = Date.now();
@@ -265,60 +244,13 @@
 				</section>
 			</div>
 
-			<aside>
-				<section aria-labelledby="memory-heading">
-					<h2 id="memory-heading">Memory</h2>
-					<p class="muted">Look up what Phi kept about someone.</p>
-					<div class="lookup"><CommandK inline /></div>
-					<details
-						class="people-browser"
-						ontoggle={(event) => {
-							if (event.currentTarget.open && states.people === 'idle')
-								void loadPeople();
-						}}
-					>
-						<summary>Browse saved accounts</summary>
-						{#if states.people === 'loading'}
-							<p class="empty" role="status">Loading accounts…</p>
-						{:else if states.people === 'error'}
-							<p class="empty" role="alert">
-								The account list couldn’t be loaded.
-							</p>
-							<button class="quiet" onclick={loadPeople}>Try again</button>
-						{:else if states.people === 'ready'}
-							<label class="person-filter"
-								>Filter accounts<input
-									type="search"
-									placeholder="Filter by handle"
-									bind:value={query}
-									oninput={() => (peopleLimit = 12)}
-								/></label
-							>
-							<div class="people">
-								{#each people as handle (handle)}<button
-										onclick={() =>
-											logbook.set({
-												kind: 'handle',
-												handle,
-												engaged: true,
-												payload: null,
-											})}>@{handle}</button
-									>{/each}
-							</div>
-							{#if !people.length}<p class="empty">
-									No matching accounts.
-								</p>{/if}
-							{#if matchingPeople.length > people.length}<button
-									class="quiet more"
-									onclick={() => (peopleLimit += 12)}>Show 12 more</button
-								>{/if}
-							{#if people.length}<p class="footnote">
-									{people.length} of {matchingPeople.length} accounts
-								</p>{/if}
-						{/if}
-					</details>
-				</section>
-
+            <aside>
+                <section aria-labelledby="context-heading">
+                    <h2 id="context-heading">How Phi reads</h2>
+                    <p class="muted">Trace a liked post from the public network through Dagster to Phi’s private reading list.</p>
+                    <a class="route-link" href="/diagnostic">Explore the context map →</a>
+                    <a class="route-link" href="/operator#current-context">Operator console →</a>
+                </section>
 			</aside>
 		</div>
 	</div>
@@ -548,63 +480,7 @@
 		margin-top: 4px;
 		font-size: 14px;
 	}
-	.lookup {
-		margin: 14px 0 0;
-	}
-	.people-browser {
-		margin-top: 6px;
-	}
-	.people-browser summary {
-		min-height: 44px;
-		padding: 12px 0;
-		cursor: pointer;
-		color: #a0d9e6;
-		font-size: 14px;
-	}
-	.person-filter {
-		display: grid;
-		gap: 8px;
-		font-size: 13px;
-		color: var(--text-mid);
-	}
-	.person-filter input {
-		font: inherit;
-		font-size: 16px;
-		width: 100%;
-		min-height: 44px;
-		background: #141b25;
-		border: 1px solid #43505e;
-		border-radius: 6px;
-		color: #e9e4da;
-		padding: 10px 12px;
-	}
-	.people {
-		margin-top: 8px;
-	}
-	.mind .people button {
-		display: block;
-		width: 100%;
-		min-height: 44px;
-		padding: 12px 0;
-		border: 0;
-		border-bottom: 1px solid #1f2933;
-		border-radius: 0;
-		background: none;
-		box-shadow: none;
-		font: 15px/1.5 var(--font-content);
-		letter-spacing: 0;
-		text-transform: none;
-		text-align: left;
-		overflow-wrap: anywhere;
-	}
-	.mind .people button {
-		color: #a0d9e6;
-	}
-	.mind .people button:hover {
-		background: none;
-		color: #fff;
-	}
-
+    .route-link {display:block; padding:13px 0; border-bottom:1px solid var(--line-dim);color:var(--scan-hot)}
 	.visually-hidden {
 		position: absolute;
 		width: 1px;
