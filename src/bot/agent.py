@@ -12,10 +12,16 @@ from random import choices
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
+import httpx2
+from openai import AsyncOpenAI
 from pydantic_ai import Agent, AgentRunResult, ImageUrl, RunContext
+from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.models import ModelRequestContext
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
-from pydantic_ai.usage import RunUsage
+from pydantic_ai.usage import RunUsage, UsageLimits
 from pydantic_ai_skills import SkillsCapability
 
 from bot.config import settings
@@ -380,6 +386,18 @@ def _clip(text: str, n: int) -> str:
     return text if len(text) <= n else text[: n - 1] + "…"
 
 
+class _NoTools(AbstractCapability[PhiDeps]):
+    async def before_model_request(
+        self, ctx: RunContext[PhiDeps], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        # Deferred skills can add load_capability after ordinary tool filtering.
+        params = request_context.model_request_parameters
+        params.function_tools = []
+        params.native_tools = []
+        params.output_tools = []
+        return request_context
+
+
 class PhiAgent:
     """phi - bluesky bot with structured memory and MCP tools."""
 
@@ -609,6 +627,8 @@ class PhiAgent:
             incidents. Perception with a silence-by-default doctrine; the
             escalation-eligible flag is computed in code, not prose. The
             delivery receipts are tracked by report_operator per incident opening."""
+            if settings.platform_mcp_enabled:
+                return ""
             incidents = bot_status.alert_incidents
             return render_alert_watch(incidents, time.time())
 
@@ -1151,7 +1171,9 @@ class PhiAgent:
             ),
         )
 
-    async def process_alerts(self, material: str = "") -> str:
+    async def process_alerts(
+        self, material: str = "", *, private_check: bool = False
+    ) -> str:
         """Wake phi because an incident opened — a logfire alert fired.
 
         The facts ride in [ALERT WATCH] like every other signal; the prompt
@@ -1162,6 +1184,58 @@ class PhiAgent:
         firings need nothing — the block's own doctrine carries the
         escalation rules.
         """
+        if private_check:
+            if material not in {
+                "delivery_check",
+                "flow_failure",
+                "fleet_unhealthy",
+                "monitor_error",
+                "resource_pressure",
+                "service_health",
+            }:
+                raise ValueError("Unknown infrastructure signal")
+            synthetic = material == "delivery_check"
+            prompt = (
+                "Synthetic delivery check. No incident occurred. Answer only received."
+                if synthetic
+                else "Private infrastructure signal. Choose the first evidence to inspect. Respond only run_state, probe_result or defer. No action follows."
+            )
+            async with httpx2.AsyncClient(
+                transport=httpx2.AsyncHTTPTransport(uds="/data/platform.sock"),
+                trust_env=False,
+                timeout=120,
+            ) as client:
+                provider = OpenAIProvider(
+                    openai_client=AsyncOpenAI(
+                        api_key="local",
+                        base_url="http://localhost/v1",
+                        http_client=client,
+                        max_retries=0,
+                    )
+                )
+                model = OpenAIChatModel("local", provider=provider)
+                with self.agent.override(
+                    model=model,
+                    tools=[],
+                    toolsets=[],
+                    native_tools=[],
+                    retries=0,
+                    instructions=prompt,
+                ):
+                    result = await self.agent.run(
+                        user_prompt="Synthetic delivery_check. Reply with just the word received."
+                        if synthetic
+                        else "Choose run_state, probe_result or defer for " + material,
+                        deps=PhiDeps(author_handle="", memory=None),
+                        capabilities=[_NoTools()],
+                        usage_limits=UsageLimits(request_limit=1, tool_calls_limit=0),
+                        model_settings={"max_tokens": 24, "temperature": 0},
+                    )
+            answer = result.output.strip().lower().rstrip(".")
+            allowed = (
+                {"received"} if synthetic else {"run_state", "probe_result", "defer"}
+            )
+            return answer if answer in allowed else "undecided"
         workflows = await get_workflow_state_block(fresh=True)
         return await self._run_agent(
             label="alert fired",

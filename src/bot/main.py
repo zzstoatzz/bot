@@ -45,6 +45,7 @@ from bot.memory import NamespaceMemory
 from bot.memory.namespace_memory import summary_is_current
 from bot.services.noti_events import start_noti_watch
 from bot.services.notification_poller import NotificationPoller
+from bot.services.platform_events import watch as watch_platform
 from bot.services.recovery_events import start_recovery_watch
 from bot.services.typesafe import close_client as close_typesafe_client
 from bot.status import bot_status
@@ -102,6 +103,11 @@ async def lifespan(app: FastAPI):
     catalog_task = asyncio.create_task(context_catalog_loop(), name="context-catalog")
     noti_watch = start_noti_watch()
     recovery_watch = start_recovery_watch()
+    platform_watch = (
+        asyncio.create_task(watch_platform(poller.handler), name="platform-alerts")
+        if settings.platform_mcp_enabled
+        else None
+    )
 
     # Tail phi's own repo commits from jetstream: [RECENT OPERATIONS] renders
     # from this event log (deletes and edits are invisible to listRecords),
@@ -149,6 +155,9 @@ async def lifespan(app: FastAPI):
     if noti_watch:
         noti_watch.cancel()
         await asyncio.gather(noti_watch, return_exceptions=True)
+    if platform_watch:
+        platform_watch.cancel()
+        await asyncio.gather(platform_watch, return_exceptions=True)
     if recovery_watch:
         recovery_watch.cancel()
         await asyncio.gather(recovery_watch, return_exceptions=True)
@@ -430,6 +439,8 @@ async def alert_webhook(request: Request, background_tasks: BackgroundTasks):
     headers. A new incident wakes phi through the same loop as any other
     signal; recurrences just update her incident record silently.
     """
+    if settings.platform_mcp_enabled:
+        return JSONResponse({"error": "retired"}, status_code=410)
     token = request.query_params.get("token", "")
     if not settings.alert_webhook_token or token != settings.alert_webhook_token:
         return JSONResponse({"error": "unauthorized"}, status_code=401)

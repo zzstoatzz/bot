@@ -178,7 +178,10 @@ class NotificationPoller:
                 logger.error(f"cycle error: {e}", exc_info=settings.debug)
 
             try:
-                if time.monotonic() >= self._next_alert_watch_poll:
+                if (
+                    not settings.platform_mcp_enabled
+                    and time.monotonic() >= self._next_alert_watch_poll
+                ):
                     self._next_alert_watch_poll = (
                         time.monotonic() + settings.alert_poll_interval
                     )

@@ -22,6 +22,7 @@ in `.agents/skills/`, with a `.claude/skills` discovery symlink for Claude Code.
 | Bio | First unpaused tick when due, then every 24 hours | Review profile description; include avatar/header review weekly |
 | Network activity | Five-minute external Prefect watcher | Investigate sustained activity above twice the hourly baseline; one wake per episode |
 | Alert | Logfire webhook or watched relay incident; hourly alert reconciliation | Inspect the incident with fresh workload context |
+| Private Platform mode | Loopback MCP Events and a durable cursor | Replace the direct alert receiver and review locally without tools |
 | Private noti watch | Zig MCP cursor, every ten seconds | Classify privately and report actionable interruptions only after trial and enablement |
 | Failed automatic recovery | Private MCP event from the Prefect alerts server | Recheck Pollz and send a private report if it is still down |
 | Pull review | Explicit review trigger | Read and review the identified patch |
