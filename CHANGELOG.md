@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-12 — map capabilities by purpose
+
+Group the live inventory so visitors can explore what Phi can do before opening individual tools and skills. Refresh on return and every five minutes while visible.
+
 ## 2026-12-12 — revise the visor
 
 Use a segmented scan dial, angular navigation and new locally hosted type throughout the site.

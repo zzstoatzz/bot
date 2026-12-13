@@ -1,5 +1,7 @@
 <script lang="ts">
 	import '$lib/reading.css';
+	import CapabilityMap from '$lib/components/CapabilityMap.svelte';
+	import { groupCapabilities } from '$lib/capabilities';
 	import { onMount, tick } from 'svelte';
 	import { getCapabilities, getSkills } from '$lib/api';
 	import type { Capability, Skill } from '$lib/types';
@@ -23,27 +25,47 @@
 			})),
 		].sort((a, b) => a.name.localeCompare(b.name)),
 	);
+	let groupTitle = $state('');
+	let search = $state<HTMLInputElement>();
+	const groups = $derived(groupCapabilities(entries));
+	const current = $derived(groups.find((g) => g.title === groupTitle));
+	const browsing = $derived(!current && !query.trim());
+	const normalize = (text: string) => text.toLowerCase().replace(/[_-]/g, ' ');
 	const visible = $derived(
-		entries.filter(
+		(current?.members ?? entries).filter(
 			(entry) =>
 				(kind === 'all' || entry.kind === kind) &&
-				`${entry.name} ${entry.description}`
-					.toLowerCase()
-					.includes(query.trim().toLowerCase()),
+				normalize(entry.name + ' ' + entry.description).includes(normalize(query.trim())),
 		),
 	);
+	const mapped = $derived(
+		kind === 'all' ? groups : groupCapabilities(entries.filter((e) => e.kind === kind)),
+	);
+	async function choose(title: string) {
+		groupTitle = title;
+		query = '';
+		if (!title) kind = 'all';
+		selected = '';
+		inspecting = false;
+		await tick();
+		surface?.scrollTo({ top: 0 });
+		if (title) search?.focus({ preventScroll: true });
+		else surface?.querySelector<HTMLButtonElement>('.group')?.focus({ preventScroll: true });
+	}
+	let refreshing = $state(false);
 	async function load() {
-		loading = true;
-		failures = [];
-		const [tools, guidance] = await Promise.allSettled([
-			getCapabilities(),
-			getSkills(),
-		]);
+		if (refreshing) return;
+		refreshing = true;
+		const errors = [];
+		const [tools, guidance] = await Promise.allSettled([getCapabilities(), getSkills()]);
 		if (tools.status === 'fulfilled') caps = tools.value;
-		else failures.push('Tools could not be refreshed.');
+		else errors.push('Tools could not be refreshed.');
 		if (guidance.status === 'fulfilled') skills = guidance.value;
-		else failures.push('Skills could not be refreshed.');
-		loading = false;
+		else errors.push('Skills could not be refreshed.');
+		failures = errors;
+		if (!current) groupTitle = '';
+		if (!visible.some((entry) => entry.kind + ':' + entry.name === selected)) inspecting = false;
+		loading = refreshing = false;
 	}
 	let selected = $state('');
 	let inspecting = $state(false);
@@ -73,7 +95,18 @@
 		surface?.scrollTo({ top: listScroll });
 		lastButton?.focus({ preventScroll: true });
 	}
-	onMount(load);
+	onMount(() => {
+		const refresh = () => {
+			if (!document.hidden) void load();
+		};
+		refresh();
+		const timer = setInterval(refresh, 300_000);
+		document.addEventListener('visibilitychange', refresh);
+		return () => {
+			clearInterval(timer);
+			document.removeEventListener('visibilitychange', refresh);
+		};
+	});
 </script>
 
 <svelte:head><title>Phi · Capabilities</title></svelte:head>
@@ -81,43 +114,41 @@
 	<header class="heading">
 		<div>
 			<h1>Capabilities</h1>
-			<p>Tools Phi can call. Skills she can load.</p>
+			<p>Choose a group or search by name or purpose.</p>
 		</div>
-		<button class="refresh" onclick={load} disabled={loading}
-			>{loading ? 'Reading…' : 'Refresh'}</button
+		<button class="refresh" onclick={load} disabled={refreshing}
+			>{refreshing ? 'Reading…' : 'Refresh'}</button
 		>
 	</header>
 	{#if failures.length}<p class="failure" role="alert">
 			{failures.join(' ')} Available results remain below.
 		</p>{/if}
+	<div class="index-controls">
+		<label>
+			<input aria-label="Search capabilities" type="search" placeholder={current ? 'Search ' + current.title : 'Name or purpose'} bind:this={search} bind:value={query} oninput={()=>{ inspecting=false;selected=''; }}/>
+		</label>
+		<div class="filters">
+			{#each (['all','tool','skill'] as const) as filter}
+				<button class:chosen={kind===filter} aria-pressed={kind===filter}
+					onclick={()=>{kind=filter;inspecting=false;selected='';}}>
+					{filter==='all'?'All':filter==='tool'?'Tools':'Skills'}
+					{#if filter!=='all'}<span>{(current?.members ?? entries).filter(e=>e.kind===filter).length}</span>{/if}
+				</button>
+			{/each}
+		</div>
+	</div>
+	{#if browsing && mapped.length}
+		<CapabilityMap groups={mapped} {choose}/>
+		<p class="legend">Each mark represents a <span>native tool</span> or <b>skill</b>. Remote MCP tools are discovered during runs.</p>
+	{:else}
+		{#if !browsing}
+			<div class="scope">
+				<button onclick={()=>choose('')}>‹ All groups</button>
+				<span role="status">{current?.title ?? 'Search results'} · {visible.length}</span>
+			</div>
+		{/if}
 	<div class="workbench">
 		<nav class="index" aria-label="Capability index">
-			<div class="index-controls">
-				<label
-					><span class="sr-only">Search capabilities</span><input
-						type="search"
-						placeholder="Name or purpose"
-						bind:value={query}
-					/></label
-				>
-				<div class="filters">
-					<button
-						class:chosen={kind === 'all'}
-						aria-pressed={kind === 'all'}
-						onclick={() => (kind = 'all')}>All</button
-					><button
-						class:chosen={kind === 'skill'}
-						aria-pressed={kind === 'skill'}
-						onclick={() => (kind = 'skill')}
-						>Skills <span>{skills.length}</span></button
-					><button
-						class:chosen={kind === 'tool'}
-						aria-pressed={kind === 'tool'}
-						onclick={() => (kind = 'tool')}
-						>Tools <span>{caps.length}</span></button
-					>
-				</div>
-			</div>
 			<div class="index-list">
 				{#if loading && !entries.length}<p class="empty" role="status">
 						Reading the inventory…
@@ -146,13 +177,13 @@
 				{#if !loading && !visible.length}<p class="empty">
 						{failures.length && !entries.length
 							? 'Inventory unavailable. Use Refresh to retry.'
-							: 'No matches.'}
+							: entries.length ? 'No matches.' : 'No capabilities listed.'}
 					</p>{/if}
 			</div>
 			<p class="index-note">Remote MCP tools are discovered during runs.</p>
 		</nav>
 		<article class="inspector" class:skill={active?.kind === 'skill'}>
-			<button class="back" onclick={back}>‹ All capabilities</button>
+			<button class="back" onclick={back}>‹ Results</button>
 			{#if active}
 				<p class="kind">
 					{active.kind === 'skill'
@@ -190,13 +221,14 @@
 				</p>{/if}
 		</article>
 	</div>
+{/if}
 </main>
 
 <style>
 	.capabilities {
 		position: absolute;
 		inset: 0;
-		padding: 118px 32px 64px;
+		padding: 100px 6% 48px;
 		color: #e8e7df;
 		overflow: auto;
 		display: flex;
@@ -209,7 +241,7 @@
 		justify-content: space-between;
 		align-items: center;
 		gap: 20px;
-		margin-bottom: 24px;
+		margin-bottom: 16px;
 	}
 	h1 {
 		font: 400 38px/1.1 var(--font-chrome);
@@ -269,8 +301,59 @@
 		background: #0b141d;
 	}
 	.index-controls {
-		padding: 16px;
-		border-bottom: 1px solid #354653;
+		display: grid;
+		grid-template-columns: 1fr minmax(290px, 35%);
+		gap: 14px;
+		align-items: center;
+	}
+	.scope {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		color: #9addfa;
+		font-family: var(--font-chrome);
+	}
+	.scope button {
+		color: #ffd693;
+		font: 500 15px var(--font-content);
+		background: none;
+		border: 0;
+		min-height: 48px;
+		align-items: center;
+	}
+	.legend {
+		text-align: center;
+		color: #b3cddc;
+		margin: 0;
+		font-size: 14px;
+	}
+	.legend span {
+		color: #74e4ff;
+	}
+	.legend b {
+		color: #ffb849;
+	}
+	@media (max-width: 760px) {
+		.index-controls {
+			grid-template-columns: 1fr;
+			gap: 6px;
+		}
+		.legend {
+			font-size: 12px;
+		}
+		.heading h1 {
+			font-size: clamp(19px, 6vw, 26px);
+		}
+		.heading .refresh {
+			padding: 8px;
+		}
+		.heading p {
+			display: none;
+		}
+		.heading {
+			gap: 6px;
+			align-items: center;
+		}
 	}
 	.index-controls label {
 		display: grid;
@@ -290,7 +373,7 @@
 	.filters {
 		display: flex;
 		gap: 4px;
-		margin-top: 12px;
+		margin-top: 0;
 	}
 	.filters button {
 		display: flex;
@@ -467,8 +550,8 @@
 			padding: calc(var(--chrome-top) + 18px) 14px calc(var(--chrome-bottom) + 28px);
 		}
 		.heading {
-			align-items: start;
-			margin-bottom: 20px;
+			align-items: center;
+			margin-bottom: 8px;
 		}
 		h1 {
 			font-size: 32px;
