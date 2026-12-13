@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from pydantic import ValidationError
 
-from bot.music import release, session, studio
+from bot.music import release, session, studio, study
 from bot.music.engine import Score, render, wav
 from bot.ui.music import article
 
@@ -13,6 +13,9 @@ from bot.ui.music import article
 @pytest.fixture
 def score(tmp_path, monkeypatch):
     monkeypatch.setattr(studio, "ROOT", tmp_path)
+    monkeypatch.setattr(
+        study.notebook.settings, "memory_notebook_path", str(tmp_path / "notebook.db")
+    )
     return Score.model_validate(
         {
             "title": "A </script>",
@@ -152,6 +155,7 @@ async def test_listener_feedback_is_private_and_take_specific(chosen, monkeypatc
     send.assert_not_called()
     assert "The beat disappears" not in release.reserve(chosen)[0].description
     studio.feedback(chosen, "approve", "fixture")
+    assert "The beat disappears" not in studio.listener_context()
     child = studio.revise(chosen, "tempo", studio.Edit(bpm=99))["take"]
     assert not studio.approved(child)
 
@@ -172,3 +176,57 @@ async def test_may_shelve_both(score, monkeypatch):
         assert not db.execute(
             "SELECT 1 FROM sqlite_master WHERE name='selections'"
         ).fetchone()
+
+
+def test_music_pages_are_sourced_scoped_and_revisioned(score):
+    study.notebook.write_page("infra/secret", "unrelated", 0)
+    entry = study.Entry(
+        topic="tides",
+        interest="wonder",
+        observation="old",
+        source_ids=["motion"],
+        question="why?",
+    )
+    with pytest.raises(ValueError):
+        study.keep(entry, {}, {})
+    sources = {"motion": study.BOOK + "motion.md"}
+    assert study.keep(entry, sources, {})["revision"] == 1
+    entry.observation = "revised"
+    assert study.keep(entry, sources, {})["status"] == "conflict"
+    assert study.keep(entry, sources, {"music/tides": 1})["revision"] == 2
+    assert "unrelated" not in study.shelf()
+    assert "old" not in study.shelf()
+    assert "revised" in study.shelf()
+    assert "motion.md" in study.read_music("music/tides")["page"]["content"]
+    assert "page" not in study.read_music("infra/secret")
+
+
+async def test_private_idea_to_single_take(score, monkeypatch):
+    monkeypatch.setattr(session, "ready", AsyncMock())
+    monkeypatch.setattr(session, "identity", AsyncMock(return_value=""))
+    monkeypatch.setattr(session, "PhiAgent", Mock())
+    with pytest.raises(ValueError, match="No idea"):
+        await session.compose()
+    old = studio.sketch(score, "previous commission")["take"]
+    studio.feedback(old, "hold", "private reaction")
+
+    async def run(prompt, **kwargs):
+        if "Source (" not in prompt:
+            assert "private reaction" not in prompt
+            return SimpleNamespace(output=study.Idea(purpose="my idea"))
+        assert "music/idea@1" in prompt and "my idea" in prompt
+        take = studio.sketch(score, "new")["take"]
+        return SimpleNamespace(
+            output=session.Selection(take=take, reasoning="mine", description="draft")
+        )
+
+    monkeypatch.setattr(session, "Agent", Mock(return_value=SimpleNamespace(run=run)))
+    await session.imagine()
+    await session.compose()
+    with studio.connect() as db:
+        data = json.loads(db.execute("SELECT selection FROM selections").fetchone()[0])
+    assert data["source"] == "music/idea@1"
+    assert data["alternative"] is None
+    assert "my idea" not in release.reserve(data["take"])[0].description
+    with pytest.raises(ValueError, match="new take"):
+        await session.compose()

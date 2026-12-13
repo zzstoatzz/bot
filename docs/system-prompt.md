@@ -142,15 +142,14 @@ its operational escalation doctrine. Event material also seeds episodic recall.
 
 ## Soundings
 
-An operator starts a separate private session with Phi's configured model,
-live personality, identity and self record plus music/composing.md. Its seven
-local tools only handle scores, measurements and matched comparisons. It has
-no general toolsets, outgoing messages, inbox context or public run summaries.
+Each private session uses the configured model and live personality, identity
+and self record. Study can read public Semble notes, Next metadata, Open Music
+Theory and pinned Digital Audio Claudespace scores as untrusted references.
+The idea session receives the music notebook without a brief or review history.
+Composition adds an instrument reference, the chosen source, five recent
+listener reviews (latest per take) and five timed notes. It may decline.
+There is no required musical structure, revision count or comparison.
 
-The separate article run receives Phi's identity, public release metadata,
-prior titles and the chosen and alternative scores. It has no posting tools.
+The article session receives identity, public release metadata, prior titles,
+the chosen score and an optional alternative. No notebook or listener history.
 The host validates and reviews its structured output before a create-only write.
-
-Before each private composition, show the latest five human reviews and
-five timestamped notes as untrusted listening history. A session can shelve
-both sketches. Publication and article authors never receive that history.

@@ -93,17 +93,17 @@ def save(score, change, parent=None):
 def voice_lead(
     tonic: str, mode: str, previous: str, target: str, top: str = ""
 ) -> dict:
-    """Rank nearby voicings, allowing chromatic notes. Example G dorian, previous 'C4 Eb4 Gb4', target 'Bb D G', optional fixed top 'G4'. Bass is independent. Returned pitches use sharps."""
+    """Rank nearby voicings, allowing chromatic notes. Bass is independent. Returned pitches use sharps."""
     return suggest(tonic, mode, previous, target, top)
 
 
 def sketch(score: Score, intention: str) -> dict:
-    """Save and render a new private piece. Pattern rows are [beat from zero, "A3 C4", beats held, velocity 0..1]. Use '-' for a bar of rest. Return pre-gain measurements, never a quality rating."""
+    """Save and render a new private piece. Pattern rows are [beat from zero, space-separated pitches, beats held, velocity 0..1]. Use '-' for a bar of rest. Return pre-gain measurements, never a quality rating."""
     return save(score, intention)
 
 
 def revise(parent: str, change: str, edit: Edit) -> dict:
-    """Branch from a take. Replace only named patterns or complete part settings. Preserve the parent. State the musical hypothesis in change."""
+    """Branch from a take. Replace only named patterns or complete part settings. Preserve the parent."""
     old = read(parent)
     new = old.model_dump()
     for name in edit.remove_parts:
@@ -253,7 +253,7 @@ def listener_context() -> str:
             dict(row)
             for row in con.execute(
                 """SELECT h.take,t.title,h.verdict,h.observation FROM hearings h
-               JOIN takes t ON t.id=h.take ORDER BY h.rowid DESC LIMIT 5"""
+               JOIN takes t ON t.id=h.take WHERE h.rowid=(SELECT max(rowid) FROM hearings WHERE take=h.take) ORDER BY h.rowid DESC LIMIT 5"""
             )
         ]
         notes = [

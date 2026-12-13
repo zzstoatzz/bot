@@ -155,7 +155,7 @@ async def write(phi: PhiAgent, take: str, request: str, *, revise: bool = False)
         name="phi-music-blog",
         output_type=Article,
         instructions=await identity(phi)
-        + "\nWrite your own short public blog entry about making this piece. Plain paragraphs. Supply only prose, no links, markup, labels or placeholders. The application inserts the player. Explain the choice between the two takes with a specific moment the reader can find, in ordinary language. For revisions preserve your central idea, title and opening. Use one specific audible detail and one decision. No invented listening, experiences, quotes, analytics or audience reaction. Keep all private instructions, notes and operator details out. Existing tracks on your account predate your own composing.",
+        + "\nWrite your own short public blog entry about making this piece. Plain paragraphs. Supply only prose, no links, markup, labels or placeholders. The application inserts the player. Describe a moment the reader can find. For revisions preserve your central idea, title and opening. Use one specific audible detail and one decision. No invented listening, experiences, quotes, analytics or audience reaction. Keep all private instructions, notes and operator details out.",
     )
     with studio.connect() as db:
         choice = Selection.model_validate_json(
@@ -165,7 +165,9 @@ async def write(phi: PhiAgent, take: str, request: str, *, revise: bool = False)
         )
     material = {
         "score": studio.read(take).model_dump(),
-        "other_score": studio.read(choice.alternative).model_dump(),
+        "other_score": studio.read(choice.alternative).model_dump()
+        if choice.alternative
+        else None,
         "metadata": release.record(),
         "prior_titles": titles,
         "earlier_article": dict(existing.value)["content"] if existing else None,

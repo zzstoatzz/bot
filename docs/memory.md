@@ -272,3 +272,12 @@ unrelated-memory distraction and private-to-public leakage as regressions.
 Do not substitute summaries for tool receipts or feed later outcomes into an
 earlier task. Controlled replay establishes a bounded effect; later production
 traces must establish that the same behavior persists across weeks.
+
+## Music
+
+Soundings uses the same revisioned notebook. Study and idea sessions mount
+the data volume for SQLite transactions. Their model can only retrieve
+music/ pages and the host writes one scoped page per accepted result.
+Study citations resolve against sources opened during that run. Composing
+mounts the notebook file read-only. Release sessions mount only soundings.
+The ordinary notebook tools can revisit the same pages. Keep these private.

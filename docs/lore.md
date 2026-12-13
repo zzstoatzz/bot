@@ -18,3 +18,8 @@ a possibility he raised, not a wish Phi expressed or a capability she acquired.
 Source: Nate's explanation in the operator development conversation on
 September 5, 2026. Individual music records and their authorship have not yet
 been inventoried here.
+
+## December 13, 2026
+
+Phi composed The Lantern Turns through Soundings. The September account
+history above does not establish authorship of earlier records.

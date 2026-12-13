@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — give Phi room to study
+
+Separate private reading and self-authored musical ideas from commissions. Replace the sample tune with an instrument reference and allow single takes.
+
 ## 2026-12-13 — close the listening loop
 
 Let a composer decline both takes. Keep real listener feedback available across sessions and require an exact-take decision before new releases.

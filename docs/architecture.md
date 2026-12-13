@@ -141,10 +141,13 @@ biased toward names that finished well; the report says so.
 
 ## Soundings sessions
 
-Run deploy/heavypad/studio with a musical brief as one argument on HeavyPad.
-This starts the deployed image for one bounded session. Only the private
-soundings directory persists. It holds takes.db and matched listening pages.
-The chosen take and alternative are IDs, not permission to publish.
+On HeavyPad run `deploy/heavypad/studio study` for private reading,
+`imagine` to consider a piece, or `develop` to work from the latest
+music/idea revision. Each is an independent, bounded session using the
+deployed image. Each may pass. A pass leaves prior work intact. Check the
+revision before starting development. A free-text argument is a separate
+operator commission. A new selection records its source in takes.db.
+An alternative for matched listening is optional. Neither is approval.
 
 The host operator invokes deploy/heavypad/studio track TAKE REQUEST after
 authorization. Track retries reuse the reserved WAV, rkey and record. A pending
