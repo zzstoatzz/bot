@@ -307,6 +307,7 @@ dependencies = [
     { name = "pydantic-ai" },
     { name = "pydantic-ai-skills" },
     { name = "pydantic-settings" },
+    { name = "pyebur128" },
     { name = "semble-api" },
     { name = "slowapi" },
     { name = "turbopuffer" },
@@ -341,6 +342,7 @@ requires-dist = [
     { name = "pydantic-ai", specifier = ">=2.64" },
     { name = "pydantic-ai-skills", specifier = ">=2.1.1" },
     { name = "pydantic-settings" },
+    { name = "pyebur128", specifier = ">=0.1.1" },
     { name = "semble-api", specifier = ">=0.0.2" },
     { name = "slowapi", specifier = ">=0.1.9" },
     { name = "turbopuffer" },
@@ -2789,6 +2791,28 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/59/28/227c843eedd29bd78e132e5aafa420d83154b10465c312f9c21ff2eaf77d/pydantic_settings-2.16.3.tar.gz", hash = "sha256:10e36f616623ebb586c05ca3d3cd22927146869db413d4f14c20c514442a1337", size = 311716, upload-time = "2026-11-13T11:18:30.102Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4c/26/3e68379ca313b6aa58e11fbd8b28d5c6f1b9f4428d70222ba021a76797ec/pydantic_settings-2.16.3-py3-none-any.whl", hash = "sha256:d1db16a2d34006323a1b42c0640898da58adfbad7ec30baaa9e2b18aafc08999", size = 82679, upload-time = "2026-11-13T11:18:28.73Z" },
+]
+
+[[package]]
+name = "pyebur128"
+version = "0.1.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b3/94/9638ba34c6958c6b5d03cf6552342e1fab82a00e5e7591241367ee8026bd/pyebur128-0.1.1.tar.gz", hash = "sha256:a1d7fcc2e5abaa5aea3c8c3a8aff018f7adf9089976754f3ddf79d71926483bb", size = 214422, upload-time = "2024-09-07T04:57:28.401Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/01/05/da41ac5b205e7fece8a6dd6af15dcfb0698dcd456358958218b01136446d/pyebur128-0.1.1-cp312-cp312-macosx_10_9_x86_64.whl", hash = "sha256:8cd2167ce1638c9c3cc55b8199d806e4e32a16157b8b9e60d033c5956500b660", size = 332087, upload-time = "2024-09-07T04:56:34.417Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/bd/692ca32f4eb6e617eb259bde360edb8f1542103e4fe2031176dc78ff0f1f/pyebur128-0.1.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:8f7a4e6303f729bb58c9ea897e8e8c624824f78797a465569c54236aaa8be3e7", size = 320116, upload-time = "2024-09-07T04:56:35.433Z" },
+    { url = "https://files.pythonhosted.org/packages/d1/b0/069c036d33a8b163d4a8d895b2e6356de44c6179ac335574d52e12ea859f/pyebur128-0.1.1-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:f727c0fd47dc1bb47012aba85b15ea784c66a6d67d165dc35c12778a2b2cdfae", size = 924636, upload-time = "2024-09-07T04:56:36.487Z" },
+    { url = "https://files.pythonhosted.org/packages/38/28/ee121b1754eb258832f807eec112cc58a3fa427d030583cd9703c9586f23/pyebur128-0.1.1-cp312-cp312-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:de47558f6f32633f3596db9575a32db8582e75edbf1159a7bacfa1e6cedbec59", size = 961273, upload-time = "2024-09-07T04:56:37.554Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/cd/026b8a16728f178fccf22c3e83a8acd9a1e3d79c3cc2808c3e4a1d8450ee/pyebur128-0.1.1-cp312-cp312-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:3da0357ddee18ae16d9d94791618173db08ce3931b61fb5790f9aef08d5d19af", size = 952177, upload-time = "2024-09-07T04:56:38.703Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/fe/de73aab55b2416fd54179fd7ce0a182a89e2dd708b487f964fdad99bf922/pyebur128-0.1.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:104a9331d59d6362744603353761473ceb8eaa2a6391f3829cf5e87338651d3e", size = 939650, upload-time = "2024-09-07T04:56:40.208Z" },
+    { url = "https://files.pythonhosted.org/packages/20/17/7c618ed06ac9965b393b33cbc681fe5fe0d1ee11e17eee44c12ad354d8d0/pyebur128-0.1.1-cp312-cp312-manylinux_2_5_i686.manylinux1_i686.manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:d3ce31f46953a93f154c3371b17474f2a7174ab63c4ec28c20bcd203c0c29d4a", size = 899036, upload-time = "2024-09-07T04:56:41.357Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/1e/05ee631174894284be01b06b58140f475bc76bbfb5b1c36eba97a1b57755/pyebur128-0.1.1-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:4644a9863929f4e129a151b1bce59dbc1c912144cdde6867938b5f3c64c6a793", size = 921811, upload-time = "2024-09-07T04:56:42.519Z" },
+    { url = "https://files.pythonhosted.org/packages/51/37/4a3fcb2c59eeb5b02c1f80676f7f9a04ca6991aa9a768fbc08c7d034e5b0/pyebur128-0.1.1-cp312-cp312-musllinux_1_2_i686.whl", hash = "sha256:9278fc911c83705ed6b3f82ff16d26b39bc62a6a096eb2f1646b639e031919c3", size = 914984, upload-time = "2024-09-07T04:56:43.726Z" },
+    { url = "https://files.pythonhosted.org/packages/de/69/6d71f2f4a3a4ff9b9d6f8d9f94753df0ae77f6d8f7dddc66b56f0f9ed8c7/pyebur128-0.1.1-cp312-cp312-musllinux_1_2_ppc64le.whl", hash = "sha256:d52f209a26a1f794f562e8f5ee017f8fb2bb797aa0a5f1515b1eefe571e5fb9a", size = 955924, upload-time = "2024-09-07T04:56:44.902Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/36/72a721258ca97bce6d8888c949167ead18c4978f99bfcaffeaf78db853ca/pyebur128-0.1.1-cp312-cp312-musllinux_1_2_s390x.whl", hash = "sha256:4c41e1e6c1466c14295a3e8d15a3133c6014ade753f9cb6ed0791589432bf1e5", size = 971384, upload-time = "2024-09-07T04:56:46.038Z" },
+    { url = "https://files.pythonhosted.org/packages/73/ac/e9589bca5215fc2fcdb40a47c5ae505e26fc019088f9137da912e2acb1d6/pyebur128-0.1.1-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:92f3ccf780a22b020e94eb3c5e926c710b5cbf88dbb14a0304a1cafc970a7670", size = 948790, upload-time = "2024-09-07T04:56:47.257Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/12/7f1feaf2e768dc595d758e65db7f28d1c6b8db4b4cd46ef43051053b6749/pyebur128-0.1.1-cp312-cp312-win32.whl", hash = "sha256:e64ae1cd530c3de10ec339e33c0c454d29392dad16713180c41eab9dd486cd06", size = 296112, upload-time = "2024-09-07T04:56:48.739Z" },
+    { url = "https://files.pythonhosted.org/packages/54/93/fa00eacfff9daa785319d445bffdd358241128573c2a31a757c8b41e81cc/pyebur128-0.1.1-cp312-cp312-win_amd64.whl", hash = "sha256:c24f809c922861c1a59ac8a2e1ea150b1bc2612564a9b0f651577d0e9ce61033", size = 315835, upload-time = "2024-09-07T04:56:49.794Z" },
 ]
 
 [[package]]

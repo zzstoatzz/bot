@@ -26,6 +26,7 @@ dependencies = [
     "websockets>=15.0.1",
     "zstandard>=0.23",
     "plyrfm[next]",
+    "pyebur128>=0.1.1",
 ]
 
 [tool.hatch.version]
