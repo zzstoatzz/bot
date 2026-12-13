@@ -48,7 +48,7 @@ from bot.services.recovery_events import start_recovery_watch
 from bot.services.typesafe import close_client as close_typesafe_client
 from bot.status import bot_status
 from bot.ui import activity_router
-from bot.ui.static import CachedStaticFiles
+from bot.ui.static import CachedStaticFiles, reading_page
 from bot.utils.rate_limit import client_ip
 
 logger = logging.getLogger("bot.main")
@@ -1028,7 +1028,7 @@ app.include_router(operator)
 #
 # routing layering:
 #   1. all explicit @app.get/@app.post handlers above (api, control, health)
-#   2. StaticFiles mount at "/" — serves index.html for "/" and any real
+#   2. StaticFiles mount at "/" — serves each real
 #      file under /app/web/* (assets, favicon)
 #   3. 404 handler — for client-side routes (/feed, /mind, etc) that have
 #      no corresponding file, falls back to index.html so the svelte
@@ -1041,6 +1041,14 @@ app.include_router(operator)
 
 WEB_DIR = Path(settings.web_build_dir)
 if WEB_DIR.is_dir():
+    shell = (WEB_DIR / "index.html").read_text()
+
+    @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+    @app.api_route("/diagnostic", methods=["GET", "HEAD"], include_in_schema=False)
+    @app.api_route("/diagnostic/", methods=["GET", "HEAD"], include_in_schema=False)
+    async def public_reading_page(request: Request):
+        return reading_page(shell, request.url.path, context_pipeline.public_map())
+
     app.mount("/", CachedStaticFiles(directory=str(WEB_DIR), html=True), name="web")
     logger.info(f"frontend mounted from {WEB_DIR}")
 

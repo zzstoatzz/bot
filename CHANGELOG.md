@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-12 — make discovery readable without JavaScript
+
+Serve a public introduction, discovery status and source directory before the browser starts.
+
 ## 2026-12-12 — leave FastMCP triage to Prefect Cloud
 
 Retire the weekly watch, its tool and health probe. The context map now follows discovery alone.

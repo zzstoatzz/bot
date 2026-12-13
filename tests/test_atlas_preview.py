@@ -1,9 +1,11 @@
+from pathlib import Path
+
 import pytest
 from starlette.staticfiles import StaticFiles
 from starlette.testclient import TestClient
 
 from bot.core.atlas import PREVIEW_DOTS, atlas_preview
-from bot.ui.static import CachedStaticFiles
+from bot.ui.static import CachedStaticFiles, reading_page
 
 
 def _atlas(n: int) -> dict:
@@ -72,3 +74,27 @@ def test_hashed_assets_are_cached_forever_and_the_shell_is_revalidated(
     response = client.get(path)
     assert response.status_code == 200
     assert response.headers.get("cache-control") == expected
+
+
+@pytest.mark.parametrize("path", ["/", "/diagnostic", "/diagnostic/"])
+def test_reading_page_has_text_before_scripts(path):
+    shell = Path("web/src/app.html").read_text()
+    result = reading_page(
+        shell,
+        path,
+        {
+            "checked_at": "2026-12-13T04:33:25Z",
+            "sources": {"discovery_pool": "<script>"},
+            "private": "never-render-this",
+        },
+    )
+    text = bytes(result.body).decode()
+    assert "Loading Phi…" not in text
+    assert "never-render-this" not in text
+    assert "2026-12-13T04:33:25Z" in text
+    assert "%sveltekit.body%" in text
+    if path == "/":
+        assert 'href="/diagnostic"' in text
+    else:
+        assert "How Phi discovers people" in text
+        assert "discovery_pool from &lt;script&gt;" in text
