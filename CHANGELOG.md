@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — check synthetic delivery from a conversation
+
+Expose only the test issuance check to normal runs. Keep test creation with the operator and real signals in the local review.
+
 ## 2026-12-13 — keep Platform alert reviews on HeavyPad
 
 Review typed alert categories through a private Zeldi MCP subscription. The local model has no action tools. Preserve separate recovery and inbox policies.

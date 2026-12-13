@@ -174,12 +174,19 @@ fn end(_: *anyopaque) std.Io.Writer.Error!void {}
 const Handler = struct {
     tester: bool,
     pub fn listTools(self: *Handler, _: *m.Request, _: m.schema.ListParams) !m.schema.ListToolsResult {
-        if (!self.tester) return .{ .tools = &.{} };
+        if (!self.tester) return .{ .tools = &.{.{ .name = "get_delivery_check", .description = "Read whether a synthetic delivery check has been issued. No live alerts or delivery confirmation.", .inputSchema = .{ .raw =
+        \\{"type":"object","properties":{},"additionalProperties":false}
+        } }} };
         return .{ .tools = &.{.{ .name = "test_alert", .description = "Schedule a private synthetic delivery check with no external actions.", .inputSchema = .{ .raw =
         \\{"type":"object","additionalProperties":false,"properties":{"request_id":{"type":"string","pattern":"^[0-9a-f]{32}$"}},"required":["request_id"]}
         } }} };
     }
     pub fn callTool(self: *Handler, req: *m.Request, params: m.schema.CallToolParams) !m.schema.CallToolResult {
+        if (!self.tester and eq(u8, params.name, "get_delivery_check")) {
+            const content = try a.alloc(m.schema.Content, 1);
+            content[0] = m.schema.Content.fromText(if (try z.get("last-test") != null) "Synthetic check issued. Receipt by the subscriber is verified separately." else "No synthetic check issued.");
+            return .{ .content = content };
+        }
         if (!self.tester or !eq(u8, params.name, "test_alert")) return req.reject(.invalid_params, "Not authorized");
         const args = params.arguments orelse return error.NoArguments;
         if (args != .object or args.object.count() != 1) return error.InvalidArguments;

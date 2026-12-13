@@ -65,6 +65,7 @@ def test_a_filtered_server_keeps_its_url_and_origin():
     servers = _by_origin()
     assert _mcp_url(servers["tangled"]) is not None
     assert set(MCP_KEPT) | set(MCP_DROPPED) == {
+        "platform",
         "prefect",
         "pub-search",
         "pdsx",
@@ -178,3 +179,25 @@ def test_pdsx_reads_phi_repo_when_repo_is_null():
     assert isinstance(pdsx, MCPToolset)
     headers = pdsx._static_headers or {}
     assert headers["x-atproto-repo"] == agent_module.settings.bluesky_handle
+
+
+def test_platform_is_read_only(monkeypatch):
+    from pydantic import HttpUrl, SecretStr
+
+    settings = agent_module.settings
+    monkeypatch.setattr(settings, "platform_mcp_enabled", False)
+    assert "platform" not in _by_origin()
+    monkeypatch.setattr(settings, "platform_mcp_enabled", True)
+    monkeypatch.setattr(
+        settings, "platform_mcp_url", HttpUrl("http://127.0.0.1:1234/mcp")
+    )
+    monkeypatch.setattr(settings, "platform_mcp_token", SecretStr("t" * 48))
+    toolset = _by_origin()["platform"]
+    assert _offers(toolset, "platform_get_delivery_check")
+    for name in (
+        "platform_test_alert",
+        "platform_list_alerts",
+        "get_delivery_check",
+        "platform_new_tool",
+    ):
+        assert not _offers(toolset, name)

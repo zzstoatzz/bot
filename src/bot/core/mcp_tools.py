@@ -16,6 +16,7 @@ from bot.tools._helpers import PhiDeps
 # prefect and pub-search expose a surface built for people working on those
 # services, so she gets an allowlist. tangled and pdsx lose named tools.
 MCP_KEPT: dict[str, frozenset[str]] = {
+    "platform": frozenset({"platform_get_delivery_check"}),
     "prefect": frozenset(
         {
             "prefect_get_flow_runs",
@@ -229,6 +230,28 @@ def build_toolsets(run_label: str = "") -> list[AbstractToolset[PhiDeps]]:
                         "x-prefect-api-auth-string": settings.prefect_api_auth_string,
                     },
                 ).prefixed("prefect"),
+            )
+        )
+    if (
+        settings.platform_mcp_enabled
+        and settings.platform_mcp_url
+        and settings.platform_mcp_token
+    ):
+        headers = {
+            "Authorization": "Bearer " + settings.platform_mcp_token.get_secret_value()
+        }
+        if settings.platform_mcp_host:
+            headers["Host"] = settings.platform_mcp_host
+        toolsets.append(
+            _offered(
+                "platform",
+                _server(
+                    str(settings.platform_mcp_url),
+                    "platform",
+                    run_label,
+                    headers=headers,
+                ).prefixed("platform"),
+                run_label,
             )
         )
     return toolsets
