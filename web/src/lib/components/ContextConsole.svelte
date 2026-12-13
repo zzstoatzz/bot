@@ -98,8 +98,8 @@
  .console a,code,summary{color:var(--scan-hot)}
  form{align-items:flex-end;margin:16px 0}
  label{display:grid;gap:4px;flex:1;min-width:170px}
- input{border:1px solid #516875;border-radius:20px;background:#08121b;color:var(--text);padding:10px 12px;font:16px var(--font-content);width:100%;height:44px}
- .console button{font:500 14px var(--font-content);text-transform:none;letter-spacing:normal;cursor:pointer;min-height:44px;padding:8px 16px;background:#24617c77;border:1px solid var(--scan-hot);border-radius:20px;color:#d8eef6}
+ input{border:1px solid #516875;border-radius: 2px;background:#08121b;color:var(--text);padding:10px 12px;font:16px var(--font-content);width:100%;height:44px}
+ .console button{font:500 14px var(--font-content);text-transform:none;letter-spacing:normal;cursor:pointer;min-height:44px;padding:8px 16px;background:#24617c77;border:1px solid var(--scan-hot);border-radius: 2px;color:#d8eef6}
  .console button:disabled{opacity:.65;cursor:default}
  .controls{padding:14px 0}
  .controls span{margin-right:auto}

@@ -6,7 +6,7 @@
 	const pages = [
 		['/', 'Discovery', 'Map', 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M16 8l-2.5 5.5L8 16l2.5-5.5Z'],
 		['/research', 'Research', 'Research', 'M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1ZM12 6v14'],
-		['/capabilities', 'Tools', 'Tools', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6m-3-3h6'],
+		['/capabilities', 'Capabilities', 'Abilities', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6m-3-3h6'],
 		['/market', 'Market', 'Market', 'M3 18l6-8 4 4 8-10M15 4h6v6'],
 		['/architecture', 'System', 'System', 'M12 3l10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5'],
 	];
@@ -56,62 +56,75 @@
 	header {
 		position: fixed;
 		z-index: 10;
-		top: 0;
-		left: 0;
-		right: 0;
-		height: 82px;
-		padding: 0 4.2%;
+		inset: 0 0 auto;
+		height: 74px;
 		display: grid;
 		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
-		background: linear-gradient(180deg, #030d19ed, #030d1900);
+		padding: 0 3.5%;
+		background: linear-gradient(#010912 0%, #03111df2 66%, #04152266);
 	}
-	nav,
-	.operator {
+	header::after {
+		content: '';
+		position: absolute;
+		inset: auto 0 -5px;
+		height: 17px;
+		background: linear-gradient(90deg, #236888, #86e7ff, #297298 42%, #297298 58%, #86e7ff, #236888);
+		clip-path: polygon(
+			0 0,
+			16% 0,
+			18% 80%,
+			82% 80%,
+			84% 0,
+			100% 0,
+			100% 25%,
+			84.2% 25%,
+			82.2% 100%,
+			17.8% 100%,
+			15.8% 25%,
+			0 25%
+		);
+		opacity: 0.78;
+	}
+	nav {
 		display: flex;
-		padding: 5px;
-		gap: 2px;
-		border-radius: 99px;
-		border: 1px solid #a8edff30;
-		box-shadow:
-			inset 0 1px 0 #e8ffff24,
-			0 8px 24px #0002;
-		backdrop-filter: blur(24px) saturate(1.5);
-		background: linear-gradient(171deg, #80cfff14, #15436912), #061729a3;
+		gap: 4px;
 	}
 	a {
-		font: 500 13px var(--font-content);
-		color: #b4cad9;
-		min-height: 40px;
 		display: flex;
-		gap: 7px;
-		align-items: center;
 		justify-content: center;
-		padding: 0 18px;
-		border-radius: 99px;
-		transition:
-			background 0.2s,
-			color 0.2s;
+		align-items: center;
+		color: #99cada;
+		min-height: 44px;
+		gap: 8px;
+		font: 600 clamp(12px, 1.1vw, 16px) var(--font-chrome);
+		text-transform: uppercase;
+		letter-spacing: 0.07em;
 	}
-	a:hover {
+	nav a {
+		padding: 0 clamp(10px, 1.4vw, 26px);
+		background: linear-gradient(#112f4100, #1d506b77);
+		border-bottom: 2px solid #3889b3;
+		clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+	}
+	a:hover,
+	a:focus-visible {
+		background-color: #246180;
 		color: white;
-		background: #c3f4ff12;
+		outline-offset: -4px;
 	}
 	a[aria-current] {
-		background: linear-gradient(170deg, #9ee8fc50, #2f8eae45);
-		box-shadow:
-			inset 0 1px 1px #edffff88,
-			inset 0 -1px 2px #9aeaff4a,
-			0 0 16px #62dfff12;
-		color: #efffff;
+		color: #ffd990;
+		background: linear-gradient(#a9560d0d, #da7c234d);
+		border-color: #ffad38;
+		text-shadow: 0 0 9px #ff9e32;
 	}
 	svg {
-		width: 16px;
-		height: 16px;
+		width: 17px;
+		height: 17px;
 		stroke: currentColor;
-		stroke-width: 1.65;
-		stroke-linejoin: round;
-		stroke-linecap: round;
+		stroke-width: 1.7;
+		stroke-linejoin: bevel;
 		fill: none;
 	}
 	small,
@@ -120,42 +133,44 @@
 	}
 	.operator {
 		justify-self: end;
-		padding: 0 16px;
-		min-height: 44px;
-		gap: 8px;
+		font-size: 13px;
 	}
-	@media (max-width: 930px) {
+	@media (max-width: 1030px) {
 		header {
 			padding: 0 2%;
 		}
 		nav a {
-			padding: 0 12px;
+			padding: 0 10px;
+			letter-spacing: 0.035em;
 		}
 	}
 	@media (max-width: 760px) {
 		header {
-			height: var(--chrome-top);
-			padding: env(safe-area-inset-top) 18px 0;
 			display: flex;
 			justify-content: space-between;
-			background: #04101ef5;
+			height: var(--chrome-top);
+			padding: env(safe-area-inset-top) 16px 0;
+			background: #03101e;
+		}
+		header::after {
+			height: 7px;
 		}
 		nav {
 			position: fixed;
-			inset: auto 10px calc(10px + env(safe-area-inset-bottom));
-			padding: 4px;
-			background: #061628d9;
-			box-shadow:
-				inset 0 1px 0 #ffffff40,
-				0 -6px 22px #010a17a8;
+			inset: auto 0 0;
+			background: #03111efa;
+			padding: 5px 4px calc(6px + env(safe-area-inset-bottom));
+			border-top: 1px solid #499fc2;
+			gap: 1px;
 		}
 		nav a {
 			flex: 1;
 			min-width: 0;
-			padding: 5px 0;
+			padding: 4px 0;
 			flex-direction: column;
-			gap: 4px;
-			min-height: 52px;
+			gap: 5px;
+			min-height: 55px;
+			clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 		}
 		span {
 			display: none;
@@ -165,18 +180,12 @@
 			display: block;
 		}
 		small {
-			font-size: 11px;
+			font-size: clamp(10px, 2.7vw, 12px);
+			letter-spacing: 0;
 		}
 		nav svg {
-			width: 19px;
-			height: 19px;
-		}
-		.operator {
-			background: none;
-			border: none;
-			box-shadow: none;
-			padding: 0;
-			backdrop-filter: none;
+			width: 21px;
+			height: 21px;
 		}
 	}
 </style>

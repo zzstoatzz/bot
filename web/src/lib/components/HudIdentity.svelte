@@ -61,21 +61,27 @@
 		filter: drop-shadow(0 0 6px #66daff66);
 	}
 	strong {
-		font: 520 23px var(--font-content);
-		letter-spacing: -0.04em;
+		font: 600 24px var(--font-chrome);
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
 	}
 	span {
-		margin-left: 8px;
+		margin-left: 13px;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
 		gap: 6px;
 		font: 12px var(--font-content);
 		color: #abc6d7;
 	}
 	i {
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
+		width: 4px;
+		height: 11px;
+		transform: skewX(-22deg);
 		background: currentColor;
-		box-shadow: 0 0 9px currentColor;
+		box-shadow:
+			-6px 0 currentColor,
+			-12px 0 currentColor,
+			0 0 8px currentColor;
 	}
 	@media (max-width: 930px) and (min-width: 761px) {
 		span {

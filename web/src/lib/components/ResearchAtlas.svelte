@@ -276,7 +276,7 @@
 		line-height: 1.35;
 	}
 	.questions a[aria-current] {
-		border-radius:16px; background: #6bd4ff1a;
+		border-radius: 2px; background: #6bd4ff1a;
 		box-shadow:inset 0 1px 0 #b9ffff42;
 		color: var(--scan-hot);
 	}

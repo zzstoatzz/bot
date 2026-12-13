@@ -60,7 +60,7 @@
 		const target = 300 + (y - 300) * 0.37;
 		const start = left ? 0 : 1000;
 		const sign = left ? 1 : -1;
-		return `M${start},${y} C${start + sign * 210},${y} ${start + sign * 170},${target} ${start + sign * 410},${target}`;
+		return `M${start},${y} H${start+sign*90} L${start+sign*(90+Math.abs(y-target))},${target} H${start+sign*410}`;
 	}
 </script>
 
@@ -101,7 +101,7 @@
 				<h2>Discover</h2>
 				{#each inputs as _,i}{@render channel(i)}{/each}
 			</div>
-			<button class="core" title="How Phi investigates" onclick={()=>selected=6} aria-pressed={selected===6} aria-label="How Phi investigates"><Visor /></button>
+			<button class="core" title="How Phi investigates" onclick={()=>selected=6} aria-pressed={selected===6} aria-label="How Phi investigates"><Visor {selected} /></button>
 			<div class="stack outgoing" role="group" aria-label="Destinations">
 				<h2>Keep or share</h2>
 				{#each outputs as _,i}{@render channel(i+7)}{/each}
@@ -164,7 +164,10 @@
 	h1 {
 		font-size: clamp(32px, 3.4vw, 56px);
 		line-height: 1.1;
-		letter-spacing: -0.055em;
+		font: 600 clamp(24px, 3vw, 42px)/1.12 var(--font-chrome);
+		text-transform: uppercase;
+		letter-spacing: 0.085em;
+		text-shadow: 0 0 18px #55d5ff80;
 		color: #f1fbff;
 	}
 	.heading p {
@@ -219,8 +222,18 @@
 		position: relative;
 		padding: 0 16px;
 		gap: 13px;
-		border-radius: 50px;
-		border: 1px solid transparent;
+		background: linear-gradient(95deg, #1b5b7b8c, #0a263db3);
+		clip-path: polygon(
+			0 0,
+			calc(100% - 10px) 0,
+			100% 10px,
+			100% 100%,
+			10px 100%,
+			0 calc(100% - 10px)
+		);
+		font-family: var(--font-chrome);
+		border-block: 1px solid #55bbdf60;
+		border-left: 3px solid #46b9df;
 		transition:
 			background 0.22s,
 			border-color 0.22s;
@@ -228,7 +241,7 @@
 	.channel::after {
 		content: '';
 		position: absolute;
-		right: -3px;
+		right: 4px;
 		width: 5px;
 		height: 5px;
 		box-sizing: border-box;
@@ -237,7 +250,7 @@
 		transform: rotate(45deg);
 	}
 	.outgoing .channel::after {
-		left: -3px;
+		left: 3px;
 		right: auto;
 	}
 	.channel.linked::after {
@@ -257,14 +270,13 @@
 		border-color: #7fe4ff29;
 	}
 	.channel[aria-pressed='true'] {
-		background: linear-gradient(158deg, #82eaff36, #3da6e41c 62%, #8feeff18);
-		border-color: #9cecff78;
-		box-shadow:
-			inset 0 1px 1px #dbffff54,
-			inset 0 -1px 2px #87edff33,
-			0 0 32px #29bcff15;
-		backdrop-filter: blur(16px);
-		color: white;
+		background: linear-gradient(105deg, #99541a95, #3c281ac9);
+		border-color: #ffbb47;
+		color: #ffe4a7;
+		box-shadow: inset 0 0 14px #ffa12533;
+	}
+	.channel:focus-visible {
+		background: #246389;
 	}
 	.channel[aria-pressed='true'] svg {
 		color: #ffce8e;
@@ -319,7 +331,15 @@
 		border: 1px solid #99dcf73b;
 		box-shadow: var(--sheen);
 		backdrop-filter: blur(22px);
-		border-radius: 28px;
+		border-block: 2px solid #62bce9ad;
+		clip-path: polygon(
+			0 0,
+			calc(100% - 26px) 0,
+			100% 26px,
+			100% 100%,
+			26px 100%,
+			0 calc(100% - 26px)
+		);
 		padding: 24px 30px;
 		display: grid;
 		grid-template-columns: 1fr 2fr auto;
@@ -338,12 +358,12 @@
 	.subject h2 {
 		font-size: 23px;
 		line-height: 1.18;
-		letter-spacing: -0.04em;
+		font-family: var(--font-chrome);
 	}
 	.detail p,
 	.registry p {
-		font-size: 14px;
-		line-height: 1.65;
+		font-size: 16px;
+		line-height: 1.55;
 		color: #c0d4df;
 	}
 	.detail a,
@@ -466,6 +486,7 @@
 			justify-content: center;
 			line-height: 1.3;
 		}
+		.channel::after,
 		.channel svg {
 			display: none;
 		}
@@ -480,7 +501,6 @@
 		.detail {
 			display: block;
 			padding: 18px 20px 8px;
-			border-radius: 22px;
 		}
 		.detail h2 {
 			font-size: 21px;

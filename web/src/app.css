@@ -6,11 +6,11 @@
 	--bg-panel: #0d2237e6;
 	--hud-dim: #274761;
 	--hud-mid: #8cdaf2;
-	--hud-hot: #ffcd90;
+	--hud-hot: #ffba52;
 	--hud-glow: #69e6ff36;
 	--scan-dim: #355771;
 	--scan-mid: #85cbe7;
-	--scan-hot: #a0edff;
+	--scan-hot: #86edff;
 	--warn: #e4bb81;
 	--warn-hot: #ffce89;
 	--danger: #ff9488;
@@ -19,15 +19,15 @@
 	--text-dim: #96b4c9;
 	--grid: #b3f6ff0a;
 	--line-dim: #b5edff20;
-	--line-mid: #8edbff3b;
+	--line-mid: #62bde569;
 	--line-hot: #acedff88;
 	--line-scan: #8edbff40;
-	--glass: linear-gradient(151deg, #9cdfff17, #29557d0f 40%, #91e7ff0b), #0a203799;
-	--sheen: inset 0 1px 1px #e4ffff30, inset 0 -1px 1px #96dfff12, 0 14px 40px #0002;
+	--glass: linear-gradient(100deg, #153e59bb, #051626e6 70%, #0e3047bd);
+	--sheen: inset 0 2px 0 #8cdcff32, inset 0 -2px 0 #0009, inset 0 0 24px #028bc419;
 	--chrome-top: 82px;
 	--chrome-bottom: 32px;
-	--font-chrome: 'Inter Variable', system-ui, sans-serif;
-	--font-content: 'Inter Variable', system-ui, sans-serif;
+	--font-chrome: 'Oxanium', system-ui, sans-serif;
+	--font-content: 'Chakra Petch', system-ui, sans-serif;
 	--font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
 }
 
@@ -42,7 +42,7 @@ body {
 	background: var(--bg-void);
 	color: var(--text);
 	font-family: var(--font-content);
-	font-size: 13px;
+	font-size: 15px;
 	line-height: 1.5;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
@@ -65,13 +65,16 @@ body::after {
 }
 body::before {
 	background:
+		radial-gradient(ellipse at center, transparent 50%, #000916b5 90%),
 		radial-gradient(ellipse at 50% 42%, #0b629055, transparent 55%),
 		radial-gradient(ellipse at 5% 50%, #13476255, transparent 46%),
 		radial-gradient(ellipse at 98% 56%, #19496f44, transparent 50%),
 		linear-gradient(165deg, #020912, #06162a 52%, #05101d);
 }
 body::after {
-	background: url('/depth.svg') center / cover no-repeat;
+	background:
+		repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 4px),
+		url('/depth.svg') center / 100% 100% no-repeat;
 	opacity: 0.74;
 }
 /* ---------- typography ---------- */
@@ -114,32 +117,6 @@ a:hover {
 	overflow: hidden;
 }
 
-/* hud overlays — fixed, on top of viewport */
-.hud-bottom {
-	display: contents;
-}
-.hud {
-	position: fixed;
-	z-index: 10;
-	pointer-events: none;
-}
-
-.hud > * {
-	pointer-events: auto;
-}
-
-.hud-bl {
-	bottom: 16px;
-	left: 22px;
-}
-
-.hud-br {
-	bottom: 16px;
-	right: 22px;
-}
-
-/* ---------- mobile: slim header on top, tab bar within thumb reach ---------- */
-
 @media (max-width: 760px) {
 	.viewport {
 		height: 100dvh;
@@ -148,11 +125,6 @@ a:hover {
 	:root {
 		--chrome-top: calc(58px + env(safe-area-inset-top));
 		--chrome-bottom: calc(72px + env(safe-area-inset-bottom));
-	}
-
-	/* the corner readouts are hover instruments; a phone has the tab bar there */
-	.hud-bottom {
-		display: none;
 	}
 }
 
@@ -360,22 +332,23 @@ button.active {
 }
 
 .viewport :is(.architecture-page, .capabilities, .reading-page) h1 {
-	font: 470 clamp(28px, 3.2vw, 44px)/1.14 var(--font-content);
-	letter-spacing: -0.05em;
+	font: 600 clamp(25px, 2.8vw, 40px)/1.14 var(--font-chrome);
+	letter-spacing: 0.055em;
+	text-transform: uppercase;
 	color: var(--text);
-	text-shadow: none;
+	text-shadow: 0 0 14px #52e3ff75;
 }
 .viewport :is(.architecture-page, .capabilities, .reading-page) :is(input, textarea, select) {
 	border: 1px solid var(--line-mid);
 	background: #020c1999;
 	color: var(--text);
-	border-radius: 14px;
+	border-radius: 2px;
 }
 .viewport
 	:is(.architecture-page, .capabilities)
 	:is(.workbench, .system-index, .construction, .source-view, .connection, .inspector) {
 	border: 1px solid var(--line-mid);
-	border-radius: 22px;
+	border-radius: 2px;
 	background: var(--glass);
 	box-shadow: var(--sheen);
 }
@@ -393,7 +366,7 @@ button.active {
 .viewport :is(.architecture-page, .capabilities) :is(.refresh, .lenses button, .filters button) {
 	border: 1px solid var(--line-mid);
 	background: #79cfff0e;
-	border-radius: 30px;
+	border-radius: 2px;
 	min-height: 44px;
 	color: var(--text-mid);
 	font: 480 13px var(--font-content);
@@ -401,9 +374,9 @@ button.active {
 	text-transform: none;
 }
 .viewport :is(.architecture-page, .capabilities) :is(.lenses, .filters) button.chosen {
-	background: #5fc6fb24;
-	border-color: var(--line-hot);
-	color: #cdffff;
+	background: #ad691933;
+	border-color: var(--hud-hot);
+	color: var(--hud-hot);
 	box-shadow: var(--sheen);
 }
 .viewport .architecture-page .connection:hover {
@@ -411,7 +384,7 @@ button.active {
 }
 .viewport .research .spread article {
 	background: var(--glass);
-	border-radius: 26px;
+	border-radius: 2px;
 	border: 1px solid var(--line-mid);
 	box-shadow: var(--sheen);
 	padding: clamp(16px, 3vw, 34px);
@@ -427,7 +400,7 @@ button.active {
 .viewport .reading-page .mode {
 	font: 13px var(--font-content);
 	border: 1px solid var(--line-mid);
-	border-radius: 18px;
+	border-radius: 2px;
 }
 @media (max-width: 760px) {
 	.viewport :is(.architecture-page, .capabilities, .reading-page) :is(input, textarea, select) {
@@ -440,5 +413,12 @@ button.active {
 	.viewport .architecture-page {
 		padding-top: calc(var(--chrome-top) + 18px);
 		padding-bottom: calc(var(--chrome-bottom) + 22px);
+	}
+}
+@media (max-width: 760px) {
+	body::after {
+		background-size:
+			auto,
+			118% 100%;
 	}
 }

@@ -338,7 +338,7 @@
 
 	.lead {
 		padding: 18px 18px 14px;
-		border-radius:22px;box-shadow:var(--sheen);
+		border-radius: 2px;box-shadow:var(--sheen);
 		background: var(--glass);
 	}
 	.lead h2 {

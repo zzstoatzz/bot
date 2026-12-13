@@ -1,4 +1,5 @@
 <script lang="ts">
+	let {selected}: {selected: number} = $props();
 	// Longitude lines on a rippled sphere, projected with a tilted axis.
 	function meridian(i: number) {
 		const a = (Math.PI * 2 * i) / 76;
@@ -30,11 +31,8 @@
 			<stop offset=".38" stop-color="#4ce0ff" stop-opacity=".13"/><stop offset=".68" stop-color="#5edaff" stop-opacity=".16"/>
 			<stop offset=".89" stop-color="#9cffff"/><stop offset="1" stop-color="#fff"/>
 		</linearGradient>
-		<linearGradient id="shine" x1=".15" y1="0" x2=".7" y2=".8">
-			<stop stop-color="#f8ffff"/><stop offset=".21" stop-color="#90eaff" stop-opacity=".48"/>
-			<stop offset=".6" stop-color="#e0ffff" stop-opacity=".04"/><stop offset=".95" stop-color="#76fff8" stop-opacity=".44"/>
-		</linearGradient>
-		<clipPath id="rim"><circle r="128"/></clipPath>
+		<pattern id="raster" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0H6" stroke="#001221" stroke-width="3"/></pattern>
+        <clipPath id="rim"><circle r="128"/></clipPath>
 	</defs>
 	<circle r="239" fill="url(#aura)"/>
 	<g stroke="#87dbff">
@@ -59,15 +57,24 @@
 				<polyline points={line} stroke="url(#stream)" stroke-width=".87" opacity=".66"/>
 			{/each}
 		</g>
-		<path d="M-122 40A127 127 0 0 1 118 -49Q-74 -95 -122 40" fill="url(#shine)"/>
-		<path d="M-95 82Q38 133 125 -30A127 127 0 0 1 -95 82" fill="url(#shine)"/>
-		<circle r="123" stroke="url(#shine)" stroke-width="5"/>
-	</g>
-	<ellipse rx="164" ry="55" transform="rotate(-31)" stroke="url(#stream)" stroke-width="1.35"/>
-	<circle cx="136" cy="-85" r="3.5" fill="#f8ffff"/>
-	<g class="mark" stroke="#edffff" stroke-width="5" stroke-linecap="round">
-		<ellipse rx="39" ry="32"/><path d="M0 -60V60"/>
-	</g>
+		<circle r="128" fill="url(#raster)" opacity=".6"/>
+    </g>
+    <circle r="149" stroke="#47caff" stroke-width="8" stroke-dasharray="66 12"/>
+    <circle r="177" stroke="#167da2" stroke-width="12" stroke-dasharray="2 5"/>
+    {#each [0,180] as turn}
+        <g transform="rotate({turn})">
+            <path d="M-133 -150 A200 200 0 0 1 133 -150" stroke="#55bada" stroke-width="9" stroke-dasharray="135 21 3 21 135"/>
+            <path d="M-160 -121 A201 201 0 0 0 -160 121" stroke="#ffaf38" stroke-width="7" stroke-dasharray="47 8 1 8 132 8 1 8 47"/>
+            <path d="M-227 0H-165M-223 -7L-209 0L-223 7Z" stroke="#c8ffff" fill="#9fedff"/>
+        </g>
+    {/each}
+    <g class="pointer" style:transform="rotate({selected*36}deg)">
+        <path d="M-10 -224H10L0 -209Z" fill="#ffbb43"/>
+        <path d="M-32 -158Q0 -165 32 -158" stroke="#ffbf53" stroke-width="8"/>
+    </g>
+    <g class="mark" stroke="#fff5c9" stroke-width="8">
+        <ellipse rx="45" ry="37"/><path d="M0 -66V66"/>
+    </g>
 </svg>
 
 <style>
@@ -75,6 +82,9 @@
 		display: block;
 		width: 100%;
 		overflow: visible;
+	}
+	.pointer {
+		transition: transform 0.35s ease-out;
 	}
 	.mark {
 		filter: drop-shadow(0 0 7px #61eaff);
@@ -88,6 +98,9 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.pointer {
+			transition: none;
+		}
 		.flow {
 			animation: none;
 		}

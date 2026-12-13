@@ -32,7 +32,7 @@
 	font-family: var(--font-content);
 	font-weight: 480;
 	color: var(--text);
-	letter-spacing: -0.035em;
+	letter-spacing: 0;
 	line-height: 1.2;
 }
 .reading-page h1 {
@@ -59,7 +59,7 @@
 	color: var(--text);
 	background: #89ddff12;
 	border: 1px solid var(--line-mid);
-	border-radius: 20px;
+	border-radius: 2px;
 	padding: 10px 16px;
 	min-height: 44px;
 	cursor: pointer;
@@ -109,7 +109,7 @@
 	margin-bottom: 24px;
 }
 .reading-page:not(.mind) section {
-	border-radius: 24px;
+	border-radius: 2px;
 	border: 1px solid var(--line-mid);
 	background: var(--glass);
 	box-shadow: var(--sheen);

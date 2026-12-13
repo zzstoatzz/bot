@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-12 — revise the visor
+
+Use a segmented scan dial, angular navigation and new locally hosted type throughout the site.
+
 ## 2026-12-12 — show how Phi reads and remembers
 
 Open on an interactive discovery map. Show Semble as a source and a destination. Label the Dagster clock specifically for the likes pool. Move research to /research while keeping question links intact.

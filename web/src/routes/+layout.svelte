@@ -1,5 +1,8 @@
 <script lang="ts">
-	import '@fontsource-variable/inter/wght.css';
+	import '@fontsource/oxanium/latin-600.css';
+	import '@fontsource/oxanium/latin-500.css';
+	import '@fontsource/chakra-petch/latin-400.css';
+	import '@fontsource/chakra-petch/latin-500.css';
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import Hud from '$lib/components/Hud.svelte';

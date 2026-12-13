@@ -1,17 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="none">
  <defs>
-  <linearGradient id="sea"><stop stop-color="#56dfff" stop-opacity=".55"/><stop offset=".43" stop-color="#108aff" stop-opacity="0"/><stop offset=".58" stop-color="#3489ef" stop-opacity="0"/><stop offset="1" stop-color="#69faff" stop-opacity=".55"/></linearGradient>
-  <filter id="soft" x="-15%" y="-100%" width="130%" height="300%"><feGaussianBlur stdDeviation="36"/></filter>
-  <pattern id="stars" width="337" height="283" patternUnits="userSpaceOnUse">
-   <path fill="#c3f5ff" opacity=".48" d="M6 34h1v1H6zM86 9h1v1h-1zM73 194h1v1h-1zM213 227h1.5v1.5H213zM321 78h1v1h-1zM168 48h1v1h-1zM232 172h1v1h-1zM97 115h1v1h-1zM216 28h1v1h-1zM301 166h1v1h-1zM177 272h1v1h-1z"/>
+  <pattern id="lattice" width="52" height="30" patternUnits="userSpaceOnUse">
+   <path d="M0 0H8.66L17.33 15H34.66L43.33 0H52M8.66 30L17.33 15M34.66 15L43.33 30" stroke="#59ace3" stroke-opacity=".105" fill="none"/>
   </pattern>
+  <linearGradient id="rail"><stop stop-color="#031522"/><stop offset=".55" stop-color="#163550"/><stop offset="1" stop-color="#195678"/></linearGradient>
+  <g id="edge">
+   <path d="M0 88H80L38 156V283L13 325V645L40 685V832L97 915H0" fill="url(#rail)" stroke="#37769b" stroke-width="2"/>
+   <path d="M46 195V259L22 321V651L51 710V812" fill="none" stroke="#62d9ff" stroke-width="2"/>
+   <path d="M60 321Q14 490 60 657" fill="none" stroke="#65d6ff" stroke-width="17" stroke-dasharray="2 9"/>
+   <path d="M68 342Q22 490 68 636" fill="none" stroke="#54caff" stroke-width="2"/>
+   <path d="M28 475L46 490L28 505Z" fill="#ffb435"/>
+   <path d="M0 954H200L269 993H800" fill="none" stroke="#246284" stroke-width="10"/>
+   <path d="M0 943H204L273 984H800" fill="none" stroke="#5cbee5" stroke-width="2"/>
+  </g>
  </defs>
- <path fill="url(#stars)" d="M0 0H1600V1000H0z"/>
- <g fill="none" stroke="url(#sea)">
-  <path d="M-100 150C450 850 1120 220 1700 740" stroke-width="105" opacity=".24" filter="url(#soft)"/>
-  <path d="M-100 430C340 770 1210 790 1720 190" stroke-width="56" opacity=".2" filter="url(#soft)"/>
-  <path d="M-120 140Q100 508 523 596M-100 204Q152 578 673 613M1710 220Q1444 575 1120 558M1645 800Q1420 495 1034 517" opacity=".41"/>
-  <ellipse cx="800" cy="400" rx="876" ry="530" opacity=".34"/>
-  <ellipse cx="800" cy="400" rx="858" ry="514" opacity=".3" stroke-dasharray="1 10" stroke-width="7"/>
- </g>
+ <path fill="url(#lattice)" d="M0 0H1600V1000H0Z"/>
+ <use href="#edge"/><use href="#edge" transform="translate(1600) scale(-1 1)"/>
 </svg>
