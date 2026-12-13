@@ -300,8 +300,10 @@ dependencies = [
     { name = "fastmcp", extra = ["events"] },
     { name = "libipld" },
     { name = "logfire", extra = ["fastapi"] },
+    { name = "numpy" },
     { name = "openai" },
     { name = "pillow" },
+    { name = "plyrfm", extra = ["next"] },
     { name = "pydantic-ai" },
     { name = "pydantic-ai-skills" },
     { name = "pydantic-settings" },
@@ -317,7 +319,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "httpx2" },
-    { name = "numpy" },
     { name = "pytest-asyncio" },
     { name = "pytest-rerunfailures" },
     { name = "pytest-sugar" },
@@ -333,8 +334,10 @@ requires-dist = [
     { name = "fastmcp", extras = ["events"], specifier = "==4.2.6" },
     { name = "libipld", specifier = ">=3" },
     { name = "logfire", extras = ["fastapi"] },
+    { name = "numpy", specifier = ">=2.5.5" },
     { name = "openai" },
     { name = "pillow", specifier = ">=12.3.0" },
+    { name = "plyrfm", extras = ["next"], git = "https://github.com/zzstoatzz/plyr-python-client.git?subdirectory=packages%2Fplyrfm&rev=4d260f39ce7e81288ed7d57d54cd4579081ecbdc" },
     { name = "pydantic-ai", specifier = ">=2.64" },
     { name = "pydantic-ai-skills", specifier = ">=2.1.1" },
     { name = "pydantic-settings" },
@@ -350,7 +353,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "httpx2", specifier = ">=2.16.2" },
-    { name = "numpy", specifier = ">=2.5.5" },
     { name = "pytest-asyncio" },
     { name = "pytest-rerunfailures", specifier = ">=16.7" },
     { name = "pytest-sugar" },
@@ -2151,6 +2153,23 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/bf/db/7fc19e6f2dc92a966727031389fc2e08b558f0f25eb7403c1119ad4713cd/pluggy-1.7.0.tar.gz", hash = "sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8", size = 123304, upload-time = "2026-10-15T09:50:58.343Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl", hash = "sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec", size = 27082, upload-time = "2026-10-15T09:50:56.808Z" },
+]
+
+[[package]]
+name = "plyrfm"
+version = "0.0.1a26.dev14+4d260f3"
+source = { git = "https://github.com/zzstoatzz/plyr-python-client.git?subdirectory=packages%2Fplyrfm&rev=4d260f39ce7e81288ed7d57d54cd4579081ecbdc#4d260f39ce7e81288ed7d57d54cd4579081ecbdc" }
+dependencies = [
+    { name = "cyclopts" },
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "rich" },
+]
+
+[package.optional-dependencies]
+next = [
+    { name = "atproto" },
 ]
 
 [[package]]
