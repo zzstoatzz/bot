@@ -9,6 +9,7 @@ from threading import Lock
 
 from pydantic import Field
 
+from bot.music import meter
 from bot.music.brief import brief
 from bot.music.engine import (
     RATE,
@@ -82,12 +83,24 @@ def save(score, change, parent=None):
     raw = json.dumps(data, sort_keys=True, separators=(",", ":"))
     key = hashlib.sha256(json.dumps([parent, change, raw]).encode()).hexdigest()[:16]
     with serial, connect() as con:
-        report = measure(render(Score.model_validate_json(raw)))
+        x = render(Score.model_validate_json(raw))
+        report = measure(x)
+        preview = (
+            meter.inspect_wav(meter.master(x))
+            if rms(x) >= 1e-6
+            else {"review": ["Silent render"]}
+        )
         con.execute(
             "INSERT OR IGNORE INTO takes VALUES (?,?,?,?,?,?)",
             (key, score.title, parent, change, raw, json.dumps(report)),
         )
-    return {"take": key, "parent": parent, "change": change, "raw_mix": report}
+    return {
+        "take": key,
+        "parent": parent,
+        "change": change,
+        "raw_mix": report,
+        "master": preview,
+    }
 
 
 def voice_lead(
@@ -161,6 +174,22 @@ def inspect_take(take: str = "") -> dict:
             )
         ]
         return entry
+
+
+def audit(
+    take: str, solo: str = "", start: float = 0, seconds: float | None = None
+) -> dict:
+    """Meter a raw stereo mix or isolated part over a time range. Include the complete release WAV metrics for the full mix."""
+    score = read(take)
+    if start < 0 or start >= score.duration or (seconds is not None and seconds <= 0):
+        raise ValueError("Invalid interval")
+    with serial:
+        x = render(score, solo or None)
+        end = len(x) if seconds is None else round((start + seconds) * RATE)
+        result = {"raw": meter.analyze(x[round(start * RATE) : end])}
+        if not solo and start == 0 and seconds is None and rms(x) >= 1e-6:
+            result["master"] = meter.inspect_wav(meter.master(x))
+        return result
 
 
 def probe(take: str, start: float, seconds: float = 0.25, solo: str = "") -> dict:

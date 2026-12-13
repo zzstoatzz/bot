@@ -169,3 +169,8 @@ operator explicitly wants that exact take released. Keep listener remarks
 private. The next composer sees both whole-take and timestamped observations.
 A held or unreviewed selection cannot start a public release. Revising a
 published article does not republish audio.
+
+Soundings uses the same gain and PCM encoder for previews and reservations.
+Meter the decoded reservation again before a new upload. Full-scale PCM,
+true peak reaching 0 dBTP or no measurable gated signal stops publication.
+Stereo balance, mono cancellation and band shares are listening prompts.

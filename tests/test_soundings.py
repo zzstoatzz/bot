@@ -2,11 +2,12 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
+import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from bot.music import release, session, studio, study
-from bot.music.engine import Score, render, wav
+from bot.music import meter, release, session, studio, study
+from bot.music.engine import RATE, Score, render, wav
 from bot.ui.music import article
 
 
@@ -230,3 +231,38 @@ async def test_private_idea_to_single_take(score, monkeypatch):
     assert "my idea" not in release.reserve(data["take"])[0].description
     with pytest.raises(ValueError, match="new take"):
         await session.compose()
+
+
+def test_meter_detects_cancellation_clipping_and_silence():
+    sine = np.sin(2 * np.pi * 1000 * np.arange(RATE) / RATE)
+    x = np.column_stack((sine, -sine))
+    report = meter.inspect_wav(wav(x, 0.1))
+    assert report["mono_change_db"] < -100
+    assert report["correlation"] == -1
+    assert report["energy_pct_hz"]["500-2000"] > 99
+    assert report["integrated_lufs"] == pytest.approx(-20, abs=0.15)
+    assert report["true_peak_dbtp"] == pytest.approx(-20, abs=0.15)
+    assert report["review"] == ["Check cancellation in mono"]
+    assert meter.inspect_wav(wav(x, 0))["integrated_lufs"] is None
+    assert meter.inspect_wav(wav(x, 0.99999))["rail_samples"] > 0
+    with pytest.raises(ValueError):
+        meter.analyze(x * np.nan)
+
+
+def test_meter_matches_reserved_master(chosen):
+    _, audio, _ = release.reserve(chosen)
+    report = studio.audit(chosen)
+    assert report["master"] == meter.inspect_wav(audio)
+    assert "master" not in studio.audit(chosen, solo="bass", seconds=0.2)
+    with pytest.raises(ValueError):
+        studio.audit(chosen, start=500)
+
+
+async def test_overload_blocks_publication(chosen, monkeypatch):
+    monkeypatch.setattr(release, "ready", AsyncMock())
+    send = Mock()
+    monkeypatch.setattr(release, "publish_public_wav", send)
+    monkeypatch.setattr(meter, "inspect_wav", lambda _: {"rail_samples": 1})
+    with pytest.raises(ValueError, match="Unsafe master"):
+        await release.publish(chosen, "publish")
+    send.assert_not_called()

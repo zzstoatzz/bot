@@ -153,3 +153,6 @@ There is no required musical structure, revision count or comparison.
 The article session receives identity, public release metadata, prior titles,
 the chosen score and an optional alternative. No notebook or listener history.
 The host validates and reviews its structured output before a create-only write.
+
+The private audit tool measures stereo renders and the decoded WAV preview.
+The prompt distinguishes measurable faults from listening judgments.

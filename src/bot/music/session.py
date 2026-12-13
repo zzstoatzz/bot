@@ -144,6 +144,7 @@ async def compose(request: str | None = None):
                 studio.inspect_take,
                 studio.inspect_spacing,
                 studio.voice_lead,
+                studio.audit,
                 studio.probe,
                 studio.compare,
             )

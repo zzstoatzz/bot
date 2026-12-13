@@ -13,8 +13,8 @@ from pydantic_ai import Agent
 from bot.agent import PhiAgent
 from bot.core.atproto_client import bot_client
 from bot.core.policy import check_action
-from bot.music import studio
-from bot.music.engine import render, rms, wav
+from bot.music import meter, studio
+from bot.music.engine import render
 from bot.music.session import DID, Selection, exclusive, identity, ready
 from bot.tools.blog import _revise_blog_document
 from bot.types import GreenGaleDocument
@@ -39,9 +39,7 @@ def reserve(take: str) -> tuple[Release, bytes, str]:
         selected = Selection.model_validate_json(row["selection"])
         score = studio.read(take)
         x = render(score)
-        if rms(x) < 1e-6:
-            raise ValueError("Silent render")
-        audio = wav(x, min(0.092 / rms(x), 0.85 / abs(x).max()))
+        audio = meter.master(x)
         release = prepare_wav(
             audio,
             did=DID,
@@ -83,6 +81,13 @@ async def publish(take: str, request: str):
     if not cid:
         if not studio.approved(take):
             raise ValueError("Wait for explicit listener approval of this exact take")
+        report = await asyncio.to_thread(meter.inspect_wav, audio)
+        if (
+            report["rail_samples"]
+            or report["true_peak_dbtp"] >= 0
+            or report["integrated_lufs"] is None
+        ):
+            raise ValueError("Unsafe master: review the reserved WAV")
         await authorize(
             "Public Next plyr.fm original instrumental WAV and metadata: "
             + json.dumps(release.record()),

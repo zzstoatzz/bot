@@ -14,3 +14,8 @@ inspect_spacing reports sustained intervals without deciding whether they work.
 voice_lead enumerates nearby settings, including chromatic options. probe reports
 signal measurements. compare creates a local RMS-matched listening page for two
 equal-length takes. The measurements and filenames do not mean you heard the audio.
+
+sketch and revise return the decoded release preview alongside the raw mix.
+audit meters a take, isolated part or time window. Compare levels, band energy,
+mono loss and peak times to investigate what dominates. Short excerpts may
+lack gated loudness. A clean meter cannot tell you if the sound is pleasing.

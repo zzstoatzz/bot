@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — meter the mix and release
+
+Measure actual stereo samples and decoded WAV previews. Recheck the reserved audio before upload.
+
 ## 2026-12-13 — give Phi room to study
 
 Separate private reading and self-authored musical ideas from commissions. Replace the sample tune with an instrument reference and allow single takes.
