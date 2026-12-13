@@ -57,7 +57,7 @@ fn fetchPage(since: i64) !Page {
 }
 fn ingest() !void {
     const since = std.mem.readInt(i64, (try z.get("since")).?[0..8], .little);
-    const page = try fetchPage(since);
+    const page = try @import("poll.zig").read(fetchPage, since);
     var seq = try head();
     for (page.events) |s| {
         const category = kind(s) orelse continue;
