@@ -118,7 +118,8 @@ Public-safe verdict metadata and private report bodies remain separate.
 
 ## Inspection and caching
 
-Operator authentication is required for these routes.
+The [public map](context.md) shows wiring and publication time only.
+Budget rendering runs on operator request. These routes require authentication.
 `/api/diagnostic/context` renders a preview. `/api/context/budget` serves the last
 budget snapshot; recounting is separate. `/api/cache` reports provider accounting.
 Actual historical requests and tool results are in Logfire; use the operator

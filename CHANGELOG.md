@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-12 — trace context without publishing prompts
+
+Read checked discovery and FastMCP history from Hub. Show the wiring on
+the public map and separate content changes from runtime reads and failures
+in a ticketed console. Count the next prompt only on operator request.
+
 ## 2026-12-12 — keep context previews private
 
 The diagnostic page could render scheduled prompt text for anonymous readers.

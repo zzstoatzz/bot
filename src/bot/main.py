@@ -28,7 +28,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from turbopuffer import NotFoundError
 
 from bot.config import settings
-from bot.core import model_health, ops_log, prior_coverage, watchdog
+from bot.core import context_pipeline, model_health, ops_log, prior_coverage, watchdog
 from bot.core.alert_watch import fold_firing, parse_webhook
 from bot.core.architecture import architecture_model
 from bot.core.atlas import atlas_preview, get_atlas
@@ -97,7 +97,7 @@ async def lifespan(app: FastAPI):
     app.state.poller = poller
     await poller.start()
     watchdog_task = asyncio.create_task(watchdog.run(), name="watchdog")
-    budget_task = asyncio.create_task(context_budget_loop(), name="context-budget")
+    catalog_task = asyncio.create_task(context_catalog_loop(), name="context-catalog")
     recovery_watch = start_recovery_watch()
 
     # Tail phi's own repo commits from jetstream: [RECENT OPERATIONS] renders
@@ -142,7 +142,7 @@ async def lifespan(app: FastAPI):
 
     logger.info("shutting down phi")
     watchdog_task.cancel()
-    budget_task.cancel()
+    catalog_task.cancel()
     if recovery_watch:
         recovery_watch.cancel()
         await asyncio.gather(recovery_watch, return_exceptions=True)
@@ -239,12 +239,35 @@ def _check_control_token(request: Request):
     return None
 
 
+_dashboard: dict[str, float] = {}
+_DASHBOARD_PATHS = {
+    "/api/context/status",
+    "/api/context/recheck",
+    "/api/context/budget",
+    "/api/context/budget/refresh",
+    "/api/cache",
+    "/api/context/lock",
+}
+
+
+def _dashboard_access(request: Request) -> bool:
+    auth = request.headers.getlist("authorization")
+    return bool(
+        settings.control_token
+        and len(auth) == 1
+        and request.url.path in _DASHBOARD_PATHS
+        and _dashboard.get(auth[0], 0) > time.monotonic()
+    )
+
+
 class OperatorRoute(APIRoute):
     def get_route_handler(self):
         handle = super().get_route_handler()
 
         async def authorized(request: Request):
-            response = _check_control_token(request)
+            response = (
+                None if _dashboard_access(request) else _check_control_token(request)
+            )
             if response is None:
                 response = await handle(request)
             response.headers["Cache-Control"] = "private, no-store"
@@ -255,6 +278,45 @@ class OperatorRoute(APIRoute):
 
 
 operator = APIRouter(route_class=OperatorRoute)
+
+
+@operator.post("/api/control/dashboard")
+async def issue_dashboard():
+    """Short-lived access to the context console, never to raw context or bot controls."""
+    now = time.monotonic()
+    for key in list(_dashboard):
+        if _dashboard[key] <= now:
+            del _dashboard[key]
+    if len(_dashboard) >= 8:
+        return JSONResponse({"error": "too many active sessions"}, status_code=429)
+    key = secrets.token_urlsafe(32)
+    _dashboard["Bearer " + key] = now + 900
+    return {"ticket": key}
+
+
+@operator.post("/api/context/lock")
+async def lock_dashboard(request: Request):
+    _dashboard.pop(request.headers.get("authorization", ""), None)
+    return {"locked": True}
+
+
+@app.get("/api/context/map")
+async def context_map():
+    return JSONResponse(
+        context_pipeline.public_map(), headers={"Cache-Control": "no-store"}
+    )
+
+
+@operator.get("/api/context/status")
+async def context_status():
+    return context_pipeline.status()
+
+
+@operator.post("/api/context/recheck")
+@limiter.limit("3/minute")
+async def context_recheck(request: Request):
+    await context_pipeline.refresh_catalog()
+    return context_pipeline.status()
 
 
 @app.post("/api/control/pause")
@@ -850,12 +912,7 @@ async def diagnostic_context(request: Request):
     )
 
 
-# the context budget is expensive to compose — every block renders (with
-# their network fetches), every MCP server is connected to list tools, and
-# the model is asked to count ~120 sections — so it is computed here on a
-# schedule and the page reads the snapshot. only an explicit refresh
-# recomputes, and only one composition runs at a time.
-CONTEXT_BUDGET_INTERVAL = 30 * 60
+# Only an explicit operator request renders prompts and enumerates tools.
 _context_budget: dict | None = None
 _context_budget_lock = asyncio.Lock()
 
@@ -873,10 +930,10 @@ async def refresh_context_budget() -> dict | None:
         return _context_budget
 
 
-async def context_budget_loop() -> None:
+async def context_catalog_loop() -> None:
     while True:
-        await refresh_context_budget()
-        await asyncio.sleep(CONTEXT_BUDGET_INTERVAL)
+        await context_pipeline.refresh_catalog()
+        await asyncio.sleep(300)
 
 
 def _budget_response(budget: dict | None) -> JSONResponse:
@@ -884,7 +941,7 @@ def _budget_response(budget: dict | None) -> JSONResponse:
         return JSONResponse(budget)
     if getattr(app.state, "poller", None) is None:
         return JSONResponse({"error": "agent not started"}, status_code=503)
-    return JSONResponse({"status": "computing"}, status_code=202)
+    return JSONResponse({"status": "on_demand"}, status_code=202)
 
 
 @operator.get("/api/context/budget")
@@ -892,7 +949,7 @@ async def context_budget():
     """The last snapshot of the next run's context, weighed: model and
     window, every section with a token count, and the last real run's
     provider-reported usage. Cheap — a dict in memory. 202 ``computing``
-    until the first composition after a restart lands.
+    until the first operator request after restart.
     """
     return _budget_response(_context_budget)
 

@@ -142,3 +142,12 @@ is tested or ready merely because you can describe it.
 For Semble, start with the concrete references in cosmik-records/CONNECTION.md.
 Recheck them against current upstream before deciding what still needs fixing.
 Keep maintaining the library with the workaround while this work proceeds.
+
+## context pipelines
+
+Read docs/context.md and src/bot/core/context_pipeline.py. Use check_infra
+with aspect="context" for the map. In private with the owner, separate an
+old publication from a failed read and a successful read of unchanged data.
+Keep notebook references there. Propose a change with a synthetic example,
+the affected binding, visibility and an acceptance test. Never include
+private observations or raw inputs in a public proposal.

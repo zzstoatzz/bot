@@ -2,7 +2,6 @@
 
 import asyncio
 import contextlib
-import inspect
 import logging
 import os
 import time
@@ -10,7 +9,6 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from random import choices
-from typing import Any, cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
@@ -21,7 +19,7 @@ from pydantic_ai.usage import RunUsage
 from pydantic_ai_skills import SkillsCapability
 
 from bot.config import settings
-from bot.core import context_diagnostics, ops_log
+from bot.core import context_diagnostics, context_pipeline, ops_log
 from bot.core.alert_watch import render_alert_watch
 from bot.core.atproto_client import bot_client, get_identity_block
 from bot.core.cache_stability import (
@@ -29,6 +27,7 @@ from bot.core.cache_stability import (
     cache_monitor,
     model_cache_settings,
 )
+from bot.core.context_pipeline import memoize_per_run
 from bot.core.discovery_pool import get_discovery_pool_block
 from bot.core.export_guard import OPERATOR_CONVERSATION, ExportGuard, Permissioned
 from bot.core.graze_client import GrazeClient
@@ -107,44 +106,6 @@ _FLY_REGIONS = {
     "syd": "sydney",
     "gru": "s\u00e3o paulo",
 }
-
-
-type ContextBlockFn = (
-    Callable[[], str]
-    | Callable[[], Awaitable[str]]
-    | Callable[[RunContext[PhiDeps]], str]
-    | Callable[[RunContext[PhiDeps]], Awaitable[str]]
-)
-"""A context-block renderer: sync or async, with or without RunContext."""
-
-
-def memoize_per_run(
-    fn: ContextBlockFn,
-) -> Callable[[RunContext[PhiDeps]], Awaitable[str]]:
-    """Wrap a context-block function so it renders once per run.
-
-    pydantic-ai re-evaluates @agent.instructions on every model request in
-    the tool loop; phi's context blocks must render once per run — several
-    hit the network, and any mid-run text change would invalidate the
-    message-history cache prefix. The memo lives on the run's PhiDeps.
-    """
-    takes_ctx = bool(inspect.signature(fn).parameters)
-    # the union of callable shapes is dispatched at runtime; erase it for
-    # the call and the function-attribute reads
-    fn_any = cast(Any, fn)
-    key: str = fn_any.__qualname__
-
-    async def block(ctx: RunContext[PhiDeps]) -> str:
-        cache = ctx.deps.run_cache
-        if key not in cache:
-            result = fn_any(ctx) if takes_ctx else fn_any()
-            if inspect.isawaitable(result):
-                result = await result
-            cache[key] = result
-        return cache[key]
-
-    block.__name__ = fn_any.__name__
-    return block
 
 
 def _build_operational_instructions() -> str:
@@ -510,6 +471,9 @@ class PhiAgent:
         self.context_blocks: list[tuple[str, Callable[..., Awaitable[str]]]] = []
 
         def _run_scoped(fn):
+            name = fn.__name__.removeprefix("inject_")
+            if name not in context_pipeline.registered:
+                context_pipeline.registered.append(name)
             memoized = memoize_per_run(fn)
             self.context_blocks.append((fn.__name__, memoized))
             return self.agent.instructions(memoized)

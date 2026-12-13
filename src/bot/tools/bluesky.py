@@ -2,6 +2,7 @@
 
 import asyncio
 import ipaddress
+import json
 import logging
 import socket
 from datetime import date
@@ -13,6 +14,7 @@ from pydantic import Field
 from pydantic_ai import RunContext
 
 from bot.config import settings
+from bot.core import context_pipeline
 from bot.core.atproto_client import bot_client
 from bot.core.mentionable import add_handle, get_mentionable_handles, remove_handle
 from bot.core.override import get_override, refusal_text
@@ -203,7 +205,7 @@ def register(agent):
     async def check_infra(
         ctx: RunContext[PhiDeps],
         aspect: Annotated[
-            Literal["services", "changelog"],
+            Literal["services", "changelog", "context"],
             Field(
                 description=(
                     "services: health of the operator's apps (plyr, PDS, "
@@ -241,6 +243,8 @@ def register(agent):
     ) -> str:
         """Read app health or bot commits. Relay coverage is the relay_eval tool.
 
+        context: inspect source bindings and publication time. In a private operator
+        conversation this also shows change, read and failure times since restart.
         services: health of the operator's apps; this does not check Phi's status.
         It is a read from outside, through each app's public address, at one
         moment. You cannot restart, deploy, or log in to anything it checks;
@@ -252,6 +256,10 @@ def register(agent):
         changelog: bot commits and full messages from the GitHub mirror. Bound
         the result with count and since/until.
         """
+        if aspect == "context":
+            if ctx.deps.private_message_context and _is_owner(ctx):
+                return json.dumps(context_pipeline.private_report())
+            return json.dumps(context_pipeline.public_map())
         if aspect == "services":
             return await _check_services_impl()
 

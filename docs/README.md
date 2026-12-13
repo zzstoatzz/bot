@@ -7,6 +7,8 @@ in the [changelog](../CHANGELOG.md).
 
 ## references
 
+[Context flow and operator controls](context.md)
+
 Read in this order for the overall picture.
 
 1. [architecture.md](architecture.md) — entry points, scheduling, which model runs which agent. [architecture-map.md](architecture-map.md) covers the reviewed component model served at `/architecture`.

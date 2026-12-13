@@ -16,7 +16,7 @@ from pydantic_ai.toolsets._tool_search import ToolSearchToolset
 from pydantic_ai.usage import RunUsage
 
 from bot.config import settings
-from bot.core import model_catalog
+from bot.core import context_pipeline, model_catalog
 from bot.core.abilities import risk_of
 from bot.core.cache_stability import cache_monitor
 from bot.core.context_tokens import ContextSection, count_context_tokens, tool_section
@@ -30,6 +30,14 @@ logger = logging.getLogger("bot.context_diagnostics")
 
 
 async def render_context_preview(phi: PhiAgent) -> list[dict]:
+    token = context_pipeline.preview.set(True)
+    try:
+        return await _preview(phi)
+    finally:
+        context_pipeline.preview.reset(token)
+
+
+async def _preview(phi: PhiAgent) -> list[dict]:
     """Render every dynamic context block as a fresh scheduled run would
     see it right now — the /diagnostic page's data source.
 

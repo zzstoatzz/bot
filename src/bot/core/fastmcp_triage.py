@@ -1,8 +1,7 @@
 """fastmcp triage state from the operator's warehouse, rendered for phi.
 
 my-prefect-server syncs every PrefectHQ/fastmcp issue and PR hourly and models
-throughput, contributor wait and stuck PRs (analytics/models/fastmcp/); the hub
-serves them at /api/agents/fastmcp-triage. phi reads this for a long-horizon
+throughput, contributor wait and stuck PRs (analytics/models/fastmcp/); Dagster publishes the checked history to Hub. phi reads this for a long-horizon
 watch: whether merging keeps pace with intake, whether contributors hear back
 sooner or later, and what has been stuck longest.
 """
@@ -12,13 +11,9 @@ from collections import defaultdict
 from datetime import date, timedelta
 from typing import TypedDict
 
-import httpx
-
-from bot.config import settings
+from bot.core.context_pipeline import read_asset
 
 logger = logging.getLogger("bot.fastmcp_triage")
-
-HTTP_TIMEOUT = 15.0
 
 
 class Day(TypedDict):
@@ -69,11 +64,15 @@ class Triage(TypedDict):
 
 
 async def fetch_triage(weeks: int, stuck_limit: int) -> Triage:
-    params = {"days": weeks * 7, "weeks": weeks, "stuck_limit": stuck_limit}
-    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
-        response = await client.get(settings.fastmcp_triage_url, params=params)
-        response.raise_for_status()
-        return response.json()
+    data = await read_asset("fastmcp_triage")
+    cutoff = (date.fromisoformat(data["as_of"]) - timedelta(weeks=weeks)).isoformat()
+    return Triage(
+        repo=data["repo"],
+        as_of=data["as_of"],
+        days=[row for row in data["days"] if row["day"] > cutoff],
+        weeks=[row for row in data["weeks"] if row["week"] > cutoff],
+        stuck=data["stuck"][:stuck_limit],
+    )
 
 
 def _hours(value: float | None) -> str:

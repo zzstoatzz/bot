@@ -9,11 +9,10 @@ import time
 from typing import Protocol, TypedDict
 
 import httpx
-from fastmcp import Client
 
 from bot.config import settings
+from bot.core import context_pipeline
 from bot.memory import NamespaceMemory, notebook
-from bot.services.recovery_events import allowed_endpoint
 from bot.utils.thread import post_line
 
 logger = logging.getLogger("bot.discovery_pool")
@@ -53,20 +52,8 @@ def _short(text: str, n: int = TEXT_TRUNCATE) -> str:
 
 
 async def _fetch_pool() -> list[_Entry]:
-    endpoint, token = settings.recovery_mcp_url, settings.recovery_mcp_token
-    if not endpoint or not token or not allowed_endpoint(endpoint):
-        logger.warning("Discovery unavailable without the private Hub connection")
-        return []
     try:
-        async with Client(
-            endpoint.removesuffix("/phi/mcp") + "/hub/mcp",
-            auth=token.get_secret_value(),
-            timeout=HTTP_TIMEOUT,
-        ) as client:
-            result = await client.call_tool(
-                "read_hub_asset", {"asset": "discovery_pool"}
-            )
-            return result.data["authors"]
+        return (await context_pipeline.read_asset("discovery_pool"))["authors"]
     except Exception as exc:
         logger.warning("Hub discovery unavailable (%s)", type(exc).__name__)
         return []

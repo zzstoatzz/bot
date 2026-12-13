@@ -172,3 +172,29 @@ def orientation() -> str:
     if page := result["page"]:
         return header + f"\nindex revision {page['revision']}:\n{page['content']}"
     return header + "\nNo index yet. Create it with write_notebook when useful."
+
+
+def citing_pages(references: dict[str, set[str]]) -> dict[str, list[str]]:
+    matches: dict[str, list[str]] = {name: [] for name in references}
+    if not any(references.values()):
+        return matches
+    normalized = {
+        key: {u.split("://", 1)[-1].rstrip("/") for u in urls}
+        for key, urls in references.items()
+    }
+    with connect() as db:
+        for row in db.execute(
+            "SELECT name, content FROM pages JOIN "
+            "(SELECT name, max(revision) revision FROM pages GROUP BY name) "
+            "USING (name, revision) WHERE content != '' ORDER BY written_at DESC"
+        ):
+            links = _source_links(row["content"])
+            links.update(
+                re.findall(
+                    r"at://([^\s)]+/app\.bsky\.feed\.post/[a-z0-9]+)", row["content"]
+                )
+            )
+            for key, sources in normalized.items():
+                if links.intersection(sources) and len(matches[key]) < 10:
+                    matches[key].append(row["name"])
+    return matches

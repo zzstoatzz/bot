@@ -102,6 +102,11 @@ Captures are immutable, last only for the run, and are not public archive links.
 Bluesky URLs still use the native record and image reader. A capture hash proves
 which extracted text was read, not that extraction reproduced the entire page.
 
+## Hub context
+
+See [context](context.md) for the checked discovery and FastMCP projections,
+role boundaries and failure handling.
+
 ## Discovery
 
 Phi reads `discovery_pool` using the existing recovery connection's bearer
@@ -109,5 +114,5 @@ and origin at `/hub/mcp`. This runs before the model and adds no agent tools.
 Hub supplies up to 60 authors with up to three readable posts each, longest
 first. Phi checks prior exchanges until she has 30 candidates. Only scheduled
 browsing also excludes handles and DIDs cited in current `people/` pages.
-The public API never uses notebook exclusions. Notification ranking, reply
+Filtered discovery requires operator authentication. Notification ranking, reply
 parents and notebook history stay in Phi. Private messages skip discovery.

@@ -11,7 +11,7 @@ from bot.memory import NamespaceMemory, notebook
 async def test_read_only_hub_connection(monkeypatch):
     monkeypatch.setattr(settings, "recovery_mcp_url", "http://100.64.0.1:9012/phi/mcp")
     monkeypatch.setattr(settings, "recovery_mcp_token", SecretStr("test"))
-    with patch.object(pool, "Client") as client:
+    with patch.object(pool.context_pipeline, "Client") as client:
         read = client.return_value.__aenter__.return_value.call_tool
         read.return_value = SimpleNamespace(
             data={"authors": [{"handle": "example.test"}]}

@@ -266,7 +266,7 @@
       "lane": 2,
       "row": 0,
       "summary": "Live blocks + task + tool results",
-      "details": "Dynamic inject_* functions assemble context for each entry point. Personality, operational rules, incoming material, recall and fresh state meet here. Diagnostic preview shows blocks; Logfire model requests establish what a run actually received.",
+      "details": "Dynamic inject_* functions assemble context for each entry point. Personality, operational rules, incoming material, recall and fresh state meet here. The public map shows source names. The private console tracks reads. Model requests establish what a run actually received.",
       "sources": [
         {
           "path": "src/bot/agent.py",

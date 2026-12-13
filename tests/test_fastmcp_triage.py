@@ -119,3 +119,17 @@ def test_prefect_can_wake_the_watch():
     from bot.main import _TRIGGER_SLOTS
 
     assert "fastmcp-watch" in _TRIGGER_SLOTS
+
+
+async def test_snapshot_preserves_requested_window(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from bot.core import fastmcp_triage
+
+    read = AsyncMock(return_value=PAYLOAD)
+    monkeypatch.setattr(fastmcp_triage, "read_asset", read)
+    result = await fastmcp_triage.fetch_triage(1, 1)
+    read.assert_awaited_once_with("fastmcp_triage")
+    assert result["days"] == PAYLOAD["days"][2:]
+    assert result["weeks"] == []
+    assert result["stuck"] == PAYLOAD["stuck"]
