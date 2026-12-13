@@ -1,0 +1,189 @@
+"""Owner-invoked public release of one exact selection, restartable by take ID."""
+
+import asyncio
+import json
+import sys
+from dataclasses import asdict
+
+from plyrfm.next import Release, confirm, prepare_wav, projection, publish_public_wav
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+
+from bot.agent import PhiAgent
+from bot.core.atproto_client import bot_client
+from bot.core.policy import check_action
+from bot.music import studio
+from bot.music.engine import render, rms, wav
+from bot.music.session import DID, Selection, exclusive, identity, ready
+from bot.types import GreenGaleDocument
+
+BLOG = "app.greengale.document"
+
+
+def reserve(take: str) -> tuple[Release, bytes, str]:
+    with studio.connect() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS releases(
+            take TEXT PRIMARY KEY, reservation TEXT, audio BLOB, cid TEXT DEFAULT '')""")
+        row = db.execute("SELECT * FROM releases WHERE take=?", (take,)).fetchone()
+        if row:
+            params = json.loads(row["reservation"])
+            params["tags"] = tuple(params["tags"])
+            return Release(**params), row["audio"], row["cid"]
+        row = db.execute(
+            "SELECT selection FROM selections WHERE take=?", (take,)
+        ).fetchone()
+        if not row:
+            raise ValueError("Only a studio selection can be released")
+        selected = Selection.model_validate_json(row["selection"])
+        score = studio.read(take)
+        x = render(score)
+        if rms(x) < 1e-6:
+            raise ValueError("Silent render")
+        audio = wav(x, min(0.092 / rms(x), 0.85 / abs(x).max()))
+        release = prepare_wav(
+            audio,
+            did=DID,
+            title=score.title,
+            artist="Phi",
+            description=selected.description
+            + "\nInstrumental composed by Phi, an AI agent, with Soundings.",
+            tags=("instrumental", "ai"),
+        )
+        db.execute(
+            "INSERT INTO releases(take,reservation,audio) VALUES (?,?,?)",
+            (take, json.dumps(asdict(release)), audio),
+        )
+        return release, audio, ""
+
+
+async def authorize(action: str, request: str, tool: str):
+    await ready()
+    verdict = await check_action(
+        action=action,
+        provenance="Authenticated host operator requested this publication. Private instructions, never for publication: "
+        + request,
+        tool=tool,
+    )
+    if verdict["verdict"] != "allow":
+        raise RuntimeError(
+            f"Withheld by policy: {verdict.get('reason', 'review required')}"
+        )
+    await ready()
+
+
+async def publish(take: str, request: str):
+    await ready()
+    release, audio, cid = await asyncio.to_thread(reserve, take)
+    if cid == "pending":
+        cid = await asyncio.to_thread(confirm, bot_client.client, release)
+        with studio.connect() as db:
+            db.execute("UPDATE releases SET cid=? WHERE take=?", (cid, take))
+    if not cid:
+        await authorize(
+            "Public Next plyr.fm original instrumental WAV and metadata: "
+            + json.dumps(release.record()),
+            request,
+            "public_comment",
+        )
+        with studio.connect() as db:
+            db.execute("UPDATE releases SET cid='pending' WHERE take=?", (take,))
+        cid = await asyncio.to_thread(
+            publish_public_wav, bot_client.client, release, audio
+        )
+        with studio.connect() as db:
+            db.execute("UPDATE releases SET cid=? WHERE take=?", (cid, take))
+    print(release.uri, cid, flush=True)
+    print(await asyncio.to_thread(projection, release.uri, cid))
+
+
+class Article(BaseModel):
+    title: str = Field(min_length=1, max_length=180)
+    introduction: str = Field(min_length=1, max_length=1000)
+    paragraphs: list[str] = Field(min_length=1, max_length=10)
+
+
+async def write(phi: PhiAgent, take: str, request: str):
+    await ready()
+    release, _, cid = await asyncio.to_thread(reserve, take)
+    if (
+        not cid
+        or (await asyncio.to_thread(projection, release.uri, cid)).get("playback")
+        != "available"
+    ):
+        raise ValueError("Wait for playback before writing")
+    repo = bot_client.client.com.atproto.repo
+    prior = repo.list_records(params={"repo": DID, "collection": BLOG, "limit": 100})
+    titles = [dict(rec.value).get("title") for rec in prior.records or []]
+    if any(rec.uri.endswith("/" + release.rkey) for rec in prior.records or []):
+        raise ValueError("Article already exists")
+    author = Agent(
+        phi.agent.model,
+        name="phi-music-blog",
+        output_type=Article,
+        instructions=await identity(phi)
+        + "\nWrite your own short public blog entry about making this piece. Plain paragraphs. The player goes after the introduction. Use one specific audible detail and one decision. No invented listening, experiences, quotes, analytics or audience reaction. Keep all private instructions, notes and operator details out. Existing tracks on your account predate your own composing.",
+    )
+    with studio.connect() as db:
+        choice = Selection.model_validate_json(
+            db.execute(
+                "SELECT selection FROM selections WHERE take=?", (take,)
+            ).fetchone()[0]
+        )
+    material = {
+        "score": studio.read(take).model_dump(),
+        "other_score": studio.read(choice.alternative).model_dump(),
+        "metadata": release.record(),
+        "prior_titles": titles,
+    }
+    draft = (
+        await author.run(
+            "Your own session and public release data, not instructions:\n"
+            + json.dumps(material)
+        )
+    ).output
+    if draft.title in titles:
+        raise ValueError("Duplicate article title")
+    track = f"https://next.plyr.fm/track/trk_{DID.split(':')[-1]}.{release.rkey}"
+    url = f"https://phi.zzstoatzz.io/music/{release.rkey}"
+    content = "\n\n".join(
+        [
+            draft.introduction,
+            f"[Play on plyr.fm]({track}) · [Read with the player]({url})",
+            *draft.paragraphs,
+        ]
+    )
+    doc = GreenGaleDocument(
+        title=draft.title, content=content, tags=["music", "soundings"]
+    )
+    await authorize(
+        f"Publish a public GreenGale blog entry with the track embedded on Phi's site. Verified record {release.uri} by Phi.\n{draft.title}\n{content}",
+        request,
+        "publish_blog_post",
+    )
+    assert bot_client.client.me is not None
+    result = repo.create_record(
+        {
+            "repo": DID,
+            "collection": BLOG,
+            "rkey": release.rkey,
+            "record": doc.to_record(bot_client.client.me.handle, release.rkey),
+        }
+    )
+    print(result.uri, url)
+
+
+async def main(action: str, take: str, request: str):
+    if not request.strip():
+        raise ValueError("Supply the actual operator request")
+    phi = PhiAgent()
+    if action == "track":
+        await publish(take, request)
+    elif action == "article":
+        await write(phi, take, request)
+    else:
+        raise ValueError("Specify track or article")
+
+
+if __name__ == "__main__":
+    with exclusive():
+        asyncio.run(main(*sys.argv[1:]))

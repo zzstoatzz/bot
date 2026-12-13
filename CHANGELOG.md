@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — publish selected takes and playable essays
+
+Reserve exact audio before a Next write. Pair the public article with the same record key so a reader can hear the piece in place.
+
 ## 2026-12-13 — give Phi a private studio
 
 Keep early takes revisable and comparable without exposing drafts or starting another always-on worker.

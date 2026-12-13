@@ -49,6 +49,7 @@ from bot.services.recovery_events import start_recovery_watch
 from bot.services.typesafe import close_client as close_typesafe_client
 from bot.status import bot_status
 from bot.ui import activity_router
+from bot.ui.music import music_post
 from bot.ui.static import CachedStaticFiles, reading_page
 from bot.utils.rate_limit import client_ip
 
@@ -1022,6 +1023,7 @@ async def memory_graph_data(request: Request):
 
 
 app.include_router(operator)
+app.add_api_route("/music/{key}", music_post, methods=["GET", "HEAD"])
 
 # --- frontend mount ---
 #

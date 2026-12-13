@@ -265,3 +265,13 @@ while allowing corrections and specifically requested follow-ups. Recent encount
 carry this evidence before drafting as well. Index lag, pagination bounds, and
 unavailable records remain explicit; this is not an exactly-once publication lock.
 The lookup discovers public interactions, not private decisions or task completion.
+
+## Soundings publication
+
+Only the HeavyPad operator can start a release with an exact selected take.
+No notification, DM, agent tool or listener note can start it. Each command
+requires the actual request. Check the live pause, voice reset, override,
+account DID and independent judge before releasing audio or an article.
+Only allow proceeds. Never submit unreviewed requests as authorization.
+The article reader fetches public GreenGale records without credentials and
+only embeds the matching Phi track. It has no studio or inbox access.

@@ -1,10 +1,12 @@
 import json
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from pydantic import ValidationError
 
-from bot.music import session, studio
+from bot.music import release, session, studio
 from bot.music.engine import Score, render, wav
+from bot.ui.music import article
 
 
 @pytest.fixture
@@ -50,3 +52,76 @@ def test_limits(score):
         studio.sketch(score, "")
     with pytest.raises(ValueError):
         studio.revise(studio.sketch(score, "test")["take"], "empty", studio.Edit())
+
+
+@pytest.fixture
+def chosen(score):
+    a = studio.sketch(score, "first")["take"]
+    b = studio.revise(a, "widen", studio.Edit(patterns={"a": [(0, "C2 G4", 1, 0.7)]}))[
+        "take"
+    ]
+    with studio.connect() as db:
+        db.execute("CREATE TABLE selections(take TEXT PRIMARY KEY, selection TEXT)")
+        db.execute(
+            "INSERT INTO selections VALUES (?,?)",
+            (
+                b,
+                session.Selection(
+                    take=b, alternative=a, reasoning="space", description="open"
+                ).model_dump_json(),
+            ),
+        )
+    return b
+
+
+async def test_track_receipt_and_judge(chosen, monkeypatch):
+    monkeypatch.setattr(release, "ready", AsyncMock())
+    send = Mock(return_value="cid")
+    monkeypatch.setattr(release, "publish_public_wav", send)
+    monkeypatch.setattr(
+        release, "projection", Mock(return_value={"playback": "available"})
+    )
+    verdict = AsyncMock(return_value={"verdict": "block"})
+    monkeypatch.setattr(release, "check_action", verdict)
+    with pytest.raises(RuntimeError, match="Withheld"):
+        await release.publish(chosen, "release")
+    send.assert_not_called()
+    reservation, audio, _ = release.reserve(chosen)
+    assert reservation.did == session.DID
+    assert audio.startswith(b"RIFF")
+    verdict.return_value = {"verdict": "allow"}
+    await release.publish(chosen, "release")
+    await release.publish(chosen, "release")
+    send.assert_called_once_with(release.bot_client.client, reservation, audio)
+
+
+async def test_uncertain_release_only_confirms(chosen, monkeypatch):
+    monkeypatch.setattr(release, "ready", AsyncMock())
+    monkeypatch.setattr(release, "authorize", AsyncMock())
+    send = Mock(side_effect=TimeoutError)
+    monkeypatch.setattr(release, "publish_public_wav", send)
+    monkeypatch.setattr(release, "confirm", Mock(return_value="cid"))
+    monkeypatch.setattr(
+        release, "projection", Mock(return_value={"playback": "available"})
+    )
+    with pytest.raises(TimeoutError):
+        await release.publish(chosen, "release")
+    await release.publish(chosen, "release")
+    send.assert_called_once()
+
+
+def test_only_public_matching_entries_embed():
+    key = "3abcdefgh2345"
+    url = f"https://next.plyr.fm/track/trk_{session.DID.split(':')[-1]}.{key}"
+    record = {
+        "visibility": "public",
+        "$type": release.BLOG,
+        "publishedAt": "2026-12-13",
+        "title": "<script>",
+        "content": f"Intro\n\n[Play on plyr.fm]({url}) · [Read with the player](https://phi.zzstoatzz.io/music/{key})\n\nBody",
+    }
+    html = bytes(article(key, record).body).decode()
+    assert "<script>" not in html and "/embed/track/" in html
+    assert article(key, {**record, "visibility": "author"}).status_code == 404
+    assert article(key, {**record, "content": "draft"}).status_code == 404
+    assert article("../", record).status_code == 404

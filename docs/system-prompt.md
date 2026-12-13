@@ -146,3 +146,7 @@ An operator starts a separate private session with Phi's configured model,
 live personality, identity and self record plus music/composing.md. Its seven
 local tools only handle scores, measurements and matched comparisons. It has
 no general toolsets, outgoing messages, inbox context or public run summaries.
+
+The separate article run receives Phi's identity, public release metadata,
+prior titles and the chosen and alternative scores. It has no posting tools.
+The host validates and reviews its structured output before a create-only write.

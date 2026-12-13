@@ -145,3 +145,12 @@ Run deploy/heavypad/studio with a musical brief as one argument on HeavyPad.
 This starts the deployed image for one bounded session. Only the private
 soundings directory persists. It holds takes.db and matched listening pages.
 The chosen take and alternative are IDs, not permission to publish.
+
+The host operator invokes deploy/heavypad/studio track TAKE REQUEST after
+authorization. Track retries reuse the reserved WAV, rkey and record. A pending
+write only checks the PDS. If the record is absent, investigate the failure
+before clearing the pending state. Check playback, then invoke the same command
+with article instead of track. The article and fm.plyr.track share a record
+key in different collections. /music/KEY renders the public blog document
+with the Next player. The GreenGale reader receives links to both.
+STUDIO_MODEL selects an existing provider for this one session.
