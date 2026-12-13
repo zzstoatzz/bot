@@ -74,7 +74,7 @@ body::before {
 body::after {
 	background:
 		repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 4px),
-		url('/depth.svg') center / 100% 100% no-repeat;
+		url('./depth.svg') center / 100% 100% no-repeat;
 	opacity: 0.74;
 }
 /* ---------- typography ---------- */
