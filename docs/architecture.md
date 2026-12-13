@@ -157,3 +157,12 @@ STUDIO_MODEL selects an existing provider for this one session.
 
 For corrections use revise-article with the same arguments. The revision
 preserves publication identity, requires the prior CID and repeats review.
+
+## Human listening
+
+After listening, pipe the listener's observation to
+`deploy/heavypad/studio feedback TAKE hold`. Use `approve` only when the
+operator explicitly wants that exact take released. Keep listener remarks
+private. The next composer sees both whole-take and timestamped observations.
+A held or unreviewed selection cannot start a public release. Revising a
+published article does not republish audio.

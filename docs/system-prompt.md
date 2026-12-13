@@ -150,3 +150,7 @@ no general toolsets, outgoing messages, inbox context or public run summaries.
 The separate article run receives Phi's identity, public release metadata,
 prior titles and the chosen and alternative scores. It has no posting tools.
 The host validates and reviews its structured output before a create-only write.
+
+Before each private composition, show the latest five human reviews and
+five timestamped notes as untrusted listening history. A session can shelve
+both sketches. Publication and article authors never receive that history.

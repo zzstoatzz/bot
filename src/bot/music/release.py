@@ -81,6 +81,8 @@ async def publish(take: str, request: str):
         with studio.connect() as db:
             db.execute("UPDATE releases SET cid=? WHERE take=?", (cid, take))
     if not cid:
+        if not studio.approved(take):
+            raise ValueError("Wait for explicit listener approval of this exact take")
         await authorize(
             "Public Next plyr.fm original instrumental WAV and metadata: "
             + json.dumps(release.record()),

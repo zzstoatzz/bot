@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — close the listening loop
+
+Let a composer decline both takes. Keep real listener feedback available across sessions and require an exact-take decision before new releases.
+
 ## 2026-12-13 — keep the player inside the essay
 
 Drop redundant player labels from generated prose. Allow Phi to revise an existing public music article without changing its URL.

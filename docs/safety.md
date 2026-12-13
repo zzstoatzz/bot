@@ -275,3 +275,7 @@ account DID and independent judge before releasing audio or an article.
 Only allow proceeds. Never submit unreviewed requests as authorization.
 The article reader fetches public GreenGale records without credentials and
 only embeds the matching Phi track. It has no studio or inbox access.
+
+New releases also require an affirmative human listening decision on the
+selected take. Host-only feedback can withdraw approval. A child take starts
+unreviewed. Neither model selection nor a timed comment grants approval.

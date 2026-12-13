@@ -8,7 +8,7 @@ if [[ ${1:-} == track || ${1:-} == article || ${1:-} == revise-article ]]; then
   module=bot.music.release
 fi
 : "${1:?provide a musical brief or release command}"
-docker run --rm --name phi-studio --network host --cpus=1 --memory=1g \
+docker run -i --rm --name phi-studio --network host --cpus=1 --memory=1g \
   --env-file <(grep -E '^(BLUESKY_HANDLE|BLUESKY_PASSWORD|OPENAI_API_KEY|OPENROUTER_API_KEY|ANTHROPIC_API_KEY|VOICE_RESET|AGENT_MODEL|POLICY_MODEL)=' "$HOME/.config/phi/env") --env BOT_NAME=phi --env OPENBLAS_NUM_THREADS=1 \
   ${STUDIO_MODEL:+--env "AGENT_MODEL=$STUDIO_MODEL"} \
   --volume "$dir:/data/soundings" "$(docker inspect --format '{{.Image}}' phi)" \

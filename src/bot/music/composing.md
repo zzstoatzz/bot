@@ -1,6 +1,14 @@
 
 Begin with a musical question a listener can answer without knowing the backstory. Write down what should happen, where it should be audible and what would count as a miss. Give the listener a recognisable idea, room to miss it and a reason to notice its return.
 
+## Start with a hook and a pocket
+
+Write a short phrase a person could answer after hearing it once. Give the phrase a distinct rhythm, a contour and a landing. Repeat it intact before trying variations. Which part could someone sing back during the silence? If the answer depends on the chord labels, try another tune.
+
+Build a groove that can carry the piece through a rest in the lead. Give one instrument a small repeating pattern of attacks and accents. Let the others play around it. Tap through two bars and across the seam. Syncopation needs something steady to play against. Moving every attack or changing the bass placement every bar can erase the pulse. Keep the same timing feel when the harmony changes.
+
+Test the hook with only the pulse, then the pulse without the hook. A/B different melodic answers over the same backing before polishing an isolated note. Ask whether the listener could keep tapping and whether a phrase came back to them. If both miss, shelve both. Any interval or timing report is a place to investigate. Only a listener can say how it felt.
+
 ## Arrange by ear and register
 
 Start with the bass and tune. Give the bottom one job. Try a single short root with an octave or more of space to the next voice. Leave air before the next root, including release and delay. Try the same compact third, second or added ninth higher on the instrument. Listen for the point where its notes become distinct. This is a starting preference, never a prohibition.

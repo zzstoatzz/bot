@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -71,6 +72,7 @@ def chosen(score):
                 ).model_dump_json(),
             ),
         )
+    studio.feedback(b, "approve", "test fixture")
     return b
 
 
@@ -134,3 +136,39 @@ def test_only_one_real_player():
     assert release.prose(draft) == ["The turn."]
     with pytest.raises(ValueError):
         release.prose(draft.model_copy(update={"paragraphs": ["[embed]"]}))
+
+
+async def test_listener_feedback_is_private_and_take_specific(chosen, monkeypatch):
+    parent = studio.inspect_take(chosen)["parent"]
+    assert not studio.approved(parent)
+    studio.feedback(chosen, "hold", "The beat disappears")
+    assert "The beat disappears" in studio.listener_context()
+    assert not studio.approved(chosen)
+    monkeypatch.setattr(release, "ready", AsyncMock())
+    send = Mock()
+    monkeypatch.setattr(release, "publish_public_wav", send)
+    with pytest.raises(ValueError, match="listener approval"):
+        await release.publish(chosen, "Publish now")
+    send.assert_not_called()
+    assert "The beat disappears" not in release.reserve(chosen)[0].description
+    studio.feedback(chosen, "approve", "fixture")
+    child = studio.revise(chosen, "tempo", studio.Edit(bpm=99))["take"]
+    assert not studio.approved(child)
+
+
+async def test_may_shelve_both(score, monkeypatch):
+    monkeypatch.setattr(session, "ready", AsyncMock())
+    monkeypatch.setattr(session, "identity", AsyncMock(return_value=""))
+    monkeypatch.setattr(session, "PhiAgent", Mock())
+    run = AsyncMock(
+        return_value=SimpleNamespace(output=session.Shelve(reason="No pulse"))
+    )
+    monkeypatch.setattr(session, "Agent", Mock(return_value=SimpleNamespace(run=run)))
+    take = studio.sketch(score, "listen")["take"]
+    studio.feedback(take, "hold", "Find the pulse")
+    await session.compose("new sketch")
+    assert "Find the pulse" in run.call_args.args[0]
+    with studio.connect() as db:
+        assert not db.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='selections'"
+        ).fetchone()

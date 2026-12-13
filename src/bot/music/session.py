@@ -21,6 +21,12 @@ from bot.services.recovery_events import available
 DID = "did:plc:65sucjiel52gefhcdcypynsr"
 
 
+class Shelve(BaseModel):
+    """Neither take works. Leave the scores private for later."""
+
+    reason: str = Field(min_length=1, max_length=800)
+
+
 class Selection(BaseModel):
     take: str = Field(pattern="^[0-9a-f]{16}$")
     alternative: str = Field(pattern="^[0-9a-f]{16}$")
@@ -76,12 +82,13 @@ async def compose(request: str):
     composer = Agent(
         phi.agent.model,
         name="phi-soundings",
-        output_type=Selection,
+        output_type=[Selection, Shelve],
         instructions=await identity(phi)
         + "\n"
         + guide
         + "\nWork in the private studio. Compose original material. Revise at least once. "
-        "Check spacing across every section and compare the final pair. Return the chosen take, "
+        "Check spacing across every section. Evaluate the whole idea before fine edits. "
+        "You may shelve both if neither works. Otherwise compare the pair and propose one for human listening, "
         "an alternative, the musical reason and a short public track description. "
         "Measurements are not hearing. Do not claim listening or feedback you did not receive.",
         tools=[
@@ -99,10 +106,14 @@ async def compose(request: str):
         retries=4,
     )
     result = await composer.run(
-        request, usage_limits=UsageLimits(request_limit=30, tool_calls_limit=50)
+        studio.listener_context() + "\n\nStudio brief:\n" + request,
+        usage_limits=UsageLimits(request_limit=30, tool_calls_limit=50),
     )
     selection = result.output
     await ready()
+    if isinstance(selection, Shelve):
+        print(selection.model_dump_json())
+        return
     pair = await asyncio.to_thread(
         studio.compare, selection.alternative, selection.take
     )
@@ -120,4 +131,7 @@ async def compose(request: str):
 
 if __name__ == "__main__":
     with exclusive():
-        asyncio.run(compose(sys.argv[1]))
+        if sys.argv[1] == "feedback":
+            studio.feedback(sys.argv[2], sys.argv[3], sys.stdin.read(1001))
+        else:
+            asyncio.run(compose(sys.argv[1]))
