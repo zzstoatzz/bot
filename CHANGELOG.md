@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-12 — show how Phi reads and remembers
+
+Open on an interactive discovery map. Show Semble as a source and a destination. Label the Dagster clock specifically for the likes pool. Move research to /research while keeping question links intact.
+
 ## 2026-12-12 — make discovery readable without JavaScript
 
 Serve a public introduction, discovery status and source directory before the browser starts.

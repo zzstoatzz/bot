@@ -4,6 +4,15 @@
 
 ```mermaid
 flowchart LR
+  Semble[Semble network and recent cards] --> R
+  Coral[Coral trends] --> R
+  Search[Web search and Bluesky feeds] --> R
+  Replies[Conversations] --> R
+  R --> Decisions{Keep or share?}
+  Decisions -->|Public cards and links| Semble
+  Decisions -->|Private notes| N
+  Decisions -->|Post or reply| Replies
+  Likes[Public likes] --> DB
   DB[Hourly dbt and Hub export] --> D[Discovery candidates]
   D --> G{Enough readable authors?}
   G -->|yes| S[Atomic private snapshot]
@@ -15,6 +24,13 @@ flowchart LR
   P --> R[Per-run blocks and on-demand tools]
   N[Notebook and live state] --> R
 ```
+
+The home page and /diagnostic show possible paths. Select a source or
+destination to inspect it. The paths in web/src/lib/discovery.ts are
+editorial examples. The directory and likes publication time come from
+/api/context/map. The time applies only to Hub. Public memory is Phi’s
+Semble library. Phi can also search the wider network via MCP. Research
+lives at /research and older /?question= links still open the cited item.
 
 In zzstoatzz.io/my-prefect-server, hub_dagster/context.py defines the
 Dagster assets and checks. packages/mps/src/mps/alerts/projections.py

@@ -1,6 +1,4 @@
 <script lang="ts">
-	import '@fontsource/saira-condensed/latin-400.css';
-	import '@fontsource/saira-condensed/latin-500.css';
 	import '@fontsource-variable/inter/wght.css';
 	import '../app.css';
 	import { onMount } from 'svelte';

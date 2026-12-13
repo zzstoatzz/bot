@@ -785,7 +785,7 @@
 					<div class="private-note">private memory point · no public entity link</div>
 				{/if}
 				{#each questions.filter(q => q.atlas_cluster_fine === p.cluster_fine) as question (question.id)}
-					<a class="source-link" href={'/?question=' + encodeURIComponent(question.id)} onclick={onClose}>
+					<a class="source-link" href={'/research?question=' + encodeURIComponent(question.id)} onclick={onClose}>
 						<small>Question in this cluster</small><span>{question.title}</span>
 					</a>
 				{/each}

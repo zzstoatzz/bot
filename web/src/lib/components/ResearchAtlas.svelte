@@ -124,7 +124,7 @@
 			<h2>Current questions</h2>
 			{#each docket?.candidates ?? [] as item (item.id)}
 				<a
-					href={'/?question=' + encodeURIComponent(item.id)}
+					href={'/research?question=' + encodeURIComponent(item.id)}
 					data-sveltekit-noscroll
 					aria-current={selected?.id === item.id ? 'page' : undefined}
 					>{item.title}</a
@@ -153,7 +153,7 @@
 					<h2>
 						<a
 							class="permalink"
-							href={'/?question=' + encodeURIComponent(selected.id)}
+							href={'/research?question=' + encodeURIComponent(selected.id)}
 							data-sveltekit-noscroll>{selected.title}</a
 						>
 					</h2>
@@ -252,21 +252,21 @@
 	.research h1 {
 		margin-bottom: 18px;
 		font: 500 clamp(28px, 4vw, 44px)/1.1 var(--font-chrome);
-		color: #fae2c9;
-		letter-spacing: 0;
+		color: var(--text);
+		letter-spacing: -.035em;
 		text-transform: none;
 	}
 	.spread {
 		display: grid;
 		grid-template-columns: minmax(190px, 1fr) minmax(0, 2fr);
 		align-items: start;
-		gap: 32px;
+		gap: 26px;
 	}
 	.questions h2,
 	.research h3 {
 		font: 500 20px var(--font-chrome);
 		text-transform: none;
-		letter-spacing: 0;
+		letter-spacing: -.035em;
 	}
 	.questions a {
 		display: block;
@@ -276,18 +276,18 @@
 		line-height: 1.35;
 	}
 	.questions a[aria-current] {
-		background: #172731;
-		border-left: 3px solid #ecc798;
-		color: #f9dfbe;
+		border-radius:16px; background: #6bd4ff1a;
+		box-shadow:inset 0 1px 0 #b9ffff42;
+		color: var(--scan-hot);
 	}
 	article h2 {
 		font: 500 clamp(24px, 3vw, 34px)/1.15 var(--font-chrome);
 		text-transform: none;
-		letter-spacing: 0;
+		letter-spacing: -.035em;
 		overflow-wrap: anywhere;
 	}
 	.research a.permalink {
-		color: #f7d9b8;
+		color: var(--text);
 	}
 	article p,
 	article h3 {

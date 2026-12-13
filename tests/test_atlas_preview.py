@@ -90,6 +90,10 @@ def test_reading_page_has_text_before_scripts(path):
     )
     text = bytes(result.body).decode()
     assert "Loading Phi…" not in text
+    assert all(
+        word in text
+        for word in ("Semble", "Coral", "Bluesky", "Likes pool last published")
+    )
     assert "never-render-this" not in text
     assert "2026-12-13T04:33:25Z" in text
     assert "%sveltekit.body%" in text

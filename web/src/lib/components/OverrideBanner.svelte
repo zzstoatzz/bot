@@ -4,12 +4,13 @@
 
 	let override = $state<Override | null>(null);
 
-	onMount(async () => {
-		override = await fetchOverride();
+	onMount(() => {
+		void fetchOverride().then(value => override = value);
 		// keep it roughly as fresh as the bot's own 60s TTL
-		setInterval(async () => {
+		const timer = setInterval(async () => {
 			override = await fetchOverride();
 		}, 60_000);
+		return () => clearInterval(timer);
 	});
 </script>
 
@@ -22,9 +23,9 @@
 
 <style>
 	.override-banner {
-		display: block;
+		position:fixed;inset:auto 12px var(--chrome-bottom);z-index:11;max-height:25dvh;overflow:auto;background-color:#112132;border-radius:16px;
 		padding: 0.5rem 1rem;
-		background: color-mix(in srgb, #e0a458 18%, transparent);
+		box-shadow:var(--sheen);
 		border-bottom: 1px solid #e0a458;
 		color: inherit;
 		text-decoration: none;

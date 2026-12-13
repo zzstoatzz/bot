@@ -1,63 +1,32 @@
-/*
- * phi cockpit — metroid prime 1 inspired hud
- *
- * palette: deep blue-black ambient, warm clay-orange chrome (the "phi color"),
- * muted scan-cyan for data readouts, amber for warnings. heavy desaturation —
- * this is an instrument, not a brochure.
- *
- * type: saira condensed for chrome, inter for content, the system monospace
- * for ids/timestamps. fonts are bundled (see +layout.svelte), not fetched
- * from a third party.
- */
-
 :root {
 	color-scheme: dark;
-	/* ambient — never pure black, slight blue */
-	--bg-void: #07090f;
-	--bg-deep: #0d1119;
-	--bg-elev: #141a26;
-	--bg-panel: rgba(20, 26, 38, 0.85);
-
-	/* hud — warm clay orange, the phi color */
-	--hud-dim: #4d2c14;
-	--hud-mid: #b86b3a;
-	--hud-hot: #e09060;
-	--hud-glow: rgba(184, 107, 58, 0.35);
-
-	/* scan visor — muted cyan/teal for data */
-	--scan-dim: #2a4a55;
-	--scan-mid: #4a8b9a;
-	--scan-hot: #7ec0d4;
-
-	/* warn amber — sparingly */
-	--warn: #c9a05a;
-	--warn-hot: #e0bb6a;
-
-	/* danger red — only for actual problems */
-	--danger: #a04848;
-
-	/* text */
-	--text: #d6d2c9;
-	--text-mid: #b7b0a4;
-	--text-dim: #969389;
-
-	/* lines — orange at low/med alpha */
-	/* --grid: very faint, only for background scaffolding (concentric circles, crosshairs) */
-	/* --line-dim: data edges (graph connections, time-trails) — must be readable */
-	/* --line-mid: panel borders */
-	/* --line-hot: active/hovered borders */
-	--grid: rgba(184, 107, 58, 0.05);
-	--line-dim: rgba(184, 107, 58, 0.22);
-	--line-mid: rgba(184, 107, 58, 0.32);
-	--line-hot: rgba(184, 107, 58, 0.6);
-	--line-scan: rgba(74, 139, 154, 0.3);
-
-	/* height of the pinned chrome, so pages can clear it */
+	--bg-void: #040e1c;
+	--bg-deep: #081929;
+	--bg-elev: #112b40;
+	--bg-panel: #0d2237e6;
+	--hud-dim: #274761;
+	--hud-mid: #8cdaf2;
+	--hud-hot: #ffcd90;
+	--hud-glow: #69e6ff36;
+	--scan-dim: #355771;
+	--scan-mid: #85cbe7;
+	--scan-hot: #a0edff;
+	--warn: #e4bb81;
+	--warn-hot: #ffce89;
+	--danger: #ff9488;
+	--text: #eaf7ff;
+	--text-mid: #b8cfdf;
+	--text-dim: #96b4c9;
+	--grid: #b3f6ff0a;
+	--line-dim: #b5edff20;
+	--line-mid: #8edbff3b;
+	--line-hot: #acedff88;
+	--line-scan: #8edbff40;
+	--glass: linear-gradient(151deg, #9cdfff17, #29557d0f 40%, #91e7ff0b), #0a203799;
+	--sheen: inset 0 1px 1px #e4ffff30, inset 0 -1px 1px #96dfff12, 0 14px 40px #0002;
 	--chrome-top: 82px;
-	--chrome-bottom: 48px;
-
-	/* chrome typefaces */
-	--font-chrome: 'Saira Condensed', 'Barlow Condensed', system-ui, sans-serif;
+	--chrome-bottom: 32px;
+	--font-chrome: 'Inter Variable', system-ui, sans-serif;
 	--font-content: 'Inter Variable', system-ui, sans-serif;
 	--font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
 }
@@ -87,48 +56,24 @@ body > div {
 	height: 100%;
 }
 
-/* ambient hexagonal grid + scanlines + vignette layered on the void */
-body::before {
-	content: '';
-	position: fixed;
-	inset: 0;
-	pointer-events: none;
-	z-index: 0;
-	/* own compositor layer — otherwise the full-screen pattern re-rasterizes
-	   with every scroll frame of the content beneath it */
-	transform: translateZ(0);
-	background:
-		/* very faint hex pattern — chozo terminal feel */
-		url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='64' viewBox='0 0 56 64'><g fill='none' stroke='%23b86b3a' stroke-width='0.6' opacity='0.08'><polygon points='14,2 42,2 56,18 42,34 14,34 0,18'/><polygon points='14,34 42,34 56,50 42,66 14,66 0,50'/></g></svg>"),
-		/* horizontal scanlines */
-		repeating-linear-gradient(
-				0deg,
-				rgba(255, 255, 255, 0.012) 0px,
-				rgba(255, 255, 255, 0.012) 1px,
-				transparent 1px,
-				transparent 3px
-			);
-	background-size:
-		56px 64px,
-		auto;
-}
-
-/* radial vignette */
+body::before,
 body::after {
 	content: '';
 	position: fixed;
 	inset: 0;
 	pointer-events: none;
-	z-index: 0;
-	transform: translateZ(0);
-	background: radial-gradient(
-		ellipse at center,
-		transparent 0%,
-		transparent 55%,
-		rgba(0, 0, 0, 0.35) 100%
-	);
 }
-
+body::before {
+	background:
+		radial-gradient(ellipse at 50% 42%, #0b629055, transparent 55%),
+		radial-gradient(ellipse at 5% 50%, #13476255, transparent 46%),
+		radial-gradient(ellipse at 98% 56%, #19496f44, transparent 50%),
+		linear-gradient(165deg, #020912, #06162a 52%, #05101d);
+}
+body::after {
+	background: url('/depth.svg') center / cover no-repeat;
+	opacity: 0.74;
+}
 /* ---------- typography ---------- */
 
 .chrome {
@@ -201,8 +146,8 @@ a:hover {
 	}
 
 	:root {
-		--chrome-top: calc(52px + env(safe-area-inset-top));
-		--chrome-bottom: calc(56px + env(safe-area-inset-bottom));
+		--chrome-top: calc(58px + env(safe-area-inset-top));
+		--chrome-bottom: calc(72px + env(safe-area-inset-bottom));
 	}
 
 	/* the corner readouts are hover instruments; a phone has the tab bar there */
@@ -412,4 +357,88 @@ button.active {
 *:focus-visible {
 	outline: 1px solid var(--hud-mid);
 	outline-offset: 2px;
+}
+
+.viewport :is(.architecture-page, .capabilities, .reading-page) h1 {
+	font: 470 clamp(28px, 3.2vw, 44px)/1.14 var(--font-content);
+	letter-spacing: -0.05em;
+	color: var(--text);
+	text-shadow: none;
+}
+.viewport :is(.architecture-page, .capabilities, .reading-page) :is(input, textarea, select) {
+	border: 1px solid var(--line-mid);
+	background: #020c1999;
+	color: var(--text);
+	border-radius: 14px;
+}
+.viewport
+	:is(.architecture-page, .capabilities)
+	:is(.workbench, .system-index, .construction, .source-view, .connection, .inspector) {
+	border: 1px solid var(--line-mid);
+	border-radius: 22px;
+	background: var(--glass);
+	box-shadow: var(--sheen);
+}
+.viewport .capabilities .workbench {
+	overflow: hidden;
+}
+.viewport .capabilities .index {
+	background: #04132166;
+}
+.viewport .capabilities .inspector {
+	background: transparent;
+	border: none;
+	box-shadow: none;
+}
+.viewport :is(.architecture-page, .capabilities) :is(.refresh, .lenses button, .filters button) {
+	border: 1px solid var(--line-mid);
+	background: #79cfff0e;
+	border-radius: 30px;
+	min-height: 44px;
+	color: var(--text-mid);
+	font: 480 13px var(--font-content);
+	letter-spacing: 0;
+	text-transform: none;
+}
+.viewport :is(.architecture-page, .capabilities) :is(.lenses, .filters) button.chosen {
+	background: #5fc6fb24;
+	border-color: var(--line-hot);
+	color: #cdffff;
+	box-shadow: var(--sheen);
+}
+.viewport .architecture-page .connection:hover {
+	background: #1b4561;
+}
+.viewport .research .spread article {
+	background: var(--glass);
+	border-radius: 26px;
+	border: 1px solid var(--line-mid);
+	box-shadow: var(--sheen);
+	padding: clamp(16px, 3vw, 34px);
+	min-width: 0;
+}
+.viewport .research .questions h2 {
+	color: var(--text);
+	margin-bottom: 12px;
+}
+.viewport .reading-page .console {
+	border-color: var(--line-hot);
+}
+.viewport .reading-page .mode {
+	font: 13px var(--font-content);
+	border: 1px solid var(--line-mid);
+	border-radius: 18px;
+}
+@media (max-width: 760px) {
+	.viewport :is(.architecture-page, .capabilities, .reading-page) :is(input, textarea, select) {
+		font-size: 16px;
+	}
+	.viewport .capabilities .workbench {
+		overflow: visible;
+	}
+	.viewport .capabilities,
+	.viewport .architecture-page {
+		padding-top: calc(var(--chrome-top) + 18px);
+		padding-bottom: calc(var(--chrome-bottom) + 22px);
+	}
 }

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <!-- ϕ, phi's display name -->
-  <rect width="32" height="32" rx="7" fill="#0d1119"/>
-  <line x1="16" y1="5" x2="16" y2="27" stroke="#e09060" stroke-width="2.6" stroke-linecap="round"/>
-  <ellipse cx="16" cy="16" rx="7" ry="6.2" fill="none" stroke="#e09060" stroke-width="2.6"/>
+  <rect width="32" height="32" rx="7" fill="#071d32"/>
+  <line x1="16" y1="5" x2="16" y2="27" stroke="#95eaff" stroke-width="2.6" stroke-linecap="round"/>
+  <ellipse cx="16" cy="16" rx="7" ry="6.2" fill="none" stroke="#95eaff" stroke-width="2.6"/>
 </svg>
