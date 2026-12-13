@@ -138,3 +138,10 @@ model fitted from live quotes, and scores it walk-forward: tuned before a holdou
 judged only on it. Phi reaches it through `backtest_chicken_policy`. Only the
 final top 25 of a past round have public charts, so replayed candidates are
 biased toward names that finished well; the report says so.
+
+## Soundings sessions
+
+Run deploy/heavypad/studio with a musical brief as one argument on HeavyPad.
+This starts the deployed image for one bounded session. Only the private
+soundings directory persists. It holds takes.db and matched listening pages.
+The chosen take and alternative are IDs, not permission to publish.

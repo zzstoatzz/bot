@@ -139,3 +139,10 @@ The external `network-activity` pass supplies `[NETWORK ACTIVITY]` in its immedi
 prompt, with public stream measurements, relay checks and source links. This is
 an observation with an unknown cause; it is separate from `[ALERT WATCH]` and
 its operational escalation doctrine. Event material also seeds episodic recall.
+
+## Soundings
+
+An operator starts a separate private session with Phi's configured model,
+live personality, identity and self record plus music/composing.md. Its seven
+local tools only handle scores, measurements and matched comparisons. It has
+no general toolsets, outgoing messages, inbox context or public run summaries.

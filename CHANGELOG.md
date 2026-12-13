@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — give Phi a private studio
+
+Keep early takes revisable and comparable without exposing drafts or starting another always-on worker.
+
 ## 2026-12-13 — watch noti privately
 
 Filter routine activity before model review and measure interruption decisions for a day before enabling private receipts. No inbox payload goes to the public agent.

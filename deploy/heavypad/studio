@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export DOCKER_HOST=unix:///var/run/docker.sock
+dir="$HOME/.local/state/phi/data/soundings"
+mkdir -p -m 700 "$dir"
+docker run --rm --name phi-studio --network host --cpus=1 --memory=1g \
+  --env-file "$HOME/.config/phi/env" --env BOT_NAME=phi --env OPENBLAS_NUM_THREADS=1 \
+  --volume "$dir:/data/soundings" "$(docker inspect --format '{{.Image}}' phi)" \
+  python -m bot.music.session "${1:?provide a musical brief}"
