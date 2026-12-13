@@ -7,7 +7,7 @@ module=bot.music.session
 mount=("$dir:/data/soundings")
 case "${1:-}" in
   study|imagine) mount=("$HOME/.local/state/phi/data:/data") ;;
-  track|article|revise-article|feedback) ;;
+  track|article|revise-article|feedback|goal) ;;
   *) mount+=("$HOME/.local/state/phi/data/memory.sqlite3:/data/memory.sqlite3:ro") ;;
 esac
 volumes=()

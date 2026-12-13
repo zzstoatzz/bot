@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from bot.music import meter, release, session, studio, study
+from bot.music import meter, practice, release, session, studio, study
 from bot.music.engine import RATE, Score, render, wav
 from bot.ui.music import article
 
@@ -278,3 +278,29 @@ def test_tone_controls_are_per_part_and_revision_safe(score):
     child = studio.revise(parent, "tone", studio.Edit(parts={"bass": part}))["take"]
     assert meter.rms(render(studio.read(child))) < meter.rms(original)
     assert np.array_equal(render(studio.read(parent)), original)
+
+
+def test_practice_history_is_attributed_and_scoped(score):
+    assert not practice.context()
+    focus = practice.goal("private goal")
+    practice.record({"status": "conflict"})
+    assert not practice.goal()["recent_studies"]
+    assert "private goal" in practice.context()
+    practice.record({"status": "ok", "name": "music/test", "revision": 2})
+    assert practice.goal()["recent_studies"] == [{"name": "music/test", "revision": 2}]
+    assert practice.goal("other")["id"] != focus["id"]
+    assert not practice.goal()["recent_studies"]
+    assert not practice.goal("clear")
+    assert not practice.context()
+    assert "private goal" not in study.shelf()
+
+
+def test_lab_measures_attack_and_filter():
+    trial = practice.Trial(sound="reed", pitch="A4", seconds=0.5)
+    base = practice.measure_tone(trial)
+    trial.fade_in_ms = 80
+    assert (
+        practice.measure_tone(trial)["first_20ms_dbfs"] < base["first_20ms_dbfs"] - 10
+    )
+    trial.lowpass_hz = 100
+    assert practice.measure_tone(trial)["rms_dbfs"] < base["rms_dbfs"] - 10

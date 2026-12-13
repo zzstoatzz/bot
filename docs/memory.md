@@ -281,3 +281,7 @@ music/ pages and the host writes one scoped page per accepted result.
 Study citations resolve against sources opened during that run. Composing
 mounts the notebook file read-only. Release sessions mount only soundings.
 The ordinary notebook tools can revisit the same pages. Keep these private.
+
+The host keeps learning goals and study revision references in takes.db.
+Only the host can change a goal. Retiring one leaves authored notebook
+pages intact. No goal or study history is supplied to the article writer.

@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — give private study a focus
+
+Track operator learning goals separately from authored notes. Let Phi investigate synthesis with readings and repeatable dry-note experiments.
+
 ## 2026-12-13 — shape individual sounds
 
 Add optional per-note fades and low-pass smoothing while preserving earlier take IDs.

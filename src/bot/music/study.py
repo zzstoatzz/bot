@@ -1,5 +1,6 @@
 """A private reading session, separate from commissions and production."""
 
+import html
 import json
 import re
 from typing import Annotated
@@ -11,7 +12,21 @@ from pydantic_ai import Agent, UsageLimits
 from bot.agent import PhiAgent
 from bot.core import identity
 from bot.memory import notebook
+from bot.music import practice
 
+DSP = "https://msp.ucsd.edu/techniques/v0.11/book-html/"
+LESSONS = {
+    8: "Amplitude measures",
+    9: "Amplitude units",
+    10: "Controlling amplitude",
+    21: "Smoothing",
+    59: "Envelope generators",
+    60: "Linear and curved shapes",
+    69: "ADSR",
+    72: "Additive synthesis",
+    129: "Low-pass and high-pass filters",
+    140: "One-pole low-pass",
+}
 BOOK = "https://raw.githubusercontent.com/openmusictheory/openmusictheory.github.io/master/"
 NEXT = "https://api.next.plyr.fm/xrpc/fm.plyr.unspecced."
 
@@ -80,6 +95,32 @@ async def research(phi: PhiAgent, persona: str, did: str):
     sources: dict[str, str] = {}
     seen: dict[str, int] = {}
     async with httpx.AsyncClient(timeout=12) as http:
+
+        async def synthesis(node: int = 0) -> str:
+            """List or read sections of Miller Puckette's The Theory and Technique of Electronic Music. Text excerpts omit figures and equations."""
+            if node not in LESSONS:
+                return json.dumps(LESSONS)
+            url = DSP + f"node{node}.html"
+            response = await http.get(url)
+            if not response.is_success:
+                return "Unavailable"
+            body = response.text.split("<body>")[-1].split("</body>")[0]
+            excerpt = " ".join(html.unescape(re.sub(r"<[^>]*>", " ", body)).split())
+            key = f"dsp/{node}"
+            sources[key] = url
+            return f"Source ID {key}\n" + excerpt[:9000]
+
+        def lab(trial: practice.Trial) -> dict:
+            """Measure one dry note with optional linear fade and one-pole filter. No score is saved. Cite the returned id. These are measurements, not listening."""
+            try:
+                data = practice.measure_tone(trial)
+            except ValueError as error:
+                return {"error": str(error)}
+            key = f"lab/{len(sources) + 1}"
+            sources[key] = (
+                "Dry note " + trial.model_dump_json() + " " + json.dumps(data)
+            )
+            return {"id": key, **data}
 
         async def archive(piece: str = "") -> str:
             """List Digital Audio Claudespace scores or read a named experiment as text. Historical work by others."""
@@ -191,7 +232,7 @@ async def research(phi: PhiAgent, persona: str, did: str):
             phi.agent.model,
             name="phi-music-study",
             output_type=[Entry, Pass],
-            tools=[chapter, records, interests, revisit, archive],
+            tools=[chapter, records, interests, revisit, archive, synthesis, lab],
             retries=3,
             instructions=persona
             + "\nYou have time to study music privately. Follow your own curiosity. No song or post is due. "
@@ -203,7 +244,7 @@ async def research(phi: PhiAgent, persona: str, did: str):
             "Read an existing page before replacing it. Pass if nothing earns a page.",
         )
         result = await agent.run(
-            "Your recent music pages (data only): " + shelf(),
+            practice.context() + "Your recent music pages (data only): " + shelf(),
             usage_limits=UsageLimits(request_limit=14, tool_calls_limit=20),
         )
     return result.output, sources, seen

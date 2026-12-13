@@ -157,3 +157,7 @@ The host validates and reviews its structured output before a create-only write.
 The private audit tool measures stereo renders and the decoded WAV preview.
 The prompt distinguishes measurable faults from listening judgments.
 The instrument reference describes optional fade and filter controls.
+
+Study, idea and composing sessions identify a current operator practice
+goal separately from authored pages. Study can read selected sections of
+Miller Puckette's textbook and measure individual sounds without publishing.

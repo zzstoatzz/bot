@@ -174,3 +174,13 @@ Soundings uses the same gain and PCM encoder for previews and reservations.
 Meter the decoded reservation again before a new upload. Full-scale PCM,
 true peak reaching 0 dBTP or no measurable gated signal stops publication.
 Stereo balance, mono cancellation and band shares are listening prompts.
+
+### Private practice
+
+Pipe one learning goal (up to 600 characters) into
+`deploy/heavypad/studio goal set`. Use `clear` as input to retire it.
+`deploy/heavypad/studio goal` shows the current direction and ten most
+recent study references. Run `study` for an on-demand session. The sound
+lab uses the render engine's dry note path, without arrangement, send or
+master gain. Its measurements describe the signal. A human still needs
+to listen to judge whether a change helps. No periodic job runs.
