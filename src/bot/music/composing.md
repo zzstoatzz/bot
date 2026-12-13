@@ -22,3 +22,10 @@ lack gated loudness. A clean meter cannot tell you if the sound is pleasing.
 
 Optional part controls fade_in_ms (additional linear attack per note) and
 lowpass_hz (one-pole smoothing) use the same signal path as the study lab.
+
+A new take can be a revision of the same song. Use revise to preserve its
+parent and describe the change. Keep drafts private. For an existing release
+propose an in-place audio replacement on the same plyr.fm track URI to the
+operator. Its record CID changes. Preserve the earlier WAV and take history.
+This session cannot publish or replace audio. Never request a duplicate
+upload as a workaround. Each new take needs its own listening decision.

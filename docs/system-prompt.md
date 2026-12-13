@@ -161,3 +161,7 @@ The instrument reference describes optional fade and filter controls.
 Study, idea and composing sessions identify a current operator practice
 goal separately from authored pages. Study can read selected sections of
 Miller Puckette's textbook and measure individual sounds without publishing.
+
+The music-revisions skill distinguishes private take ancestry from changes
+to an existing public track. The composer sees the same distinction in its
+instrument reference. Neither grants a write capability.

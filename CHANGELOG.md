@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — distinguish a revision from a new song
+
+Teach Phi to retain private versions and propose replacing eligible audio at the same track URI. The release command remains create-only.
+
 ## 2026-12-13 — give private study a focus
 
 Track operator learning goals separately from authored notes. Let Phi investigate synthesis with readings and repeatable dry-note experiments.
