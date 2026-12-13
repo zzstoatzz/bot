@@ -19,3 +19,6 @@ sketch and revise return the decoded release preview alongside the raw mix.
 audit meters a take, isolated part or time window. Compare levels, band energy,
 mono loss and peak times to investigate what dominates. Short excerpts may
 lack gated loudness. A clean meter cannot tell you if the sound is pleasing.
+
+Optional part controls fade_in_ms (additional linear attack per note) and
+lowpass_hz (one-pole smoothing) use the same signal path as the study lab.

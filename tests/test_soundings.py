@@ -266,3 +266,15 @@ async def test_overload_blocks_publication(chosen, monkeypatch):
     with pytest.raises(ValueError, match="Unsafe master"):
         await release.publish(chosen, "publish")
     send.assert_not_called()
+
+
+def test_tone_controls_are_per_part_and_revision_safe(score):
+    parent = studio.sketch(score, "original")["take"]
+    part = score.parts["bass"]
+    original = render(score)
+    part.fade_in_ms = 100
+    assert np.max(abs(render(score)[:320])) < np.max(abs(original[:320])) * 0.11
+    part.lowpass_hz = 100
+    child = studio.revise(parent, "tone", studio.Edit(parts={"bass": part}))["take"]
+    assert meter.rms(render(studio.read(child))) < meter.rms(original)
+    assert np.array_equal(render(studio.read(parent)), original)

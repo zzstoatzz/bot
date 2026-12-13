@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — shape individual sounds
+
+Add optional per-note fades and low-pass smoothing while preserving earlier take IDs.
+
 ## 2026-12-13 — meter the mix and release
 
 Measure actual stereo samples and decoded WAV previews. Recheck the reserved audio before upload.

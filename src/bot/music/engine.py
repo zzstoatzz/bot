@@ -47,6 +47,8 @@ class Shape(Strict):
 
 
 class Part(Strict):
+    fade_in_ms: float = Field(default=0, ge=0, le=500)
+    lowpass_hz: float | None = Field(default=None, ge=100, le=15000)
     pocket_ms: tuple[float, float, float, float] = (0, 0, 0, 0)
     phrasing: dict[str, list[Shape]] = Field(default_factory=dict)
 
@@ -207,6 +209,18 @@ def voice(sound, note, seconds, transpose, seed):
     return x * tail * (1 - np.exp(-t / attack))
 
 
+def strike(part: Part, note: str, seconds: float, seed: int):
+    x = voice(part.sound, note, seconds, part.transpose, seed)
+    if part.fade_in_ms:
+        n = min(len(x), round(RATE * part.fade_in_ms / 1000))
+        x[:n] *= np.linspace(0, 1, n)
+    if part.lowpass_hz:
+        decay = TAU * part.lowpass_hz / RATE
+        kernel = np.exp(-decay * np.arange(math.ceil(10 / decay)))
+        x = np.convolve(x, kernel / kernel.sum())[: len(x)]
+    return x
+
+
 def render(score: Score, solo: str | None = None):
     audio = np.zeros((round(score.duration * RATE), 2))
     send = np.zeros_like(audio)
@@ -226,11 +240,10 @@ def render(score: Score, solo: str | None = None):
                     )
                     start = max(0, start)
                     seed = bar * 4096 + j
-                    x = voice(
-                        part.sound,
+                    x = strike(
+                        part,
                         note,
                         length * beat * gate,
-                        part.transpose,
                         seed,
                     )[: len(audio) - start]
                     angle = (1 + part.pan) * np.pi / 4

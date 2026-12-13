@@ -74,6 +74,10 @@ def save(score, change, parent=None):
     if not data["room"]:
         del data["room"]
     for part in data["parts"].values():
+        if not part["fade_in_ms"]:
+            del part["fade_in_ms"]
+        if part["lowpass_hz"] is None:
+            del part["lowpass_hz"]
         if not any(part["pocket_ms"]):
             del part["pocket_ms"]
         if not part["phrasing"]:
