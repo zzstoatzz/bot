@@ -78,7 +78,7 @@ fn ingest() !void {
 const Project = struct { id: Str, project_name: Str, organization_name: Str };
 const Rule = struct { id: Str, name: Str, active: bool, snoozed_until: ?Str = null, last_run: ?Str = null, has_matches: ?bool = null, has_errors: ?bool = null };
 fn fetchJson(comptime T: type, path: Str) !T {
-    const res = try z.fetch(.{ .url = try std.mem.concat(a, u8, &.{ "https://api-us.pydantic.dev/api/v1/", path }), .headers = &.{header("accept-encoding", "gzip")} });
+    const res = try z.fetch(.{ .url = try std.mem.concat(a, u8, &.{ "https://api-us.pydantic.dev/api/v1/", path }) });
     if (res.status != 200) return error.SnapshotUnavailable;
     return std.json.parseFromSliceLeaky(T, a, res.body, .{ .ignore_unknown_fields = true });
 }
@@ -132,11 +132,11 @@ export fn on_alarm() i32 {
     ingest() catch |err| {
         z.logf("alerts ingestion failed: {s}", .{@errorName(err)});
     };
-    const previous = z.get("snapshot_attempt") catch return 1;
+    const previous = z.get("snapshot_check") catch return 1;
     const backoff = z.get("snapshot_backoff") catch return 1;
     const delay: i64 = if (backoff) |b| std.mem.readInt(i64, b[0..8], .little) else 300000;
     if (previous == null or z.now() - std.mem.readInt(i64, previous.?[0..8], .little) >= delay) {
-        z.put("snapshot_attempt", std.mem.asBytes(&z.now())) catch return 1;
+        z.put("snapshot_check", std.mem.asBytes(&z.now())) catch return 1;
         z.commit() catch return 1;
         snapshot() catch |err| {
             const next: i64 = @min(delay * 2, 3600000);
