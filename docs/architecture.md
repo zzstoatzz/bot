@@ -163,7 +163,8 @@ preserves publication identity, requires the prior CID and repeats review.
 
 ## Human listening
 
-After listening, pipe the listener's observation to
+For a whole-track comment with no approval change, pipe text to
+`deploy/heavypad/studio feedback TAKE note`. To hold a take, pipe the observation to
 `deploy/heavypad/studio feedback TAKE hold`. Use `approve` only when the
 operator explicitly wants that exact take released. Keep listener remarks
 private. The next composer sees both whole-take and timestamped observations.

@@ -147,7 +147,7 @@ and self record. Study can read public Semble notes, Next metadata, Open Music
 Theory and pinned Digital Audio Claudespace scores as untrusted references.
 The idea session receives the music notebook without a brief or review history.
 Composition adds an instrument reference, the chosen source, five recent
-listener reviews (latest per take) and five timed notes. It may decline.
+listener reviews (latest per take) and five timed or whole-track notes. It may decline.
 There is no required musical structure, revision count or comparison.
 
 The article session receives identity, public release metadata, prior titles,

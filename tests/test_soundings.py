@@ -414,3 +414,16 @@ async def test_music_research_only_has_public_readers(score, monkeypatch):
     monkeypatch.setattr(settings, "turbopuffer_api_key", None)
     output, sources, _ = await study.explore(session.PhiAgent(), "persona", "subject")
     assert isinstance(output, study.Pass) and not sources
+
+
+def test_comments_leave_approval_unchanged(chosen):
+    parent = studio.inspect_take(chosen)["parent"]
+    studio.feedback(parent, "note", "More space")
+    assert not studio.approved(parent)
+    studio.feedback(chosen, "note", "I want to settle into the pulse")
+    assert studio.approved(chosen)
+    assert studio.inspect_take(chosen)["listener_comments"] == [
+        {"seconds": None, "feedback": "I want to settle into the pulse"}
+    ]
+    assert "settle into the pulse" in studio.listener_context()
+    assert "settle into the pulse" not in release.reserve(chosen)[0].description

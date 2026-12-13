@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — separate comments from approval
+
+Record a private reaction to a whole take without changing its release decision.
+
 ## 2026-12-13 — let Phi research music on the open web
 
 Reuse the public search and reading tools in a bounded studio session with private recall disabled. Save citations only from pages read in that run.
