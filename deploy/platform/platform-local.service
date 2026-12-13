@@ -1,0 +1,18 @@
+[Unit]
+Description=Private local Phi alert reviews
+
+[Service]
+UMask=0077
+Nice=15
+NoNewPrivileges=true
+Environment=CUDA_VISIBLE_DEVICES=
+ExecStartPre=/usr/bin/rm -f %h/.local/state/phi/data/platform.sock
+ExecStart=%h/.local/bin/llama-server --host %h/.local/state/phi/data/platform.sock --offline -m %h/.cache/llama.cpp/models/Qwen3.5-9B-Q4_K_M.gguf --device none -ngl 0 -t 2 -tb 2 -c 2048 --reasoning off --no-warmup -np 1 --sleep-idle-seconds 60
+Restart=on-failure
+RestartSec=10
+MemoryMax=8G
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=default.target

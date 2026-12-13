@@ -1,0 +1,11 @@
+# Platform MCP on HeavyPad
+
+One Zeldi cell runs under the native Cellar host with a local journal. The empty AT Protocol input disables firehose use. Alarms read the personal Prefect Alerts MCP and the personal Logfire rule inventory. A five-minute Prefect overlap deduplicates firing IDs. A matching rule opens once until a quiet observation. The two sources have independent IDs. A signal that clears between snapshots may be missed. A gap or truncated page must be investigated at the source.
+
+Run bash build.sh with the pinned noti dependencies and Zeldi SDK available. The temporary SDK copy uses a pointer-width atomic for the tool-name warning cache and a checked parent pointer on wasm32. Install the stamped cell.wasm, native Linux cellar and start.py in the private state directory. Use the user units here with a cached local Qwen model. Preserve the entire state directory on upgrade. No public route or tunnel is required.
+
+The supervisor grants POST to the private Alerts origin and authenticated GET to the provider API. It injects the provider token outside guest memory. The test operator and subscriber use separate bearer values with only hashes in the guest. Only the operator may call test_alert with a 32-character lowercase hex request_id. Reusing it returns the same UUID. A second ID within five minutes fails. The test category never invokes the ordinary action loop.
+
+Phi uses PLATFORM_MCP_ENABLED, PLATFORM_MCP_URL, PLATFORM_MCP_HOST and PLATFORM_MCP_TOKEN. The enabled mode rejects the old direct webhook, stops the previous reconciliation and hides historical alert context from hosted model calls. It reserves an event ID and cursor in one transaction, then asks the local model for a bounded private review without tools. Inspect failed, reserved and undecided rows in platform_alerts locally. No automatic retry of ambiguous outcomes. No provider bodies, DMs, public actions or remediation. Separate recovery and inbox subscriptions are unchanged.
+
+To roll back, stop the subscriber, restore the previous Phi environment and image, then re-enable the dedicated provider channel only after the old receiver is ready. Retain both journals. Inspect the cutover interval locally for missing provider evaluations.

@@ -1,0 +1,17 @@
+[Unit]
+Description=Personal Platform MCP on loopback
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/.local/state/platform
+ExecStart=%h/.local/bin/uv run --offline --no-project python start.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+UMask=0077
+TimeoutStopSec=35
+KillMode=mixed
+MemoryMax=512M
+
+[Install]
+WantedBy=default.target
