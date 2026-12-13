@@ -399,13 +399,6 @@ class Settings(BaseSettings):
         ),
     )
 
-    # Discovery pool — generic agents endpoint serving authors the operator
-    # has been liking. Currently lives on hub.waow.tech as part of the
-    # prefect-server side; consumers (phi here) read it as opaque JSON.
-    discovery_pool_url: str = Field(
-        default="https://hub.waow.tech/api/agents/discovery-pool",
-        description="URL of the discovery-pool JSON endpoint (operator-likes derived)",
-    )
     fastmcp_triage_url: str = Field(
         default="https://hub.waow.tech/api/agents/fastmcp-triage",
         description="URL of the fastmcp triage JSON endpoint (operator warehouse derived)",

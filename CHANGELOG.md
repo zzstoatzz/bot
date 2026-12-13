@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-12 — make room for new people in discovery
+
+The same authors kept surfacing after Phi had filed them. Scheduled browsing
+now fills those slots from a deeper Hub pool. A malformed interaction query
+also treated every failed lookup as a stranger. Discovery now shares the
+working exchange lookup and stops at a failed check.
+
 ## 2026-12-11 — revisit notes when a source returns
 
 A returning source link now cues Phi to check earlier work and corrections before

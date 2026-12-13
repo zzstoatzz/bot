@@ -238,10 +238,7 @@ export async function getPhiProfile(): Promise<PhiProfile | null> {
 
 // --- discovery pool ---
 //
-// frontend calls the bot's /api/discovery (NOT hub directly), so the public
-// page reflects the same filtered list phi sees in her prompt — operator
-// likes minus handles phi has already exchanged with. single source of
-// truth lives in bot/core/discovery_pool.py:get_filtered_pool.
+// The public list excludes prior interactions. Notebook filtering stays private.
 
 export async function getDiscoveryPool(): Promise<DiscoveryEntry[]> {
 	try {

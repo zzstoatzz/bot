@@ -642,13 +642,7 @@ _DISCOVERY_CACHE_TTL = 60  # seconds
 
 @app.get("/api/discovery")
 async def discovery():
-    """Discovery pool — filtered to what phi actually sees in her prompt.
-
-    Joins the upstream operator-likes pool (hub) with phi's per-author
-    interaction state. The frontend reads this so the public page stays
-    aligned with phi's view; previously it called hub directly and showed
-    a different (raw) list than the one phi was reasoning over.
-    """
+    """Public candidates omit prior interactions. Notebook exclusions stay private."""
     global _discovery_cache_data, _discovery_cache_expires
     now = time.monotonic()
     if _discovery_cache_data is not None and now < _discovery_cache_expires:

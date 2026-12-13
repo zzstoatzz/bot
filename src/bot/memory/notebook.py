@@ -98,6 +98,25 @@ def find_pages(query: str = "", after: str = "", limit: int = 20) -> dict:
     }
 
 
+def filed_people() -> set[str]:
+    """Exact handles and DIDs cited on current people pages, kept local."""
+    with connect() as db:
+        rows = db.execute(
+            "SELECT content FROM pages JOIN "
+            "(SELECT name, max(revision) revision FROM pages WHERE name GLOB 'people/*' "
+            "GROUP BY name) USING (name, revision)"
+        )
+        return {
+            match[0].lower()
+            for row in rows
+            for match in re.finditer(
+                r"\bdid:plc:[a-z2-7]{24}\b|(?:(?<=@)|(?<=/profile/))[a-z0-9.-]+\.[a-z0-9-]+\b",
+                row["content"],
+                re.IGNORECASE,
+            )
+        }
+
+
 def _source_links(text: str) -> set[str]:
     return {url.rstrip(".,;:!?/") for url in links_in_text(text)}
 

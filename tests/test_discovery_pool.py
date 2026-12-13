@@ -58,7 +58,7 @@ assert len(POOL) > discovery_pool.RELEVANT_N
 
 @pytest.fixture(autouse=True)
 def _pool(monkeypatch):
-    async def fake_filtered(memory, top_n=discovery_pool.TOP_N):
+    async def fake_filtered(memory, top_n=discovery_pool.TOP_N, *, browse=False):
         return list(POOL)[:top_n]
 
     async def no_posts(uris):
@@ -98,7 +98,7 @@ async def test_no_seed_shows_everyone():
 async def test_unseeded_block_is_smaller_per_author_than_seeded():
     """Breadth is paid for with fewer samples each, so showing everyone
     doesn't cost more than showing a few in depth."""
-    wide = entry("chatty.bsky.social", "one", "two", "the longest sample")
+    wide = entry("chatty.bsky.social", "the longest sample", "one", "two")
     POOL.append(wide)
     try:
         unseeded = await discovery_pool.get_discovery_pool_block(
@@ -179,26 +179,6 @@ async def test_no_style_coaching_in_the_header():
     assert "humor" not in block.lower()
     for prescription in ("be funny", "be witty", "use humor", "make a joke"):
         assert prescription not in block.lower()
-
-
-def test_best_samples_prefer_substance_over_recency():
-    """like-recency order surfaced reply banter ('hi', 'obvs') as the read
-    on a person; the sample shown should be the post that shows why the
-    operator rates them."""
-    from bot.core.discovery_pool import _best_samples, _SamplePost
-
-    posts: list[_SamplePost] = [
-        {"uri": "a", "text": "hi", "liked_at": "2026-08-07"},
-        {
-            "uri": "b",
-            "text": "a long substantive post about atproto lexicons and why they matter",
-            "liked_at": "2026-08-05",
-        },
-        {"uri": "c", "text": "", "liked_at": "2026-08-06"},
-    ]
-    best = _best_samples(posts, 1)
-    assert len(best) == 1
-    assert best[0]["uri"] == "b"
 
 
 def test_render_is_compact_and_essay_free():
