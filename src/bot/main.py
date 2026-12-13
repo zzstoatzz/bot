@@ -12,14 +12,16 @@ Serves:
 import asyncio
 import json
 import logging
+import secrets
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
 import logfire
-from fastapi import BackgroundTasks, FastAPI, Request
+from fastapi import APIRouter, BackgroundTasks, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.routing import APIRoute
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -230,9 +232,29 @@ def _check_control_token(request: Request):
     if not settings.control_token:
         return JSONResponse({"error": "control token not configured"}, status_code=503)
     auth = request.headers.get("authorization", "")
-    if auth != f"Bearer {settings.control_token}":
+    if len(request.headers.getlist("authorization")) != 1 or not secrets.compare_digest(
+        auth.encode(), f"Bearer {settings.control_token}".encode()
+    ):
         return JSONResponse({"error": "unauthorized"}, status_code=401)
     return None
+
+
+class OperatorRoute(APIRoute):
+    def get_route_handler(self):
+        handle = super().get_route_handler()
+
+        async def authorized(request: Request):
+            response = _check_control_token(request)
+            if response is None:
+                response = await handle(request)
+            response.headers["Cache-Control"] = "private, no-store"
+            response.headers["Vary"] = "Authorization"
+            return response
+
+        return authorized
+
+
+operator = APIRouter(route_class=OperatorRoute)
 
 
 @app.post("/api/control/pause")
@@ -485,7 +507,7 @@ _user_view_cache: dict[str, tuple[float, dict]] = {}
 _USER_VIEW_TTL = 60  # seconds
 
 
-@app.get("/api/users/{handle}")
+@operator.get("/api/users/{handle}")
 async def user_view(handle: str):
     """What phi currently carries about a person — pure read of state.
 
@@ -640,7 +662,7 @@ _discovery_cache_expires: float = 0.0
 _DISCOVERY_CACHE_TTL = 60  # seconds
 
 
-@app.get("/api/discovery")
+@operator.get("/api/discovery")
 async def discovery():
     """Public candidates omit prior interactions. Notebook exclusions stay private."""
     global _discovery_cache_data, _discovery_cache_expires
@@ -790,7 +812,7 @@ async def research_question(question_id: str):
     return JSONResponse(question)
 
 
-@app.get("/api/cache")
+@operator.get("/api/cache")
 async def cache_stability():
     """Prompt-cache behavior over the last N agent runs.
 
@@ -802,7 +824,7 @@ async def cache_stability():
     return JSONResponse(cache_monitor.summary())
 
 
-@app.get("/api/diagnostic/context")
+@operator.get("/api/diagnostic/context")
 @limiter.limit("6/minute")
 async def diagnostic_context(request: Request):
     """Every prompt block rendered as a fresh scheduled run would see it
@@ -865,7 +887,7 @@ def _budget_response(budget: dict | None) -> JSONResponse:
     return JSONResponse({"status": "computing"}, status_code=202)
 
 
-@app.get("/api/context/budget")
+@operator.get("/api/context/budget")
 async def context_budget():
     """The last snapshot of the next run's context, weighed: model and
     window, every section with a token count, and the last real run's
@@ -875,7 +897,7 @@ async def context_budget():
     return _budget_response(_context_budget)
 
 
-@app.post("/api/context/budget/refresh")
+@operator.post("/api/context/budget/refresh")
 @limiter.limit("3/minute")
 async def context_budget_refresh(request: Request):
     """Recompose and recount now, then answer with the new snapshot. This
@@ -907,7 +929,7 @@ async def get_etiquette_stats():
     return await asyncio.to_thread(etiquette_board)
 
 
-@app.get("/api/memory/people")
+@operator.get("/api/memory/people")
 @limiter.limit("30/minute")
 async def memory_people(request: Request):
     """Account handles only; no per-person memory queries or graph projection."""
@@ -915,7 +937,7 @@ async def memory_people(request: Request):
     return await asyncio.to_thread(memory.list_user_handles)
 
 
-@app.get("/api/memory/graph")
+@operator.get("/api/memory/graph")
 @limiter.limit("10/minute")
 async def memory_graph_data(request: Request):
     """Return graph nodes and edges as JSON."""
@@ -937,6 +959,8 @@ async def memory_graph_data(request: Request):
             {"nodes": [], "edges": [], "error": str(e)}, status_code=500
         )
 
+
+app.include_router(operator)
 
 # --- frontend mount ---
 #

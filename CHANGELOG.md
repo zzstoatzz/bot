@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-12 — keep context previews private
+
+The diagnostic page could render scheduled prompt text for anonymous readers.
+Require operator authentication before reading or refreshing previews, memory,
+interaction-filtered discovery, cache details or token budgets.
+
 ## 2026-12-12 — make room for new people in discovery
 
 The same authors kept surfacing after Phi had filed them. Scheduled browsing

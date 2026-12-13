@@ -208,7 +208,8 @@ def test_budget_endpoint_serves_the_snapshot_and_recomputes_only_on_refresh(
 
     import bot.main as m
 
-    client = TestClient(m.app)
+    monkeypatch.setattr(m.settings, "control_token", "test")
+    client = TestClient(m.app, headers={"Authorization": "Bearer test"})
     agent = Mock()
     agent.render_context_budget = AsyncMock(return_value={"totals": {"prompt": 1}})
     poller = Mock()
