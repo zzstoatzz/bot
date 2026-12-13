@@ -184,3 +184,18 @@ recent study references. Run `study` for an on-demand session. The sound
 lab uses the render engine's dry note path, without arrangement, send or
 master gain. Its measurements describe the signal. A human still needs
 to listen to judge whether a change helps. No periodic job runs.
+
+### Replace a published Soundings take
+
+Pass a JSON Revision from bot.music.replacement on stdin to
+`deploy/heavypad/studio revise-release`. Supply previous and take IDs,
+sha256 of the approved WAV, article_cid of the reviewed public essay,
+the exact approved article (title, introduction, paragraphs) and request.
+This command is for the original artist and a matching public Soundings
+pair only. It retains prior versions locally. The regular track command
+refuses to mint another key for a descendant of a reserved take.
+
+The PDS commits both updates together using applyWrites with swapCommit.
+The appview and player can catch up separately. Verify both. If a reply
+is lost, repeat the identical input to reconcile. Conflicting records
+require review. Never replace the reservation to force a retry.

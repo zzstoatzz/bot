@@ -19,7 +19,7 @@ and listening notes private. Distinguish a proposed change from a confirmed
 one. Confirmation requires checking the new record at the same URI and
 verifying playback. A concurrent edit needs fresh review.
 
-Soundings currently publishes new tracks only. Leave replacement to the
+Only the host can update a Soundings track and its essay together. Leave replacement to the
 operator. Never substitute another upload, delete and repost, or bypass
 review through a generic record write. A blog edit does not change audio.
 

@@ -1,3 +1,4 @@
+import hashlib
 import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
@@ -6,7 +7,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from bot.music import meter, practice, release, session, studio, study
+from bot.music import meter, practice, release, replacement, session, studio, study
 from bot.music.engine import RATE, Score, render, wav
 from bot.ui.music import article
 
@@ -304,3 +305,91 @@ def test_lab_measures_attack_and_filter():
     )
     trial.lowpass_hz = 100
     assert practice.measure_tone(trial)["rms_dbfs"] < base["rms_dbfs"] - 10
+
+
+@pytest.fixture
+def revision(chosen):
+    old, _, _ = release.reserve(chosen)
+    child = studio.revise(chosen, "pulse", studio.Edit(bpm=99))["take"]
+    with studio.connect() as db:
+        db.execute("UPDATE releases SET cid='original'")
+        db.execute(
+            "INSERT INTO selections VALUES (?,?)",
+            (
+                child,
+                session.Selection(
+                    take=child, reasoning="pulse", description="new"
+                ).model_dump_json(),
+            ),
+        )
+    return replacement.Revision(
+        previous=chosen,
+        take=child,
+        sha256=hashlib.sha256(meter.master(render(studio.read(child)))).hexdigest(),
+        article_cid="essay",
+        article=release.Article(
+            title=old.title, introduction="Updated", paragraphs=["A turn."]
+        ),
+        request="approve this revision",
+    )
+
+
+async def test_revision_protects_prior_versions(revision, monkeypatch):
+    monkeypatch.setattr(replacement, "ready", AsyncMock())
+    with pytest.raises(ValueError, match="revise-release"):
+        release.reserve(revision.take)
+    with pytest.raises(ValueError, match="approval"):
+        await replacement.revise(revision)
+    studio.feedback(revision.take, "approve", "yes")
+    with pytest.raises(ValueError, match="mismatch"):
+        replacement.prepare(revision.model_copy(update={"sha256": "0" * 64}))
+    monkeypatch.setattr(
+        replacement, "snapshot", lambda _: ("head", {"cid": "changed"}, {})
+    )
+    with pytest.raises(ValueError, match="changed since review"):
+        await replacement.revise(revision)
+
+
+async def test_revision_atomic_write_and_lost_reply(revision, monkeypatch):
+    studio.feedback(revision.take, "approve", "yes")
+    old, _, new, audio = replacement.prepare(revision)
+    k = old.rkey
+    link = f"[Play on plyr.fm](https://next.plyr.fm/track/trk_{old.did.split(':')[-1]}.{k}) · [Read with the player](https://phi.zzstoatzz.io/music/{k})"
+    before = {
+        "$type": release.BLOG,
+        "title": old.title,
+        "visibility": "public",
+        "tags": ["soundings"],
+        "content": link,
+        "extension": True,
+    }
+    current = {"cid": "original", "value": old.record()}
+    essay = {"cid": "essay", "value": before}
+    client = Mock()
+    client.invoke_procedure.return_value.content = {"blob": new.record()["audioBlob"]}
+    monkeypatch.setattr(replacement, "bot_client", SimpleNamespace(client=client))
+    monkeypatch.setattr(replacement, "ready", AsyncMock())
+    monkeypatch.setattr(
+        replacement, "snapshot", lambda _: ("head", current.copy(), essay.copy())
+    )
+    monkeypatch.setattr(replacement, "projection", Mock(return_value={}))
+    judge = AsyncMock()
+    monkeypatch.setattr(replacement, "authorize", judge)
+
+    def apply(payload):
+        assert payload.swap_commit == "head"
+        track, blog = payload.writes
+        assert track.rkey == blog.rkey == old.rkey
+        assert track.value == new.record() and blog.value["extension"]
+        current.update(cid="revised", value=track.value)
+        essay.update(cid="edited", value=blog.value)
+        raise TimeoutError
+
+    client.com.atproto.repo.apply_writes.side_effect = apply
+    with pytest.raises(TimeoutError):
+        await replacement.revise(revision)
+    await replacement.revise(revision)
+    assert judge.await_count == 2
+    client.com.atproto.repo.apply_writes.assert_called_once()
+    assert release.reserve(revision.take) == (new, audio, "revised")
+    assert release.reserve(revision.previous)[2] == "original"

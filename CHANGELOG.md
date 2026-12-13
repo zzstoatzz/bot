@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — revise a track and essay in place
+
+Retain prior versions, match the approved WAV and commit both updates against a checked PDS head. Refuse accidental duplicate releases of derived takes.
+
 ## 2026-12-13 — distinguish a revision from a new song
 
 Teach Phi to retain private versions and propose replacing eligible audio at the same track URI. The release command remains create-only.

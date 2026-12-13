@@ -279,3 +279,10 @@ only embeds the matching Phi track. It has no studio or inbox access.
 New releases also require an affirmative human listening decision on the
 selected take. Host-only feedback can withdraw approval. A child take starts
 unreviewed. Neither model selection nor a timed comment grants approval.
+
+The same host-only boundary covers revise-release. Require a selected
+descendant, fresh human approval, exact preview SHA-256 and the reviewed
+article CID. Judge both public actions. Refuse changes to the prior track,
+including added restrictions or unfamiliar fields. Write both existing
+records in one repo commit conditional on the head read before either
+record. No general tool or raw MCP mutation can initiate this command.

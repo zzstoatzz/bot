@@ -7,7 +7,7 @@ module=bot.music.session
 mount=("$dir:/data/soundings")
 case "${1:-}" in
   study|imagine) mount=("$HOME/.local/state/phi/data:/data") ;;
-  track|article|revise-article|feedback|goal) ;;
+  track|article|revise-article|revise-release|feedback|goal) ;;
   *) mount+=("$HOME/.local/state/phi/data/memory.sqlite3:/data/memory.sqlite3:ro") ;;
 esac
 volumes=()
@@ -15,6 +15,7 @@ for path in "${mount[@]}"; do volumes+=(--volume "$path"); done
 if [[ ${1:-} == track || ${1:-} == article || ${1:-} == revise-article ]]; then
   module=bot.music.release
 fi
+if [[ ${1:-} == revise-release ]]; then module=bot.music.replacement; fi
 : "${1:?provide a musical brief or release command}"
 docker run -i --rm --name phi-studio --network host --cpus=1 --memory=1g \
   --env-file <(grep -E '^(BLUESKY_HANDLE|BLUESKY_PASSWORD|OPENAI_API_KEY|OPENROUTER_API_KEY|ANTHROPIC_API_KEY|VOICE_RESET|AGENT_MODEL|POLICY_MODEL)=' "$HOME/.config/phi/env") --env BOT_NAME=phi --env OPENBLAS_NUM_THREADS=1 \

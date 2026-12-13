@@ -165,3 +165,4 @@ Miller Puckette's textbook and measure individual sounds without publishing.
 The music-revisions skill distinguishes private take ancestry from changes
 to an existing public track. The composer sees the same distinction in its
 instrument reference. Neither grants a write capability.
+The revision skill describes the operator-only paired release command.

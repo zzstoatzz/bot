@@ -31,6 +31,13 @@ def reserve(take: str) -> tuple[Release, bytes, str]:
             params = json.loads(row["reservation"])
             params["tags"] = tuple(params["tags"])
             return Release(**params), row["audio"], row["cid"]
+        if db.execute(
+            """WITH RECURSIVE ancestry(id) AS (
+            SELECT parent FROM takes WHERE id=? UNION SELECT t.parent FROM takes t JOIN ancestry a ON t.id=a.id)
+            SELECT 1 FROM ancestry JOIN releases ON take=id""",
+            (take,),
+        ).fetchone():
+            raise ValueError("Use revise-release for a descendant of a reserved take")
         row = db.execute(
             "SELECT selection FROM selections WHERE take=?", (take,)
         ).fetchone()
