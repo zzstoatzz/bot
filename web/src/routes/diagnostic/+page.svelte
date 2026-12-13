@@ -2,15 +2,9 @@
 	import '$lib/reading.css';
 	import { onMount } from 'svelte';
 	type MapData = { checked_at: string | null; sources: Record<string,string> };
-	const paths = [
-		{ key:'discovery_pool', title:'Discovery', input:'Public likes', model:'Liked posts', asset:'Reading pool', gate:'30+ authors', use:'Explore', local:'Prior exchanges and people notes', detail:'Phi skips people she has filed, then fills up to 30 places. On notifications she ranks by topic and reads three authors. Private messages skip discovery.',check:'Each sample needs text and a matching author ID. A short pool blocks publication.' },
-		{ key:'fastmcp_triage', title:'FastMCP', input:'GitHub activity', model:'dbt cohorts', asset:'PR history', gate:'Valid cohorts', use:'Weekly review', local:'Phi’s question and time window', detail:'Phi reads how long contributors wait for a response and which pull requests are still open. Prefect Cloud handles maintainer triage.',check:'Dagster checks the report date and complete cohorts. The floor can read only the aggregate.' }
-	];
-	let selected = $state(0);
 	let data = $state<MapData | null>(null);
 	let failed = $state(false);
 	let now = $state(Date.now());
-	const route = $derived(paths[selected]);
 	const age = $derived(data?.checked_at ? Math.max(0, Math.floor((now - Date.parse(data.checked_at))/60000)) : null);
 	const stamp = $derived(failed ? 'Update unavailable' : !data ? 'Checking publication…' : age===null ? 'Waiting for first check' : (age>=180?'Overdue · ':'Checked · ')+(age<1?'just now':age<60?age+' min ago':Math.floor(age/60)+' h ago'));
 	const groups = $derived([...new Set(Object.values(data?.sources ?? {}))].sort());
@@ -38,25 +32,22 @@
 <main class="reading-page">
  <div class="reading-inner">
 	<header class="page-heading"><h1>Context map</h1><a href="/operator#current-context">Operator console ↗</a></header>
-	<p class="intro">How Phi decides what to read</p>
-	<div class="switch">
-		{#each paths as item,i}
-			<button aria-pressed={i===selected} onclick={()=>selected=i}>{item.title}</button>
-		{/each}
+	<p class="intro">How Phi discovers people</p>
+	<div class="publication">
 		<span class:warn={failed || age===null || age>=180} title={data?.checked_at ?? ''} role="status">{stamp}</span>
 	</div>
 	<section class="map" aria-label="From source to reader">
 		<div class="track">
-			<div><small>Source</small><strong>{route.input}</strong><em>Public records</em></div>
-			<div><small>Hub</small><strong>{route.model}</strong><em>Hourly export</em></div>
-			<div class="checked"><small>Dagster</small><strong>{route.asset}</strong><em>{route.gate}</em></div>
-			<div class="private"><small>Phi</small><strong>{route.use}</strong><em>Private context</em></div>
+			<div><small>Source</small><strong>Public likes</strong><em>Public records</em></div>
+			<div><small>Hub</small><strong>Liked posts</strong><em>Hourly export</em></div>
+			<div class="checked"><small>Dagster</small><strong>Reading pool</strong><em>30+ authors</em></div>
+			<div class="private"><small>Phi</small><strong>Explore</strong><em>Private context</em></div>
 		</div>
-		<div class="branch"><span>Local input</span> {route.local}</div>
+		<div class="branch"><span>Local input</span> Prior exchanges and people notes</div>
 	</section>
 	<div class="explain">
-		<article><h2>What passes</h2><p>{route.check} A failed check leaves the last good snapshot in place. Hub stops serving it after three hours.</p></article>
-		<article><h2>What stays with Phi</h2><p>{route.detail}</p></article>
+		<article><h2>What passes</h2><p>Each sample needs text and a matching author ID. A short pool blocks publication. A failed check leaves the last good snapshot in place. Hub stops serving it after three hours.</p></article>
+		<article><h2>What stays with Phi</h2><p>Phi skips people she has filed, then fills up to 30 places. On notifications she ranks by topic and reads three authors. Private messages skip discovery.</p></article>
 	</div>
 	<section class="index">
 		<h2>Source directory</h2>
@@ -79,13 +70,12 @@
 <style>
  a {color:var(--scan-hot)}
  .reading-page .intro{font-size:clamp(20px,2.8vw,32px);letter-spacing:-.035em}
- .switch,.links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
- .switch{margin:16px 0}
+ .publication,.links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+ .publication{margin:16px 0}
  button{font:inherit;cursor:pointer;border:1px solid #40515c;padding:9px 18px;min-height:44px;background:#101922;color:var(--text);border-radius:5px;text-transform:none;letter-spacing:normal}
- .switch button[aria-pressed=true]{border-color:var(--scan-hot);background:#18343e;color:#b9eef9}
  button:hover,button:focus-visible{border-color:var(--hud-hot)}
- .switch span{margin-left:auto;color:#8fdbb5;font:13px var(--font-mono)}
- .switch span.warn{color:var(--warn-hot)}
+ .publication span{margin-left:auto;color:#8fdbb5;font:13px var(--font-mono)}
+ .publication span.warn{color:var(--warn-hot)}
  .map{padding:34px 26px 24px;background:radial-gradient(circle,#32414b80 1px,transparent 1px) 0 0/16px 16px,#0a121b;border-block:1px solid #344854}
  .track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4%}
  .track>div{position:relative;padding:14px;background:#101d29;border:1px solid #456272;border-top:3px solid #79baca;border-radius:4px;display:grid;align-content:center}
@@ -111,7 +101,7 @@
  .links{padding:4px 0 30px;gap:20px}
  @media(max-width:760px){
  .page-heading a{font-size:13px;text-align:right}
- .switch span{margin:0;width:100%}
+ .publication span{margin:0;width:100%}
  .map{padding:16px}
  .track{grid-template-columns:1fr;gap:18px}
  .track>div{grid-template-columns:66px 1fr;align-items:center;padding:8px 12px;border-top-width:1px;border-left-width:3px}

@@ -23,7 +23,7 @@ receipts: dict[str, dict] = {}
 registered: list[str] = []
 references: dict[str, set[str]] = {}
 _refresh = asyncio.Lock()
-ASSETS = ("discovery_pool", "fastmcp_triage")
+ASSETS = ("discovery_pool",)
 SOURCES = {
     "account",
     "operator",
@@ -35,7 +35,6 @@ SOURCES = {
     "memory",
     "published",
     "library",
-    "contributor_history",
 }
 
 
@@ -97,8 +96,6 @@ async def read_asset(asset: str) -> dict:
             references[asset] = {
                 p["uri"] for a in data["authors"] for p in a.get("sample_posts", [])
             }
-        elif not preview.get() and asset == "fastmcp_triage":
-            references[asset] = {row["url"] for row in data["stuck"]}
     except Exception as exc:
         if not preview.get():
             receipts.setdefault(asset, {})["last_error"] = type(exc).__name__
@@ -122,7 +119,7 @@ async def refresh_catalog():
             bindings = {
                 name: src
                 for name, src in data["bindings"].items()
-                if name in registered + ["fastmcp_triage"] and src in SOURCES
+                if name in registered and src in SOURCES
             }
             assets = {
                 name: timestamp(data["assets"][name]["changed_at"]) for name in ASSETS

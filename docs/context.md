@@ -5,9 +5,7 @@
 ```mermaid
 flowchart LR
   DB[Hourly dbt and Hub export] --> D[Discovery candidates]
-  DB --> H[Contributor history]
-  D --> G{Both checks pass?}
-  H --> G
+  D --> G{Enough readable authors?}
   G -->|yes| S[Atomic private snapshot]
   G -->|no| L[Keep previous snapshot]
   S --> M[Scoped Hub MCP]
@@ -21,12 +19,11 @@ flowchart LR
 In zzstoatzz.io/my-prefect-server, hub_dagster/context.py defines the
 Dagster assets and checks. packages/mps/src/mps/alerts/projections.py
 defines the bounded inputs and hub.py authorizes each read. A failed check
-holds back both products. After three hours Hub refuses stale payloads.
+holds back publication. After three hours Hub refuses stale payloads.
 A publication time records successful processing, not upstream recency.
 
 In src/bot/core/context_pipeline.py, read_asset uses the existing private
 connection. discovery_pool.py applies relationship and notebook filters.
-fastmcp_triage.py reads history on demand. Prefect Cloud still owns triage.
 agent.py binds run-local blocks, memoized once within a run. Keep private
 messages, notebook contents and live decisions here. Do not send them to
 Dagster, including in logs, check metadata or exception text.

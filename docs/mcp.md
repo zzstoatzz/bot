@@ -104,7 +104,7 @@ which extracted text was read, not that extraction reproduced the entire page.
 
 ## Hub context
 
-See [context](context.md) for the checked discovery and FastMCP projections,
+See [context](context.md) for the checked discovery projection,
 role boundaries and failure handling.
 
 ## Discovery

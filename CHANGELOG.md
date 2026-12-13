@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-12 — leave FastMCP triage to Prefect Cloud
+
+Retire the weekly watch, its tool and health probe. The context map now follows discovery alone.
+
 ## 2026-12-12 — trace context without publishing prompts
 
 Read checked discovery and FastMCP history from Hub. Show the wiring on

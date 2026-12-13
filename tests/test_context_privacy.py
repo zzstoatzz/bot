@@ -143,13 +143,21 @@ def test_page_names_only_in_private_report(tmp_path, monkeypatch):
     from bot.memory import notebook
 
     monkeypatch.setattr(main.settings, "memory_notebook_path", str(tmp_path / "pages"))
-    link = "https://github.com/PrefectHQ/fastmcp/pull/12"
-    monkeypatch.setattr(cp, "references", {"fastmcp_triage": {link}})
+    link = "at://did:plc:example/app.bsky.feed.post/abc123"
+    monkeypatch.setattr(cp, "references", {"discovery_pool": {link}})
     notebook.write_page("private/reference", link, 0)
     assert cp.private_report()["cited_pages"] == {
-        "fastmcp_triage": ["private/reference"]
+        "discovery_pool": ["private/reference"]
     }
     assert "private/reference" not in str(cp.status())
     assert link not in str(cp.public_map())
     notebook.write_page("private/reference", "revised", 1)
-    assert cp.private_report()["cited_pages"] == {"fastmcp_triage": []}
+    assert cp.private_report()["cited_pages"] == {"discovery_pool": []}
+
+
+async def test_only_discovery_is_readable_as_context():
+    from bot.core import context_pipeline as cp
+
+    assert cp.ASSETS == ("discovery_pool",)
+    with pytest.raises(ValueError, match="Unknown asset"):
+        await cp.read_asset("fastmcp_triage")

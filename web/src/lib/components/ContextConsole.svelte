@@ -12,7 +12,7 @@
  let timer:ReturnType<typeof setInterval>|undefined;
  let end:ReturnType<typeof setTimeout>|undefined;
  let sequence=0;
- const streams=[['discovery_pool','Discovery'],['fastmcp_triage','FastMCP'],['context_catalog','Catalog']];
+ const streams=[['discovery_pool','Discovery'],['context_catalog','Catalog']];
  function date(value?:string|null){return value?new Date(value).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'—'}
  function reset(){
    sequence++;
@@ -70,8 +70,8 @@
  <p>Changes track published content. Reads and failures cover this process only. A dash means no observation. Rechecking fetches metadata without running a model or rebuilding Hub.</p>
  {#if info.unmapped.length}<p class="warn">Missing bindings · {info.unmapped.join(', ')}</p>{/if}
  <details>
- <summary>Run-local context · {Object.keys(info.sources).filter(k=>k!=='fastmcp_triage').length} blocks</summary>
- {#each Object.entries(info.sources).filter(([key])=>key!=='fastmcp_triage') as [key,source]}
+ <summary>Run-local context · {Object.keys(info.sources).length} blocks</summary>
+ {#each Object.entries(info.sources) as [key,source]}
   {@const record=info.activity['block/'+key]}
   <div class="block"><span>{key.replaceAll('_',' ')}</span><span>{source.replaceAll('_',' ')}</span><span>{record?.state??'unseen'}</span><span>{date(record?.read_at)}</span></div>
  {/each}
