@@ -1,7 +1,7 @@
 from typing import Literal, Self
 
 from atproto_client.models.string_formats import Did, Handle
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, HttpUrl, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from bot.logging_config import setup_logging
@@ -160,6 +160,10 @@ class Settings(BaseSettings):
     noti_mcp_url: str | None = None
     noti_mcp_token: SecretStr | None = None
     noti_dm_enabled: bool = False
+    platform_mcp_enabled: bool = False
+    platform_mcp_host: str | None = None
+    platform_mcp_url: HttpUrl | None = None
+    platform_mcp_token: SecretStr | None = None
     recovery_mcp_url: str | None = None
     recovery_mcp_token: SecretStr | None = None
 
@@ -407,6 +411,32 @@ class Settings(BaseSettings):
 
     # Logfire
     logfire: LogfireSettings = Field(default_factory=LogfireSettings)
+
+    @model_validator(mode="after")
+    def validate_platform_mcp(self) -> Self:
+        url = self.platform_mcp_url
+        if url is not None and (
+            (
+                url.scheme != "https"
+                and not (url.scheme == "http" and url.host == "127.0.0.1")
+            )
+            or url.username is not None
+            or url.password is not None
+            or url.query is not None
+            or url.fragment is not None
+        ):
+            raise ValueError(
+                "PLATFORM_MCP_URL requires HTTPS or IPv4 loopback without credentials, query or fragment"
+            )
+        if self.platform_mcp_enabled:
+            if url is None:
+                raise ValueError("PLATFORM_MCP_URL required for Platform MCP")
+            if (
+                not self.platform_mcp_token
+                or len(self.platform_mcp_token.get_secret_value().strip()) < 32
+            ):
+                raise ValueError("PLATFORM_MCP_TOKEN required for Platform MCP")
+        return self
 
     @model_validator(mode="after")
     def derive_health_stale_after(self) -> Self:
