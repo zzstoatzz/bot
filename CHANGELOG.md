@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — watch noti privately
+
+Filter routine activity before model review and measure interruption decisions for a day before enabling private receipts. No inbox payload goes to the public agent.
+
 ## 2026-12-12 — focus each system view
 
 Show a distinct example path for each architecture view. Keep the inspector, connections and component index within the chosen view.

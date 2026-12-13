@@ -43,6 +43,7 @@ from bot.core.tool_usage import board as tool_usage_board
 from bot.logging_config import _clear_uvicorn_handlers
 from bot.memory import NamespaceMemory
 from bot.memory.namespace_memory import summary_is_current
+from bot.services.noti_events import start_noti_watch
 from bot.services.notification_poller import NotificationPoller
 from bot.services.recovery_events import start_recovery_watch
 from bot.services.typesafe import close_client as close_typesafe_client
@@ -98,6 +99,7 @@ async def lifespan(app: FastAPI):
     await poller.start()
     watchdog_task = asyncio.create_task(watchdog.run(), name="watchdog")
     catalog_task = asyncio.create_task(context_catalog_loop(), name="context-catalog")
+    noti_watch = start_noti_watch()
     recovery_watch = start_recovery_watch()
 
     # Tail phi's own repo commits from jetstream: [RECENT OPERATIONS] renders
@@ -143,6 +145,9 @@ async def lifespan(app: FastAPI):
     logger.info("shutting down phi")
     watchdog_task.cancel()
     catalog_task.cancel()
+    if noti_watch:
+        noti_watch.cancel()
+        await asyncio.gather(noti_watch, return_exceptions=True)
     if recovery_watch:
         recovery_watch.cancel()
         await asyncio.gather(recovery_watch, return_exceptions=True)

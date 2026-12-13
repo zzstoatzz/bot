@@ -157,6 +157,9 @@ class Settings(BaseSettings):
         "polls — firings arrive by webhook push (/api/alerts); the poll "
         "catches missed deliveries and drives quiet-close",
     )
+    noti_mcp_url: str | None = None
+    noti_mcp_token: SecretStr | None = None
+    noti_dm_enabled: bool = False
     recovery_mcp_url: str | None = None
     recovery_mcp_token: SecretStr | None = None
 

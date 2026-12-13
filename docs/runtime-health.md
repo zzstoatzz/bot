@@ -29,3 +29,15 @@ Set `RECOVERY_MCP_URL` to the alerts service's `/phi/mcp` and
 watch. Poll failures retain the cursor in the operator report database.
 Phi respects pause and operator override, probes Pollz again, and records
 the private DM through the existing receipt ledger.
+
+## Private noti watch
+
+Set NOTI_MCP_URL to https://noti-mcp-zig.fastmcp.app/mcp and NOTI_MCP_TOKEN
+to a dedicated read-only workspace token. Remove both to disable. The first poll
+starts at head. Inspect started, last_poll and cursor in noti_watch and aggregate
+mode/action counts in noti_decisions in the private operator reports database.
+Reasons expire after 30 days of activity. Keep them out of public surfaces.
+After reviewing a day of decisions, set NOTI_DM_ENABLED=true and restart.
+Events logged before the first 24 hours or over an hour old stay silent.
+Pause, voice reset and operator override suspend processing. The classifier
+has no tools. Only an allowed private report can reach the operator.
