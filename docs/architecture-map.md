@@ -17,7 +17,9 @@ remembered material, not a map of the software that handles it.
   records and does not check external service health. External source references
   describe reviewed repository contracts, not a verified remote deployment.
 - `web/src/lib/architecture.ts` validates the response once. The Svelte page
-  opens on a focused input/component/output model with a collapsible subsystem index. Nodes use
+  opens on the agent loop, prompt assembly or policy judge depending on the view.
+  The component index and both ends of each connection use the same tag filter.
+  Each example path requires two reviewed, implemented edges. Nodes use
   content-sized layout; connections carry labels rather than crossing the overview.
   The source view exposes package dependencies separately from semantic flow.
 

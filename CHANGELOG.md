@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-12 — focus each system view
+
+Show a distinct example path for each architecture view. Keep the inspector, connections and component index within the chosen view.
+
 ## 2026-12-12 — map capabilities by purpose
 
 Group the live inventory so visitors can explore what Phi can do before opening individual tools and skills. Refresh on return and every five minutes while visible.

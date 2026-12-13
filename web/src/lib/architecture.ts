@@ -37,3 +37,38 @@ export async function getArchitecture(): Promise<Architecture> {
 	if (!response.ok) throw new Error(`Architecture unavailable (${response.status})`);
 	return parseArchitecture(await response.json());
 }
+
+export const views = [
+	{ id: 'all', label: 'Whole system', path: ['context', 'agent', 'tools'] },
+	{ id: 'memory', label: 'Memory & context', path: ['memory', 'context', 'agent'] },
+	{ id: 'delivery', label: 'Public delivery', path: ['override', 'judge', 'publication'] },
+	{ id: 'source', label: 'Python source', path: [] },
+] as const;
+
+export type ArchitectureView = (typeof views)[number];
+
+export function architectureView<Node extends Pick<Component, 'id' | 'tags'>>(
+	model: { nodes: Node[]; edges: Architecture['edges'] } | null,
+	view: ArchitectureView,
+	selected = '',
+) {
+	const nodes = model?.nodes.filter((n) => view.id === 'all' || n.tags.includes(view.id)) ?? [];
+	const byId = new Map(nodes.map((n) => [n.id, n]));
+	const edges = model?.edges.filter((e) => byId.has(e.source) && byId.has(e.target)) ?? [];
+	const path = view.path.map((id) => byId.get(id)).filter((n): n is Node => !!n);
+	const connected =
+		view.path.length === path.length &&
+		path.every(
+			(n, i) =>
+				i === 0 ||
+				edges.some((e) => !e.planned && e.source === path[i - 1].id && e.target === n.id),
+		);
+	const active = byId.get(selected) ?? byId.get(view.path[1] ?? '') ?? nodes[0];
+	return {
+		nodes,
+		active,
+		path: connected ? path : [],
+		incoming: edges.filter((e) => e.target === active?.id),
+		outgoing: edges.filter((e) => e.source === active?.id),
+	};
+}
