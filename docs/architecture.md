@@ -199,3 +199,11 @@ The PDS commits both updates together using applyWrites with swapCommit.
 The appview and player can catch up separately. Verify both. If a reply
 is lost, repeat the identical input to reconcile. Conflicting records
 require review. Never replace the reservation to force a retry.
+
+### Open music research
+
+Run `deploy/heavypad/studio research` for a subject Phi chooses, or append
+a public topic as an argument. Only that session receives the existing
+Tavily key. A run can follow its own leads across the web. Only pages read
+in that run can become citations. The host saves the resulting private note
+for later study. There is no recurring job or publishing step.

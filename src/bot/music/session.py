@@ -76,10 +76,14 @@ async def identity(phi: PhiAgent) -> str:
     )
 
 
-async def learn():
+async def learn(topic: str | None = None):
     phi = PhiAgent()
     await ready()
-    result, sources, seen = await study.research(phi, await identity(phi), DID)
+    persona = await identity(phi)
+    if topic is None:
+        result, sources, seen = await study.research(phi, persona, DID)
+    else:
+        result, sources, seen = await study.explore(phi, persona, topic)
     if isinstance(result, study.Pass):
         print(result.model_dump_json())
         return
@@ -213,6 +217,8 @@ if __name__ == "__main__":
                     )
                 )
             )
+        elif sys.argv[1] == "research":
+            asyncio.run(learn(" ".join(sys.argv[2:])))
         elif sys.argv[1] == "study":
             asyncio.run(learn())
         elif sys.argv[1] in {"imagine", "develop"}:

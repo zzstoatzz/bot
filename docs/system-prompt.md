@@ -166,3 +166,7 @@ The music-revisions skill distinguishes private take ancestry from changes
 to an existing public track. The composer sees the same distinction in its
 instrument reference. Neither grants a write capability.
 The revision skill describes the operator-only paired release command.
+
+The Soundings research agent uses public identity and an optional public
+topic. Only web_search and read_web_page are offered. Search snippets are
+leads. Reading an interview is not hearing a record.

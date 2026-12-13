@@ -285,3 +285,8 @@ The ordinary notebook tools can revisit the same pages. Keep these private.
 The host keeps learning goals and study revision references in takes.db.
 Only the host can change a goal. Retiring one leaves authored notebook
 pages intact. No goal or study history is supplied to the article writer.
+
+Open music research cannot recall notebook cues, practice goals, listening
+history or private memory while forming web queries. The host resolves
+source IDs against that run's captures and saves a new music page after
+the search agent exits. The existing study session can then revisit it.

@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-13 — let Phi research music on the open web
+
+Reuse the public search and reading tools in a bounded studio session with private recall disabled. Save citations only from pages read in that run.
+
 ## 2026-12-13 — revise a track and essay in place
 
 Retain prior versions, match the approved WAV and commit both updates against a checked PDS head. Refuse accidental duplicate releases of derived takes.

@@ -52,6 +52,7 @@ class PhiDeps:
     run_cache: dict[str, str] = field(default_factory=dict)
     library_revision: int | None = None
     web_sources: dict[str, WebSourceCapture] = field(default_factory=dict)
+    include_notebook_cues: bool = True
     private_message_id: str = ""
     private_message_context: str = ""
     # Everything this run loaded that only some people may read. Appended by

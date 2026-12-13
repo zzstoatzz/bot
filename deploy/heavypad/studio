@@ -4,9 +4,11 @@ export DOCKER_HOST=unix:///var/run/docker.sock
 dir="$HOME/.local/state/phi/data/soundings"
 mkdir -p -m 700 "$dir"
 module=bot.music.session
+research_key=""
+if [[ ${1:-} == research ]]; then research_key="|TAVILY_API_KEY"; fi
 mount=("$dir:/data/soundings")
 case "${1:-}" in
-  study|imagine) mount=("$HOME/.local/state/phi/data:/data") ;;
+  study|imagine|research) mount=("$HOME/.local/state/phi/data:/data") ;;
   track|article|revise-article|revise-release|feedback|goal) ;;
   *) mount+=("$HOME/.local/state/phi/data/memory.sqlite3:/data/memory.sqlite3:ro") ;;
 esac
@@ -18,7 +20,7 @@ fi
 if [[ ${1:-} == revise-release ]]; then module=bot.music.replacement; fi
 : "${1:?provide a musical brief or release command}"
 docker run -i --rm --name phi-studio --network host --cpus=1 --memory=1g \
-  --env-file <(grep -E '^(BLUESKY_HANDLE|BLUESKY_PASSWORD|OPENAI_API_KEY|OPENROUTER_API_KEY|ANTHROPIC_API_KEY|VOICE_RESET|AGENT_MODEL|POLICY_MODEL)=' "$HOME/.config/phi/env") --env BOT_NAME=phi --env OPENBLAS_NUM_THREADS=1 \
+  --env-file <(grep -E "^(BLUESKY_HANDLE|BLUESKY_PASSWORD|OPENAI_API_KEY|OPENROUTER_API_KEY|ANTHROPIC_API_KEY|VOICE_RESET|AGENT_MODEL|POLICY_MODEL${research_key})=" "$HOME/.config/phi/env") --env BOT_NAME=phi --env OPENBLAS_NUM_THREADS=1 \
   ${STUDIO_MODEL:+--env "AGENT_MODEL=$STUDIO_MODEL"} \
   "${volumes[@]}" "$(docker inspect --format '{{.Image}}' phi)" \
   python -m "$module" "$@"

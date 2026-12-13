@@ -240,3 +240,21 @@ async def test_web_read_reopens_notes_outside_the_source_text(monkeypatch, tmp_p
     result = json.loads(await tool(context(), url))
     assert result["content"] == "historical comment"
     assert "protocol/notes (revision 1)" in result["notebook_cue"]
+
+
+async def test_public_research_omits_private_page_cues(monkeypatch):
+    def fail(_):
+        raise AssertionError("No private notebook recall during public research")
+
+    monkeypatch.setattr(search, "source_cue", fail)
+    tool = reader(
+        monkeypatch,
+        lambda request: httpx.Response(
+            200, json={"results": [{"raw_content": "essay"}]}
+        ),
+    )
+    ctx = context()
+    ctx.deps.include_notebook_cues = False
+    page = json.loads(await tool(ctx, "https://example.org/essay"))
+    assert "notebook_cue" not in page
+    assert ctx.deps.web_sources[page["source_id"]].content == "essay"

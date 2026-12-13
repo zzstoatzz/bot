@@ -323,7 +323,9 @@ def register(agent):
                     captured_at=datetime.now(UTC).isoformat(),
                     content_sha256=sha256(content.encode("utf-8")).hexdigest(),
                     content=content,
-                    notebook_cue=await asyncio.to_thread(source_cue, url),
+                    notebook_cue=await asyncio.to_thread(source_cue, url)
+                    if ctx.deps.include_notebook_cues
+                    else "",
                 )
                 ctx.deps.web_sources[source_id] = source
                 return captured_page_slice(source_id, source, offset)

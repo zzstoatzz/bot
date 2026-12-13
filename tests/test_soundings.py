@@ -6,7 +6,10 @@ from unittest.mock import AsyncMock, Mock
 import numpy as np
 import pytest
 from pydantic import ValidationError
+from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.models.function import FunctionModel
 
+from bot.config import settings
 from bot.music import meter, practice, release, replacement, session, studio, study
 from bot.music.engine import RATE, Score, render, wav
 from bot.ui.music import article
@@ -393,3 +396,21 @@ async def test_revision_atomic_write_and_lost_reply(revision, monkeypatch):
     client.com.atproto.repo.apply_writes.assert_called_once()
     assert release.reserve(revision.take) == (new, audio, "revised")
     assert release.reserve(revision.previous)[2] == "original"
+
+
+async def test_music_research_only_has_public_readers(score, monkeypatch):
+    study.notebook.write_page("music/private", "listener secret", 0)
+    practice.goal("operator secret")
+
+    def reply(messages, info):
+        assert "secret" not in str(messages)
+        assert {t.name for t in info.function_tools} == {"web_search", "read_web_page"}
+        output = next(t for t in info.output_tools if t.name.endswith("Pass"))
+        return ModelResponse(
+            parts=[ToolCallPart(output.name, {"reason": "No sources"})]
+        )
+
+    monkeypatch.setattr(settings, "agent_model", FunctionModel(reply))
+    monkeypatch.setattr(settings, "turbopuffer_api_key", None)
+    output, sources, _ = await study.explore(session.PhiAgent(), "persona", "subject")
+    assert isinstance(output, study.Pass) and not sources
