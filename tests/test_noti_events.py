@@ -105,12 +105,18 @@ async def test_blocker_requires_direct_contact(monkeypatch, category, direct, ac
     assert decision.action == action
 
 
-async def test_labelled_delivery_check_is_deduplicated(feed):
+async def test_labelled_delivery_check_is_deduplicated(feed, monkeypatch):
+    judge = AsyncMock(return_value={"verdict": "allow"})
+    monkeypatch.setattr(n, "check_action", judge)
     _, send = feed
     n.state()
     for _ in range(2):
         assert await n.handle("note:noti-test-42", {}, True, "phi")
     send.assert_awaited_once()
     assert send.await_args.args[1].startswith("Private delivery test")
-    assert await n.handle("note:noti-42", {}, True, "phi")
-    assert send.await_args.args[1].startswith("Check your noti inbox")
+    assert "explicitly requested" in judge.await_args_list[-1].kwargs["provenance"]
+    assert "42" not in send.await_args.args[1]
+    assert await n.handle("note:noti-42", {"test": True}, True, "phi")
+    assert "delivery test" not in judge.await_args_list[-1].kwargs["provenance"]
+    assert "https://noti.waow.tech/" in send.await_args.args[1]
+    assert "42" not in send.await_args.args[1]
