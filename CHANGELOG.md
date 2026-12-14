@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-14 — share the Cellar host for Platform MCP
+
+Keep provider access local. Forward only typed alert metadata to a durable MCP Events journal with independent writer, test and subscriber permissions.
+
 ## 2026-12-14 — recognize direct reports of blocked users
 
 Catch active product blockers without requiring urgent wording. Keep ordinary activity quiet and label operator delivery tests separately.

@@ -1,0 +1,16 @@
+[Unit]
+Description=Outbound sanitized Platform alerts
+After=alerts-mcp.service
+
+[Service]
+WorkingDirectory=%h/.local/state/platform-relay
+EnvironmentFile=%h/.config/platform/relay.env
+ExecStart=%h/.local/bin/uv run --offline --no-project --with httpx==0.28.1 python relay.py
+Restart=on-failure
+RestartSec=30
+UMask=0077
+NoNewPrivileges=true
+MemoryMax=128M
+
+[Install]
+WantedBy=default.target

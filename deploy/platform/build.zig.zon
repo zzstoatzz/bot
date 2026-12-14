@@ -1,0 +1,17 @@
+.{
+    .name = .platform_mcp,
+    .fingerprint = 0x17bd3a2a726e5968,
+    .version = "0.0.0",
+    .dependencies = .{
+        .mcp = .{
+            .url = "https://tangled.org/zzstoatzz.io/mcp/archive/13318caf51c17ce782407077da305bd178ead5e5.tar.gz",
+            .hash = "mcp-0.0.1-skQ_hJiuEQBwGpQm0OfmyqGxaiBHuH7XpbgRkNxagj0C",
+        },
+        .zeldi = .{
+            .url = "https://tangled.org/zzstoatzz.io/zeldi/archive/422728ff3d87ac8accf9eca749c58c75bc22d058.tar.gz",
+            .hash = "zeldi-0.1.1-XaMbKVl1CwBjEmdi0jIibyYbwmR2n6oPbJe5lfm5fXit",
+        },
+    },
+    .minimum_zig_version = "0.17.1",
+    .paths = .{ "build.zig", "build.zig.zon", "cell.zig", "patch-sdk.sh" },
+}
