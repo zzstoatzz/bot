@@ -80,3 +80,37 @@ async def test_pause_before_send_and_policy_block(feed, monkeypatch):
     await n.poll_once(AsyncMock(), "phi")
     assert n.state()["cursor"] == "2"
     send.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "category,direct,action",
+    [
+        ("blocked_user", True, "ping"),
+        ("blocked_user", False, "skip"),
+        ("blocked_user", "true", "skip"),
+        ("routine", True, "skip"),
+        ("urgent", False, "ping"),
+    ],
+)
+async def test_blocker_requires_direct_contact(monkeypatch, category, direct, action):
+    run = AsyncMock(
+        return_value=SimpleNamespace(
+            output=n.Assessment(category=category, reason="test")
+        )
+    )
+    monkeypatch.setattr(n.Agent, "run", run)
+    decision = await n.decide(
+        {"shown": True, "direct": direct, "kind": "mention"}, "phi"
+    )
+    assert decision.action == action
+
+
+async def test_labelled_delivery_check_is_deduplicated(feed):
+    _, send = feed
+    n.state()
+    for _ in range(2):
+        assert await n.handle("note:noti-test-42", {}, True, "phi")
+    send.assert_awaited_once()
+    assert send.await_args.args[1].startswith("Private delivery test")
+    assert await n.handle("note:noti-42", {}, True, "phi")
+    assert send.await_args.args[1].startswith("Check your noti inbox")

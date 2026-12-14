@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-14 — recognize direct reports of blocked users
+
+Catch active product blockers without requiring urgent wording. Keep ordinary activity quiet and label operator delivery tests separately.
+
 ## 2026-12-13 — check synthetic delivery from a conversation
 
 Expose only the test issuance check to normal runs. Keep test creation with the operator and real signals in the local review.

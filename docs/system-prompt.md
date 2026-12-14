@@ -170,3 +170,10 @@ The revision skill describes the operator-only paired release command.
 The Soundings research agent uses public identity and an optional public
 topic. Only web_search and read_web_page are offered. Search snippets are
 leads. Reading an interview is not hearing a record.
+
+## Private inbox triage
+
+The separate tool-free noti classifier distinguishes active product blockers,
+other urgent requests and routine updates. A direct firsthand report that a
+core task is blocked merits a private ping even without an explicit request.
+The normal policy judge checks the proposed message before delivery.
