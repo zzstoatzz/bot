@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ServiceLink from '$lib/components/ServiceLink.svelte';
 	import { whileVisible } from '$lib/reads';
 	import Orb from './Orb.svelte';
 	import { channels, sourceNames, linkedChannels } from '$lib/discovery';
@@ -53,7 +54,7 @@
 
 <svelte:head>
 	<title>Phi · Discovery</title>
-	<meta name="description" content="Explore how Phi discovers sources, follows connections in Semble, keeps notes and decides what to share."/>
+	<meta name="description" content="explore how Phi discovers sources, follows connections in Semble, keeps notes and decides what to share."/>
 </svelte:head>
 
 {#snippet channel(i: number)}
@@ -69,8 +70,8 @@
 <main class="discovery">
 	<div class="surface" id="reading">
 		<div class="heading">
-			<h1>How Phi reads</h1>
-			<p>Choose a source or destination to follow a possible path.</p>
+			<h1>how Phi reads</h1>
+			<p>choose a source or destination to follow a possible path.</p>
 		</div>
 		<div class="chart">
 			<svg class="wires" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
@@ -85,34 +86,39 @@
 				{/each}
 			</svg>
 			<div class="stack incoming" role="group" aria-label="Sources">
-				<h2>Discover</h2>
+				<h2>discover</h2>
 				{#each inputs as _,i}{@render channel(i)}{/each}
 			</div>
-			<button class="core" title="How Phi investigates" onclick={()=>selected=6} aria-pressed={selected===6} aria-label="How Phi investigates"><Orb /></button>
+			<button class="core" title="how Phi investigates" onclick={()=>selected=6} aria-pressed={selected===6} aria-label="how Phi investigates"><Orb /></button>
 			<div class="stack outgoing" role="group" aria-label="Destinations">
-				<h2>Keep or share</h2>
+				<h2>keep or share</h2>
 				{#each outputs as _,i}{@render channel(i+7)}{/each}
 			</div>
 		</div>
 		<section class="detail" aria-live="polite" aria-atomic="true">
 			<div class="subject">
-				<span>{node.name} <b>·</b> {node.type}</span>
+				<span>
+					{#if node.name === 'Semble' || node.name === 'Semble cards'}<ServiceLink name="Semble" />{node.name === 'Semble cards' ? ' cards' : ''}
+					{:else if node.name === 'Bluesky'}<ServiceLink name="Bluesky" />
+					{:else if node.name === 'coral'}<ServiceLink name="coral" />
+					{:else}{node.name}{/if} <b>·</b> {node.type}</span>
 				<h2>{node.title}</h2>
 			</div>
-			<p>{node.text}</p>
+			{#if node.name === 'coral'}
+				<p>Phi compares what’s getting attention on <ServiceLink name="Bluesky" /> and <ServiceLink name="delve.town" />, then traces a story back to its sources.</p>
+			{:else}
+				<p>{node.text}</p>
+			{/if}
 			<div class="more">
-				{#if selected === 0 || selected === 7}
-					<a href="https://semble.so/profile/phi.zzstoatzz.io" target="_blank" rel="noreferrer">Phi’s Semble ↗</a>
-				{/if}
-				<a href={'https://github.com/zzstoatzz/bot/blob/main/src/bot/'+node.path} target="_blank" rel="noreferrer">Source code ↗</a>
+				<a href={'https://github.com/zzstoatzz/bot/blob/main/src/bot/'+node.path} target="_blank" rel="noreferrer">source code ↗</a>
 			</div>
 		</section>
 		<details class="registry">
 			<summary>
-				<span>Context directory {#if listed.length}<b>{listed.length}</b>{/if}</span>
+				<span>context directory {#if listed.length}<b>{listed.length}</b>{/if}</span>
 			</summary>
 			<p use:whileVisible={{read: sync}}><small class:warn={failed || age===null || age>=180}>Likes pool · {stamp}</small></p>
-			<p>The diagram describes possible connections. These are the inputs registered for individual runs. The public directory excludes prompt text, read history and notebook contents.</p>
+			<p>the diagram describes possible connections. these are the inputs registered for individual runs. the public directory excludes prompt text, read history and notebook contents.</p>
 			<div class="bindings">
 				{#each listed as [name, source]}
 					<div class:related={node.binding===name}><strong>{sourceNames[name] ?? name.replaceAll('_',' ')}</strong><span>{source.replaceAll('_',' ')}</span></div>
@@ -122,7 +128,7 @@
 				<p>Dagster last published the likes pool on {new Date(data.checked_at).toLocaleString()}. Hub stops serving the pool after three hours without a successful check.</p>
 			{/if}
 			<a href="https://github.com/zzstoatzz/my-prefect-server/blob/main/hub_dagster/context.py">Dagster definitions ↗</a>
-			<a href="/api/context/map">Public data ↗</a>
+			<a href="/api/context/map">public data ↗</a>
 		</details>
 	</div>
 </main>
@@ -324,7 +330,7 @@
 			margin: 34px 0 8px;
 		}
 		.channel {
-			font-size: clamp(11px, 3.15vw, 14px);
+			font-size: clamp(13px, 3.5vw, 15px);
 			padding: 0 4px;
 			gap: 4px;
 			text-align: left;
@@ -336,7 +342,7 @@
 			display: none;
 		}
 		.stack h2 {
-			font-size: 11px;
+			font-size: 13px;
 			left: 3px;
 			white-space: nowrap;
 		}
@@ -360,7 +366,7 @@
 			flex-wrap: wrap;
 		}
 		.registry small {
-			font-size: 11px;
+			font-size: 13px;
 		}
 		.registry {
 			margin-inline: 2px;

@@ -47,27 +47,27 @@
    finally{if(id===sequence)busy=false}
  }
 </script>
-<section class="console" aria-label="Private context console">
- <div class="top"><h2>Context console</h2><a href="/diagnostic">Public map ↗</a></div>
+<section class="console" aria-label="private context console">
+ <div class="top"><h2>context console</h2><a href="/diagnostic">public map ↗</a></div>
  {#if info}
  <div class="controls">
- <span>Last successful publication · {date(info.checked_at)}</span>
- <button disabled={busy} onclick={()=>load('recheck')}>{busy?'Checking…':'Recheck Hub'}</button>
- <button onclick={lock}>Lock</button>
+ <span>last successful publication · {date(info.checked_at)}</span>
+ <button disabled={busy} onclick={()=>load('recheck')}>{busy?'checking…':'recheck Hub'}</button>
+ <button onclick={lock}>lock</button>
  </div>
  <div class="table">
- <div class="columns"><span>Source</span><span>Changed</span><span>Last read</span><span>Last failure</span></div>
+ <div class="columns"><span>Source</span><span>Changed</span><span>last read</span><span>last failure</span></div>
  {#each streams as [key,name]}
   {@const item=info.activity[key]}
   <div class="row" class:failed={item?.state==='failed'}>
    <strong>{name}</strong>
    <span><small>Changed</small>{date(info.changes[key])}</span>
-   <span><small>Last read</small>{date(item?.read_at)}</span>
-   <span><small>Last failure</small>{date(item?.failed_at)} {item?.last_error??''}</span>
+   <span><small>last read</small>{date(item?.read_at)}</span>
+   <span><small>last failure</small>{date(item?.failed_at)} {item?.last_error??''}</span>
   </div>
  {/each}
  </div>
- <p>Changes track published content. Reads and failures cover this process only. A dash means no observation. Rechecking fetches metadata without running a model or rebuilding Hub.</p>
+ <p>Changes track published content. Reads and failures cover this process only. a dash means no observation. Rechecking fetches metadata without running a model or rebuilding Hub.</p>
  {#if info.unmapped.length}<p class="warn">Missing bindings · {info.unmapped.join(', ')}</p>{/if}
  <details>
  <summary>Run-local context · {Object.keys(info.sources).length} blocks</summary>
@@ -77,12 +77,12 @@
  {/each}
  </details>
  {:else}
- <p>Source health, context size and cache use require a private ticket. The public override below uses a separate sign-in.</p>
+ <p>source health, context size and cache use require a private ticket. the public override below uses a separate sign-in.</p>
  <form onsubmit={(event)=>{event.preventDefault();void load()}}>
-  <label>Context ticket<input type="password" autocomplete="off" name="ticket" placeholder="Paste ticket" bind:value={input} /></label>
-  <button disabled={!input.trim()||busy}>{busy?'Checking…':'Unlock'}</button>
+  <label>context ticket<input type="password" autocomplete="off" name="ticket" placeholder="paste ticket" bind:value={input} /></label>
+  <button disabled={!input.trim()||busy}>{busy?'checking…':'unlock'}</button>
  </form>
- <p>Run <code>just cockpit</code> in the bot repository on your Mac. It copies a 15-minute ticket using your SSH access. The ticket cannot read prompts or control posting.</p>
+ <p>Run <code>just cockpit</code> in the bot repository on your Mac. it copies a 15-minute ticket using your SSH access. the ticket cannot read prompts or control posting.</p>
  {/if}
  {#if message}<p role="status" class="warn">{message}</p>{/if}
 </section>

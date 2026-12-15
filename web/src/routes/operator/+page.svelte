@@ -103,30 +103,30 @@
 <main class="reading-page operator-page">
 	<div class="reading-inner">
 		<header class="page-heading">
-			<h1>Operator</h1>
+			<h1>operator</h1>
 			<span class="mode" class:paused={live?.active}>
-				{live ? (live.active ? 'Operator override active' : 'Operator override off') : (loaded ? 'Override status unavailable' : 'Reading status…')}
+				{live ? (live.active ? 'operator override active' : 'operator override off') : (loaded ? 'Override status unavailable' : 'reading status…')}
 			</span>
 		</header>
-		<nav class="operator-nav" aria-label="Operator sections"><a href="#current-context">Context</a><a href="#control-heading">Controls</a><a href="#working-together">Work with Phi</a><a href="#tool-activity">Tool use</a><a href="#public-checks">Public checks</a></nav>
+		<nav class="operator-nav" aria-label="operator sections"><a href="#current-context">context</a><a href="#control-heading">controls</a><a href="#working-together">work with Phi</a><a href="#tool-activity">tool use</a><a href="#public-checks">public checks</a></nav>
 		<div id="current-context"><ContextConsole /></div>
 		<section class="control-panel" aria-labelledby="control-heading">
-		<h2 id="control-heading">Public action control</h2>
+		<h2 id="control-heading">public action control</h2>
 
 		<p class="explainer">
-			An active override blocks Phi's actions and stops operator DM processing. Your saved directive is public.
-			Phi follows the override on Nate's account. Signing in with another account only lets
+			an active override blocks Phi's actions and stops operator DM processing. your saved directive is public.
+			Phi follows the override on Nate's account. signing in with another account only lets
 			you edit that account's record.
 		</p>
 
 		{#if live}
 			<div class="live {live.active ? 'live-active' : ''}">
-				<span class="live-label">Saved directive</span>
+				<span class="live-label">saved directive</span>
 				{#if live.active}
-					<strong>Paused</strong>
+					<strong>paused</strong>
 					<blockquote>{live.message}</blockquote>
 				{:else}
-					The operator override is off. Runtime pauses and publication checks still apply.
+					The operator override is off. runtime pauses and publication checks still apply.
 				{/if}
 			</div>
 		{/if}
@@ -135,7 +135,7 @@
 			<div class="status">loading…</div>
 		{:else if !session}
 			<form onsubmit={signIn} class="login">
-				<label for="operator-handle">Your AT Protocol handle</label>
+				<label for="operator-handle">your AT Protocol handle</label>
 				<input id="operator-handle" type="text" placeholder="e.g. zzstoatzz.io" bind:value={handleInput} />
 				<button type="submit">sign in with atproto</button>
 			</form>
@@ -155,7 +155,7 @@
 					<input type="checkbox" bind:checked={active} />
 					Pause public actions
 				</label>
-				<label for="override-message">Message to Phi</label>
+				<label for="override-message">message to Phi</label>
 				<textarea
 					id="override-message"
 					rows="6"
@@ -174,21 +174,21 @@
 
 		</section>
         <section class="working-together" aria-labelledby="working-together">
-            <h2 id="working-together">Work with Phi</h2>
-            <p>Use your private Bluesky conversation for operational requests and follow-up.
-                Public conversations can stay public; a private request does not need a public like.</p>
-            <a class="conversation-link" href="https://bsky.app/messages" target="_blank" rel="noopener">Open Bluesky messages ↗</a>
+            <h2 id="working-together">work with Phi</h2>
+            <p>use your private conversation for operational requests and follow-up.
+                public conversations can stay public; a private request does not need a public like.</p>
+            <a class="conversation-link" href="https://bsky.app/messages" target="_blank" rel="noopener">open Bluesky messages ↗</a>
             <ol>
-                <li><strong>Ask for specific work.</strong> Name the service, what you want investigated or changed, and the limits.</li>
-                <li><strong>Keep the receipt.</strong> A queued workflow has a request key and run ID. Ask Phi for its status in the same private conversation.</li>
-                <li><strong>Review the outcome.</strong> A completed run is not proof of a fix, merge, or deployment. Ask for the evidence; approve those steps separately.</li>
+                <li><strong>ask for specific work.</strong> name the service, what you want investigated or changed, and the limits.</li>
+                <li><strong>keep the receipt.</strong> a queued workflow has a request key and run ID. ask Phi for its status in the same private conversation.</li>
+                <li><strong>review the outcome.</strong> a completed run is not proof of a fix, merge, or deployment. ask for the evidence; approve those steps separately.</li>
             </ol>
             <details>
-                <summary>Where the other surfaces fit</summary>
-                <p>This page provides controls and public diagnostics. It does not display private conversations or approve maintenance work.
+                <summary>where the other surfaces fit</summary>
+                <p>this page provides controls and public diagnostics. it does not display private conversations or approve maintenance work.
                     Discord currently carries workflow notifications; the linked workflow or pull remains the source for its state.
                     Evergreen is the public service health and cost view.</p>
-                <p>Workflow lookup covers receipts recorded after it was enabled. Older work may need its original run link.
+                <p>workflow lookup covers receipts recorded after it was enabled. older work may need its original run link.
                     An uncertain request or reply must be reconciled before retrying under a new identity.</p>
             </details>
         </section>

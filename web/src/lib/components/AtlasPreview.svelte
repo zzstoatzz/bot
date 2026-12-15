@@ -61,7 +61,7 @@
 </script>
 
 <div class="sample">
-	<button class="map" {onclick} aria-label="Explore memory atlas">
+	<button class="map" {onclick} aria-label="explore memory atlas">
 		{#if preview.dots.length}
 			<canvas bind:this={canvas} bind:clientWidth={width} bind:clientHeight={height} aria-hidden="true"></canvas>
 		{:else}
@@ -89,7 +89,7 @@
 	{/if}
 	<div class="foot">
 		{#if groups.length}<span>{preview.dots.length} sampled points</span>{/if}
-		<button {onclick}>Full atlas</button>
+		<button {onclick}>full atlas</button>
 	</div>
 </div>
 

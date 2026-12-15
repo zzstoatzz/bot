@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ServiceLink from '$lib/components/ServiceLink.svelte';
 	import { whileVisible } from '$lib/reads';
 	import { page } from '$app/state';
 	import AtlasPreview from './AtlasPreview.svelte';
@@ -100,20 +101,20 @@
 </script>
 
 <div use:whileVisible={{read: readQuestions}} class="research">
-	<h1>Research</h1>
+	<h1>research</h1>
 	{#if docket?.candidates.length}
 		<button class="question-toggle" aria-expanded={showQuestions} aria-controls="questions"
 			onclick={() => showQuestions = !showQuestions}>
-			{showQuestions ? 'Hide questions' : 'Browse questions'} ({docket.candidates.length})
+			{showQuestions ? 'hide questions' : 'browse questions'} ({docket.candidates.length})
 		</button>
 	{/if}
 	<div class="spread">
 		<nav
 			id="questions" class:collapsed={!showQuestions && docket?.candidates.length}
 			class="questions"
-			aria-label="Current questions"
+			aria-label="current questions"
 		>
-			<h2>Current questions</h2>
+			<h2>current questions</h2>
 			{#each docket?.candidates ?? [] as item (item.id)}
 				<a
 					href={'/research?question=' + encodeURIComponent(item.id)}
@@ -125,17 +126,17 @@
 			{/each}
 			{#if !docket?.candidates.length}<p role="status">
 					{docketStatus === 'loading'
-						? 'Loading questions…'
+						? 'loading questions…'
 						: docketStatus === 'error'
 							? 'Questions could not be loaded.'
-							: 'No current questions.'}
+							: 'no current questions.'}
 				</p>{/if}
 		</nav>
 		<article aria-label="Selected question">
 			{#if selected && edition}
 				{#key selected.id}
 					<small
-						>{current ? 'Proposed' : 'Archived question'} · {new Date(
+						>{current ? 'proposed' : 'Archived question'} · {new Date(
 							edition.generated_at,
 						).toLocaleDateString(undefined, {
 							month: 'short',
@@ -155,11 +156,11 @@
 							{selected.related_tags.join(' · ')}
 						</p>{/if}
 					{#if selected.suggested_shape}<small
-							>Suggested form · {selected.suggested_shape}</small
+							>suggested form · {selected.suggested_shape}</small
 						>{/if}
 					<details>
 						<summary
-							>Evidence behind this question ({selected.private_evidence
+							>evidence behind this question ({selected.private_evidence
 								.length})</summary
 						>
 						<ul>
@@ -170,7 +171,7 @@
 					</details>
 					<details>
 						<summary
-							>Related public records ({selected.existing_public_anchors
+							>related public records ({selected.existing_public_anchors
 								.length})</summary
 						>
 						<ul>
@@ -196,16 +197,16 @@
 								</li>{/each}
 						</ul>
 					{:else}<p class="meta">
-							No saved note or essay has been linked to this question yet.
+							no saved note or essay has been linked to this question yet.
 						</p>{/if}
 				{/key}
 			{:else if questionId}<p role="status">
-					{lookup || 'Loading question…'}
+					{lookup || 'loading question…'}
 				</p>{/if}
 			{#if docketStatus !== 'loading'}
 			<div use:whileVisible={{read: readPreview, interval: 300_000}}>
 			{#if preview}
-				<h3>Memory map</h3>
+				<h3>memory map</h3>
 				<AtlasPreview
 					{preview}
 					{center}
@@ -214,25 +215,25 @@
 				/>
 				{#if selected}<small
 						>{center
-							? 'The ring marks this question’s cluster.'
-							: 'This question has no matching position on the current map.'}</small
+							? 'the ring marks this question’s cluster.'
+							: 'this question has no matching position on the current map.'}</small
 					>{/if}
 			{:else}<p role="status">
 					{atlasStatus === 'loading'
-						? 'Loading map…'
+						? 'loading map…'
 						: atlasStatus === 'error'
 							? 'Map could not be loaded.'
-							: 'No map published yet.'}
+							: 'no map published yet.'}
 				</p>{/if}
 			</div>
 			{/if}
-			<nav class="coral" aria-label="Compare Coral views">
-				<small>Coral · past week</small>
-				<a href="https://coral.waow.tech/history?range=week">Global</a>
+			<nav class="coral" aria-label="compare coral views">
+				<small><ServiceLink name="coral" /> · past week</small>
+				<a href="https://coral.waow.tech/history?range=week">global</a>
 				<a href="https://coral.waow.tech/simcluster/history?range=week"
 					>SimCluster</a
 				>
-				<a href="https://coral.waow.tech/delve/history?range=week">Delve Town</a
+				<a href="https://coral.waow.tech/delve/history?range=week">delve.town</a
 				>
 			</nav>
 		</article>
@@ -280,7 +281,7 @@
 		color: var(--scan-hot);
 	}
 	article h2 {
-		font: 500 clamp(19px, 2vw, 23px)/1.38 var(--font-mono);
+		font: 500 clamp(19px, 2vw, 23px)/1.38 var(--font-content);
 		margin: 10px 0 18px;
 		text-transform: none;
 		letter-spacing: normal;

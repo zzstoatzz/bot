@@ -25,13 +25,13 @@
 
 <section use:whileVisible={{ read: refresh }} class="tool-usage" id="tool-use" aria-labelledby="tool-use-title">
 	<header class="usage-heading">
-		<div><h2 id="tool-use-title">Tool use</h2>{#if data}<p class="observation">{number.format(total)} {total === 1 ? 'call' : 'calls'}{#if data.since}{' since '}<time datetime={data.since} title={new Date(data.since).toLocaleString()}>{date.format(new Date(data.since))}</time>{/if}</p>{/if}</div>
-		<button class="quiet-button" onclick={refresh} disabled={loading} aria-label="Refresh tool usage">{loading ? 'Refreshing…' : 'Refresh'}</button>
+		<div><h2 id="tool-use-title">tool use</h2>{#if data}<p class="observation">{number.format(total)} {total === 1 ? 'call' : 'calls'}{#if data.since}{' since '}<time datetime={data.since} title={new Date(data.since).toLocaleString()}>{date.format(new Date(data.since))}</time>{/if}</p>{/if}</div>
+		<button class="quiet-button" onclick={refresh} disabled={loading} aria-label="refresh tool usage">{loading ? 'refreshing…' : 'refresh'}</button>
 	</header>
-	{#if error}<p class="error" role="alert">{error}. {data ? 'Showing the last successful read.' : 'Try refreshing.'}</p>{/if}
+	{#if error}<p class="error" role="alert">{error}. {data ? 'Showing the last successful read.' : 'try refreshing.'}</p>{/if}
 	{#if data}
-		<label class="search"><span class="sr-only">Search tools</span><input type="search" bind:value={query} placeholder="Search tools" /></label>
-		<div class="inventory" role="region" aria-label="Tools, ordered by call count">
+		<label class="search"><span class="sr-only">search tools</span><input type="search" bind:value={query} placeholder="search tools" /></label>
+		<div class="inventory" role="region" aria-label="tools, ordered by call count">
 			<ul class="tool-list">
 				{#each rows as row (row.name)}
 					<li class:active={selected === row.name}>
@@ -42,19 +42,19 @@
 						{#if selected === row.name}
 							{@const calls = data.recent.filter(call => call.name === row.name)}
 							<div class="tool-detail" id={`tool-${row.name}`}>
-								<p>{row.requests ? `Available in ${number.format(row.requests)} model requests across ${number.format(row.runs)} runs.` : 'Not yet observed in a model request.'}{row.requests && !row.calls ? ' No calls recorded.' : ''}</p>
-								{#if row.offeredTraceUrl}<a class="offered-trace" href={row.offeredTraceUrl} target="_blank" rel="noreferrer">View last run ↗</a>{/if}
+								<p>{row.requests ? `available in ${number.format(row.requests)} model requests across ${number.format(row.runs)} runs.` : 'Not yet observed in a model request.'}{row.requests && !row.calls ? ' No calls recorded.' : ''}</p>
+								{#if row.offeredTraceUrl}<a class="offered-trace" href={row.offeredTraceUrl} target="_blank" rel="noreferrer">view last run ↗</a>{/if}
 								{#if row.calls}<dl><div><dt>Returned</dt><dd>{row.returned}</dd></div><div><dt>Raised an error</dt><dd>{row.raised}</dd></div>{#if row.unfinished}<div><dt>Unfinished</dt><dd>{row.unfinished}</dd></div>{/if}</dl>{/if}
-								{#if calls.length}<ul class="trace-list">{#each calls as call}<li><span><time datetime={call.at} title={new Date(call.at).toLocaleString()}>{date.format(new Date(call.at))}</time><span class="outcome">{call.outcome}</span></span>{#if call.url}<a href={call.url} target="_blank" rel="noreferrer">Trace ↗</a>{:else}<span>Trace unavailable</span>{/if}</li>{/each}</ul><p class="note">From the latest {data.recent.length} calls across all tools. A returned result may still be a refusal.</p>{:else if row.calls}<p class="note">No matches in the latest 40 calls. Last called {row.lastCalled ? date.format(new Date(row.lastCalled)) : 'at an unknown time'}.</p>{/if}
+								{#if calls.length}<ul class="trace-list">{#each calls as call}<li><span><time datetime={call.at} title={new Date(call.at).toLocaleString()}>{date.format(new Date(call.at))}</time><span class="outcome">{call.outcome}</span></span>{#if call.url}<a href={call.url} target="_blank" rel="noreferrer">Trace ↗</a>{:else}<span>Trace unavailable</span>{/if}</li>{/each}</ul><p class="note">from the latest {data.recent.length} calls across all tools. a returned result may still be a refusal.</p>{:else if row.calls}<p class="note">no matches in the latest 40 calls. last called {row.lastCalled ? date.format(new Date(row.lastCalled)) : 'at an unknown time'}.</p>{/if}
 							</div>
 						{/if}
 					</li>
 				{/each}
 			</ul>
-			{#if !rows.length}<div class="empty" role="status"><p>{query ? `No tools match “${query}”.` : 'No observations yet.'}</p>{#if query}<button class="quiet-button" onclick={() => query = ''}>Clear search</button>{/if}</div>{/if}
+			{#if !rows.length}<div class="empty" role="status"><p>{query ? `no tools match “${query}”.` : 'no observations yet.'}</p>{#if query}<button class="quiet-button" onclick={() => query = ''}>Clear search</button>{/if}</div>{/if}
 		</div>
-		<details class="measurement"><summary>About these counts</summary><p>Calls include retries and refusals. We keep {data.windowDays} days of observations; earlier activity is unknown. A tool with no calls may simply not have been needed. Expand it to see whether it was available.</p><p>Remote tools appear after discovery. Work inside code-mode tools is not counted separately. Bars compare the calls in this list.</p></details>
-	{:else if !error}<p role="status">Loading…</p>{/if}
+		<details class="measurement"><summary>about these counts</summary><p>calls include retries and refusals. we keep {data.windowDays} days of observations; earlier activity is unknown. a tool with no calls may simply not have been needed. Expand it to see whether it was available.</p><p>remote tools appear after discovery. Work inside code-mode tools is not counted separately. Bars compare the calls in this list.</p></details>
+	{:else if !error}<p role="status">loading…</p>{/if}
 </section>
 
 <style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ServiceLink from '$lib/components/ServiceLink.svelte';
 	import { onMount } from 'svelte';
 	import { architectureView, views, getArchitecture, type Architecture, type ArchitectureView } from '$lib/architecture';
 	let model = $state<Architecture | null>(null);
@@ -30,22 +31,22 @@
 	onMount(refresh);
 </script>
 
-<svelte:head><title>Architecture · Phi</title><meta name="description" content="Inspect Phi's architecture: context, memory, tools, external services and source dependencies." /></svelte:head>
+<svelte:head><title>architecture · Phi</title><meta name="description" content="inspect Phi's architecture: context, memory, tools, external services and source dependencies." /></svelte:head>
 
 <main class="architecture-page">
 	<div class="page-heading">
-		<div><h1>Architecture</h1><p>{view.id === 'source' ? 'Explore the code behind Phi.' : 'Select a step in the example path to explore its inputs and outputs.'}</p></div>
-		<button class="refresh" onclick={refresh} disabled={loading}>{loading ? 'Reading source…' : 'Refresh model'}</button>
+		<div><h1>architecture</h1><p>{view.id === 'source' ? 'explore the code behind Phi.' : 'select a step in the example path to explore its inputs and outputs.'}</p></div>
+		<button class="refresh" onclick={refresh} disabled={loading}>{loading ? 'reading source…' : 'refresh model'}</button>
 	</div>
-	<nav class="lenses" aria-label="Architecture views">{#each views as l}<button class:chosen={view.id === l.id} aria-pressed={view.id === l.id} onclick={() => chooseView(l)}>{l.label}</button>{/each}</nav>
-	{#if error}<p class="error" role="alert">{error}. {model ? 'Showing the last successful model.' : 'Use Refresh model to retry.'}</p>{/if}
+	<nav class="lenses" aria-label="architecture views">{#each views as l}<button class:chosen={view.id === l.id} aria-pressed={view.id === l.id} onclick={() => chooseView(l)}>{l.label}</button>{/each}</nav>
+	{#if error}<p class="error" role="alert">{error}. {model ? 'Showing the last successful model.' : 'use Refresh model to retry.'}</p>{/if}
 	{#if model}
 		{#if view.id === 'source'}
 			<section class="source-view">
 				<h2>{model.modules.length} Python modules</h2><p>Discovered from the running release. Imports show code dependencies, not the sequence of a run.</p>
-				<label class="search">Find a module or import<input bind:value={query} type="search" placeholder="agent, memory, core.policy…" /></label>
-				<div class="source-grid">{#each packages as pkg}<section class="package"><h3>{pkg === 'root' ? 'bot' : `bot/${pkg}`}</h3>{#each modules.filter(m => m.package === pkg) as m}<details><summary>{m.name.replace('bot.', '')}</summary><a href={`https://github.com/zzstoatzz/bot/blob/main/${m.path}`} target="_blank" rel="noreferrer">Open source ↗</a><p>{m.imports.length ? 'Imports within bot' : 'No imports within bot'}</p>{#each m.imports as dependency}<button class="import" onclick={() => query = dependency}>{dependency}</button>{/each}<small>{m.functions.length} functions / classes indexed</small></details>{/each}</section>{/each}</div>
-				{#if !modules.length}<p>No modules match “{query}”.</p>{/if}
+				<label class="search">find a module or import<input bind:value={query} type="search" placeholder="agent, memory, core.policy…" /></label>
+				<div class="source-grid">{#each packages as pkg}<section class="package"><h3>{pkg === 'root' ? 'bot' : `bot/${pkg}`}</h3>{#each modules.filter(m => m.package === pkg) as m}<details><summary>{m.name.replace('bot.', '')}</summary><a href={`https://github.com/zzstoatzz/bot/blob/main/${m.path}`} target="_blank" rel="noreferrer">open source ↗</a><p>{m.imports.length ? 'Imports within bot' : 'no imports within bot'}</p>{#each m.imports as dependency}<button class="import" onclick={() => query = dependency}>{dependency}</button>{/each}<small>{m.functions.length} functions / classes indexed</small></details>{/each}</section>{/each}</div>
+				{#if !modules.length}<p>no modules match “{query}”.</p>{/if}
 			</section>
 		{:else}
 			{#if path.length}
@@ -56,33 +57,33 @@
 					{/each}
 				</nav>
 			{/if}
-			<details class="component-browser" bind:open={browsing}><summary>Browse {visible.length} components</summary><section class="system-index" aria-label="Architecture components">
+			<details class="component-browser" bind:open={browsing}><summary>browse {visible.length} components</summary><section class="system-index" aria-label="architecture components">
 				{#each lanes as lane,i}<section class="subsystem"><h2>{lane}</h2><div class="component-list">
 					{#each visible.filter(n=>n.lane===i) as node}<button class="component" class:active={node.id===active?.id} class:planned={node.status==='planned'} aria-pressed={node.id===active?.id} onclick={()=>inspect(node.id)}><span>{node.label}</span>{#if node.status==='planned'}<small>Unconnected</small>{/if}</button>{/each}
 				</div></section>{/each}
 			</section></details>
 			<div class="focus-map" aria-label="Selected component and its connections">
-				<section class="flow-side inputs"><h2>Inputs <span>→</span></h2><p class="flow-caption">What reaches this component</p>
+				<section class="flow-side inputs"><h2>inputs <span>→</span></h2><p class="flow-caption">what reaches this component</p>
 					{#each incoming as edge}<button class="connection" class:planned={edge.planned} onclick={()=>inspect(edge.source)}><strong>{label(edge.source)}</strong><span>{edge.label}</span>{#if edge.planned}<small>Not connected</small>{/if}</button>{/each}
-					{#if !incoming.length}<p class="empty">No incoming connections in this view.</p>{/if}
+					{#if !incoming.length}<p class="empty">no incoming connections in this view.</p>{/if}
 				</section>
 				{#if active}<aside class="inspector" aria-live="polite" aria-label="Selected component">
-					<button class="back-to-map" onclick={()=>{browsing = true; requestAnimationFrame(()=>document.querySelector('.component-browser')?.scrollIntoView({block:'start'}));}}>↑ Browse this view</button><div class="inspector-heading">{#if active.status === 'planned'}<small>Unconnected work</small>{/if}<h2>{active.label}</h2></div>
+					<button class="back-to-map" onclick={()=>{browsing = true; requestAnimationFrame(()=>document.querySelector('.component-browser')?.scrollIntoView({block:'start'}));}}>↑ browse this view</button><div class="inspector-heading">{#if active.status === 'planned'}<small>unconnected work</small>{/if}<h2>{active.label}</h2></div>
 					<p>{active.details}</p>
-					{#if active.id === 'agent'}<dl><dt>Main model</dt><dd>{model.configuration.main}</dd><dt>Memory helpers</dt><dd>{model.configuration.memory}</dd></dl>{/if}
-					{#if active.id === 'judge'}<dl><dt>Policy model</dt><dd>{model.configuration.policy}</dd><dt>Etiquette version</dt><dd>{model.configuration.etiquette}</dd></dl>{/if}
+					{#if active.id === 'agent'}<dl><dt>main model</dt><dd>{model.configuration.main}</dd><dt>Memory helpers</dt><dd>{model.configuration.memory}</dd></dl>{/if}
+					{#if active.id === 'judge'}<dl><dt>policy model</dt><dd>{model.configuration.policy}</dd><dt>Etiquette version</dt><dd>{model.configuration.etiquette}</dd></dl>{/if}
 					{#if active.id === 'prefect'}<p class="config">Prefect MCP authentication {model.configuration.prefect ? 'configured' : 'not configured'}. Workflow-request authentication is separate; neither connection is tested by this page.</p>{/if}
-					{#if active.id === 'semble'}<p class="config">Semble writes {model.configuration.semble ? 'configured' : 'not configured'}; connectivity is not checked here.</p>{/if}
-					<details class="source-references"><summary>Source references ({active.sources.length})</summary><ul class="sources">{#each active.sources as ref}<li><a href={ref.url} target="_blank" rel="noreferrer">{ref.repo === 'bot' ? '' : `${ref.repo}/`}{ref.path}{ref.symbol ? ` · ${ref.symbol}` : ''} ↗</a><small>{ref.evidence}{ref.line ? ` · line ${ref.line}` : ''}</small></li>{/each}</ul></details>
+					{#if active.id === 'semble'}<p class="config"><ServiceLink name="Semble" /> writes {model.configuration.semble ? 'configured' : 'not configured'}; connectivity is not checked here.</p>{/if}
+					<details class="source-references"><summary>source references ({active.sources.length})</summary><ul class="sources">{#each active.sources as ref}<li><a href={ref.url} target="_blank" rel="noreferrer">{ref.repo === 'bot' ? '' : `${ref.repo}/`}{ref.path}{ref.symbol ? ` · ${ref.symbol}` : ''} ↗</a><small>{ref.evidence}{ref.line ? ` · line ${ref.line}` : ''}</small></li>{/each}</ul></details>
 				</aside>{/if}
-				<section class="flow-side outputs"><h2><span>→</span> Outputs</h2><p class="flow-caption">Where it sends material or control</p>
+				<section class="flow-side outputs"><h2><span>→</span> outputs</h2><p class="flow-caption">where it sends material or control</p>
 					{#each outgoing as edge}<button class="connection" class:planned={edge.planned} onclick={()=>inspect(edge.target)}><strong>{label(edge.target)}</strong><span>{edge.label}</span>{#if edge.planned}<small>Not connected</small>{/if}</button>{/each}
-					{#if !outgoing.length}<p class="empty">No outgoing connections in this view.</p>{/if}
+					{#if !outgoing.length}<p class="empty">no outgoing connections in this view.</p>{/if}
 				</section>
 			</div>
 		{/if}
-		<details class="construction"><summary>How this model stays accurate</summary><p><a href="/api/architecture" target="_blank" rel="noreferrer">Open model JSON ↗</a> · <a href="https://github.com/zzstoatzz/bot/blob/main/docs/architecture-map.md" target="_blank" rel="noreferrer">Maintenance guide ↗</a></p><p>{model.basis} Semantic connections are reviewed in a versioned manifest; tests check its references. This is an architecture model, not a live execution trace.</p><p>The atlas maps remembered material. This page maps the components that produce, store, retrieve and act on that material. Phi does not yet maintain this model automatically.</p><p>Model read {new Date(model.generatedAt).toLocaleString()}.</p><div class="inventory"><section><h3>{model.entryPoints.length} entry points</h3>{#each model.entryPoints as entry}<a href={`https://github.com/zzstoatzz/bot/blob/main/src/bot/agent.py#L${entry.line}`}>{entry.name}</a>{/each}</section><section><h3>{model.promptBlocks.length} context functions</h3>{#each model.promptBlocks as entry}<a href={`https://github.com/zzstoatzz/bot/blob/main/src/bot/agent.py#L${entry.line}`}>{entry.name}</a>{/each}</section><section><h3>{model.skills.length} runtime skills</h3>{#each model.skills as skill}<a href={`https://github.com/zzstoatzz/bot/blob/main/skills/${skill}/SKILL.md`}>{skill}</a>{/each}</section></div></details>
-	{:else if loading}<div class="loading" role="status">Reading the system model…</div>{/if}
+		<details class="construction"><summary>how this model stays accurate</summary><p><a href="/api/architecture" target="_blank" rel="noreferrer">open model JSON ↗</a> · <a href="https://github.com/zzstoatzz/bot/blob/main/docs/architecture-map.md" target="_blank" rel="noreferrer">Maintenance guide ↗</a></p><p>{model.basis} Semantic connections are reviewed in a versioned manifest; tests check its references. this is an architecture model, not a live execution trace.</p><p>the atlas maps remembered material. this page maps the components that produce, store, retrieve and act on that material. Phi does not yet maintain this model automatically.</p><p>Model read {new Date(model.generatedAt).toLocaleString()}.</p><div class="inventory"><section><h3>{model.entryPoints.length} entry points</h3>{#each model.entryPoints as entry}<a href={`https://github.com/zzstoatzz/bot/blob/main/src/bot/agent.py#L${entry.line}`}>{entry.name}</a>{/each}</section><section><h3>{model.promptBlocks.length} context functions</h3>{#each model.promptBlocks as entry}<a href={`https://github.com/zzstoatzz/bot/blob/main/src/bot/agent.py#L${entry.line}`}>{entry.name}</a>{/each}</section><section><h3>{model.skills.length} runtime skills</h3>{#each model.skills as skill}<a href={`https://github.com/zzstoatzz/bot/blob/main/skills/${skill}/SKILL.md`}>{skill}</a>{/each}</section></div></details>
+	{:else if loading}<div class="loading" role="status">reading the system model…</div>{/if}
 </main>
 
 <style>

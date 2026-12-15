@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ServiceLink from '$lib/components/ServiceLink.svelte';
 	import { whileVisible } from '$lib/reads';
 	import { page } from "$app/state";
 	import { replaceState } from "$app/navigation";
@@ -102,25 +103,25 @@
 			<div class="main-column">
 				<section use:whileVisible={{read: refreshActivity}} class="latest" aria-labelledby="latest-heading">
 					<div class="section-top">
-						<h2 id="latest-heading">Latest from Phi</h2>
+						<h2 id="latest-heading">latest from Phi</h2>
 						<button class="quiet" onclick={() => refreshActivity(true)} disabled={refreshing}
 							>{refreshing
 								? 'Updating…'
 								: loadedAt
 									? now - loadedAt < STALE_AFTER_MS
-										? 'Updated just now'
-										: `Updated ${relativeWhen(new Date(loadedAt).toISOString(), now)}`
-									: 'Update'}</button
+										? 'updated just now'
+										: `updated ${relativeWhen(new Date(loadedAt).toISOString(), now)}`
+									: 'update'}</button
 						>
 					</div>
 					{#if states.activity === 'loading'}
 						<div class="lead placeholder" role="status">
-							<span class="visually-hidden">Loading activity…</span>
+							<span class="visually-hidden">loading activity…</span>
 						</div>
 					{:else if states.activity === 'error'}
 						<p class="notice" role="alert">
 							Activity could not be loaded.
-							<button class="quiet" onclick={() => refreshActivity(true)}>Try again</button>
+							<button class="quiet" onclick={() => refreshActivity(true)}>try again</button>
 						</p>
 					{:else if !latest}
 						<p class="empty">Phi has not published anything yet.</p>
@@ -135,7 +136,7 @@
 							{#if latest.title}<h2>{latest.title}</h2>{/if}
 							<p class="lead-text">{latest.text}</p>
 							<a href={sourceLink(latest)} target="_blank" rel="noreferrer"
-								>Read the original</a
+								>read the original</a
 							>
 						</article>
 						{#if earlier.length}
@@ -157,13 +158,13 @@
 							{#if activity.length > 1 + EARLIER_SHOWN}
 								<button class="quiet more" onclick={() => (showAll = !showAll)}
 									>{showAll
-										? 'Show fewer'
-										: `Show ${Math.min(activity.length, 30) - 1 - EARLIER_SHOWN} more`}</button
+										? 'show fewer'
+										: `show ${Math.min(activity.length, 30) - 1 - EARLIER_SHOWN} more`}</button
 								>
 							{/if}
 						{/if}
 						<p class="footnote">
-							Only what Phi published. Encounters it stayed silent on are not
+							only what Phi published. encounters it stayed silent on are not
 							listed.
 						</p>
 					{/if}
@@ -171,11 +172,11 @@
 
 				{#if states.activity !== 'loading'}
 				<section use:whileVisible={{read: readGoals}} aria-labelledby="goals-heading">
-					<h2 id="goals-heading">Working toward</h2>
+					<h2 id="goals-heading">working toward</h2>
 					{#if states.goals === 'loading'}
-						<p class="empty" role="status">Loading goals…</p>
+						<p class="empty" role="status">loading goals…</p>
 					{:else if states.goals === 'error'}
-						<p class="notice">Goals could not be loaded. <button class="quiet" onclick={readGoals}>Retry</button></p>
+						<p class="notice">goals could not be loaded. <button class="quiet" onclick={readGoals}>retry</button></p>
 					{:else if !goals.length}
 						<p class="empty">Phi has no active goals.</p>
 					{:else}
@@ -197,7 +198,7 @@
 									<button
 										class="quiet"
 										onclick={() => logbook.set({ kind: 'goal', goal })}
-										>Open goal record</button
+										>open goal record</button
 									>
 								</details>
 							{/each}
@@ -209,10 +210,10 @@
 
             <aside>
                 <section aria-labelledby="context-heading">
-                    <h2 id="context-heading">How Phi reads</h2>
-                    <p class="muted">See how Phi follows a story from Delve.town or Bluesky through Coral to her Semble library.</p>
-                    <a class="route-link" href="/diagnostic">Explore the context map</a>
-                    <a class="route-link" href="/operator#current-context">Operator console</a>
+                    <h2 id="context-heading">how Phi reads</h2>
+                    <p class="muted">follow a story from <ServiceLink name="delve.town" /> or <ServiceLink name="Bluesky" /> through <ServiceLink name="coral" /> to Phi’s library on <ServiceLink name="Semble" />.</p>
+                    <a class="route-link" href="/diagnostic">explore the context map</a>
+                    <a class="route-link" href="/operator#current-context">operator console</a>
                 </section>
 			</aside>
 		</div>
@@ -230,7 +231,7 @@
 
 <style>
 	.mind {
-		font-size: 15px;
+		font-size: 1rem;
 		line-height: 1.6;
 	}
 	.mind section {
@@ -315,7 +316,7 @@
 	}
 	.lead-text {
 		margin-top: 8px;
-		font-size: 15px;
+		font-size: 1rem;
 		line-height: 1.55;
 		color: #f1ece2;
 		white-space: pre-wrap;

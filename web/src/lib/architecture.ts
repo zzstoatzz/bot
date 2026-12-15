@@ -39,9 +39,9 @@ export async function getArchitecture(): Promise<Architecture> {
 }
 
 export const views = [
-	{ id: 'all', label: 'Whole system', path: ['context', 'agent', 'tools'] },
-	{ id: 'memory', label: 'Memory & context', path: ['memory', 'context', 'agent'] },
-	{ id: 'delivery', label: 'Public delivery', path: ['override', 'judge', 'publication'] },
+	{ id: 'all', label: 'whole system', path: ['context', 'agent', 'tools'] },
+	{ id: 'memory', label: 'memory & context', path: ['memory', 'context', 'agent'] },
+	{ id: 'delivery', label: 'public delivery', path: ['override', 'judge', 'publication'] },
 	{ id: 'source', label: 'Python source', path: [] },
 ] as const;
 
