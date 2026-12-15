@@ -1,8 +1,7 @@
 <script lang="ts">
+	import { whileVisible } from '$lib/reads';
 	import Orb from './Orb.svelte';
 	import { channels, sourceNames, linkedChannels } from '$lib/discovery';
-
-	import { onMount } from 'svelte';
 
 	type MapData = { checked_at: string | null; sources: Record<string, string> };
 	let data = $state<MapData | null>(null);
@@ -21,34 +20,21 @@
 					: (age >= 180 ? 'Overdue · ' : 'Checked · ') +
 						(age < 1 ? 'just now' : age < 60 ? age + ' min ago' : Math.floor(age / 60) + ' h ago'),
 	);
-	onMount(() => {
-		let active = true;
-		async function sync() {
-			if (document.hidden) return;
-			try {
-				const res = await fetch('/api/context/map', { cache: 'no-store' });
-				if (!res.ok) throw new Error();
-				const json = await res.json();
-				if (!json || typeof json.sources !== 'object' || !json.sources || Array.isArray(json.sources))
-					throw new Error();
-				if (active) {
-					data = json;
-					failed = false;
-				}
-			} catch {
-				if (active) failed = true;
-			}
-			now = Date.now();
+	async function sync() {
+		if (document.hidden) return;
+		try {
+			const res = await fetch('/api/context/map', { cache: 'no-store' });
+			if (!res.ok) throw new Error();
+			const json = await res.json();
+			if (!json || typeof json.sources !== 'object' || !json.sources || Array.isArray(json.sources))
+				throw new Error();
+			data = json;
+			failed = false;
+		} catch {
+			failed = true;
 		}
-		void sync();
-		const tick = setInterval(sync, 60000);
-		document.addEventListener('visibilitychange', sync);
-		return () => {
-			active = false;
-			clearInterval(tick);
-			document.removeEventListener('visibilitychange', sync);
-		};
-	});
+		now = Date.now();
+	}
 	let selected = $state(0);
 	const node = $derived(channels[selected]);
 	const listed = $derived(Object.entries(data?.sources ?? {}));
@@ -124,8 +110,8 @@
 		<details class="registry">
 			<summary>
 				<span>Context directory {#if listed.length}<b>{listed.length}</b>{/if}</span>
-				<small class:warn={failed || age===null || age>=180}>Likes pool · {stamp}</small>
 			</summary>
+			<p use:whileVisible={{read: sync}}><small class:warn={failed || age===null || age>=180}>Likes pool · {stamp}</small></p>
 			<p>The diagram describes possible connections. These are the inputs registered for individual runs. The public directory excludes prompt text, read history and notebook contents.</p>
 			<div class="bindings">
 				{#each listed as [name, source]}

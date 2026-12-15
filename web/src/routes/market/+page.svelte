@@ -1,61 +1,58 @@
 <script lang="ts">
+	import { whileVisible } from '$lib/reads';
 	import '$lib/reading.css';
-	import { onMount } from 'svelte';
 	import MarketChart from '$lib/components/MarketChart.svelte';
 	import { getChickenResults, getChickenMarket, getChickenTrader } from '$lib/api';
 	import { money, price, seasonSeries } from '$lib/chicken';
 	import type { ChickenResultRound, ChickenMarket, ChickenTrader, ChickenTrade } from '$lib/types';
-	let trader = $state<ChickenTrader | null>(null);
+	let trader = $state.raw<ChickenTrader | null>(null);
 	let market = $state<ChickenMarket | null>(null);
-	let results = $state<ChickenResultRound[]>([]);
+	let results = $state.raw<ChickenResultRound[]>([]);
 	let loading = $state(true);
 	let errors = $state<string[]>([]);
 	let updated = $state<Date | null>(null);
 	let scope = $state('season');
 	let refreshMessage = $state('');
 	let side = $state('all');
+	let resultsLoading = $state(false);
+	let resultsError = $state(false);
+	async function readResults(force = false) {
+		if (resultsLoading) return;
+		resultsLoading = true;
+		try {
+			results = await getChickenResults(force);
+			resultsError = false;
+		} catch {
+			resultsError = true;
+		} finally {
+			resultsLoading = false;
+		}
+	}
 	let inFlight = false;
 	async function refresh(force = false) {
 		if (inFlight) return;
 		inFlight = true;
-		const previous = trader;
+		if (force && trades.length) void readResults(true);
 		loading = true;
 		errors = [];
 		const reads = await Promise.allSettled([
 			getChickenTrader(force),
-			getChickenMarket(force),
-			getChickenResults(force)
+			getChickenMarket(force)
 		]);
-		const [wallet, season, rounds] = reads;
+		const [wallet, season] = reads;
 		if (wallet.status === 'fulfilled') trader = wallet.value;
 		if (season.status === 'fulfilled') market = season.value;
-		if (rounds.status === 'fulfilled') results = rounds.value;
 		errors = reads.flatMap((r) =>
 			r.status === 'rejected'
 				? [r.reason instanceof Error ? r.reason.message : 'Market data unavailable']
 				: []
 		);
 		if (wallet.status === 'fulfilled') updated = new Date();
-		refreshMessage = errors.length
-			? 'Refresh incomplete. Previously loaded values remain visible.'
-			: previous && trader && JSON.stringify(previous) === JSON.stringify(trader)
-				? 'Wallet unchanged.'
-				: '';
+		refreshMessage = errors.length ? 'Refresh incomplete.' : '';
 		loading = false;
 		inFlight = false;
 	}
-	onMount(() => {
-		void refresh(true);
-		const checkVisible = () => {
-			if (document.visibilityState === 'visible') void refresh(true);
-		};
-		const timer = setInterval(checkVisible, 60_000);
-		document.addEventListener('visibilitychange', checkVisible);
-		return () => {
-			clearInterval(timer);
-			document.removeEventListener('visibilitychange', checkVisible);
-		};
-	});
+
 	function date(ts: number, time = false) {
 		return new Date(ts * 1000).toLocaleString(
 			'en-US',
@@ -89,6 +86,7 @@
 	);
 	const past = $derived((trader?.past_seasons ?? []).toSorted((a, b) => b.season - a.season));
 	function outcome(t: ChickenTrade) {
+		if (resultsLoading && !results.length) return 'Checking result…';
 		const round = results.find((r) => r.id === t.round_id);
 		if (round?.winner_did)
 			return round.winner_did === t.contender_did
@@ -99,7 +97,7 @@
 </script>
 
 <svelte:head><title>Phi · Market</title></svelte:head>
-<main class="reading-page">
+<main use:whileVisible={{ read: refresh }} class="reading-page">
 	<div class="reading-inner">
 		<header class="page-heading">
 			<div>
@@ -215,8 +213,9 @@
 						></label
 					>
 				</div>
+				{#if resultsError}<p role="alert">Round results could not be refreshed. <button onclick={() => readResults(true)}>Try again</button></p>{/if}
 				{#if !trades.length}<p class="empty">No trades in this view.</p>{:else}<div
-						class="trade-list"
+						use:whileVisible={{ read: readResults }} class="trade-list"
 					>
 						{#each trades as t}<article class="trade">
 								<div class="trade-date">
@@ -275,7 +274,7 @@
 				<p>
 					{updated
 						? `Fetched ${updated.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.`
-						: ''} Refresh checks Top Chicken directly. Historical samples may end before the current wallet
+						: ''} Automatic reads can be a minute behind. Refresh checks Top Chicken directly. Historical samples may end before the current wallet
 					check.
 				</p>
 			</footer>
