@@ -364,7 +364,7 @@ async def chicken_report(
 
 
 def register(agent):
-    @agent.tool
+    @agent.tool(defer_loading=True)
     async def check_top_chicken(
         ctx: RunContext[PhiDeps],
         handle: str | None = None,
@@ -414,7 +414,7 @@ def register(agent):
         assert report is not None
         return report
 
-    @agent.tool
+    @agent.tool(defer_loading=True)
     async def update_chicken_strategy(
         ctx: RunContext[PhiDeps],
         rule_id: Annotated[
@@ -474,7 +474,7 @@ def register(agent):
         uri = await write_rule(bot_client, rule)
         return f"strategy rule updated: {uri}"
 
-    @agent.tool
+    @agent.tool(defer_loading=True)
     async def place_chicken_trade(
         ctx: RunContext[PhiDeps],
         contender: Annotated[
@@ -636,7 +636,7 @@ def register(agent):
             "if the fill never lands"
         )
 
-    @agent.tool
+    @agent.tool(defer_loading=True)
     async def backtest_chicken_policy(
         ctx: RunContext[PhiDeps],
         policy: Annotated[

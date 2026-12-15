@@ -15,6 +15,7 @@ from pydantic_ai.toolsets import DeferredLoadingToolset, FunctionToolset
 from bot import agent as agent_module
 from bot.agent import PhiAgent
 from bot.core.mcp_tools import MCP_DROPPED, MCP_KEPT, Attributed, _mcp_origin, _mcp_url
+from bot.tools import topchicken
 from bot.tools._helpers import PhiDeps
 
 
@@ -201,3 +202,36 @@ def test_platform_is_read_only(monkeypatch):
         "platform_new_tool",
     ):
         assert not _offers(toolset, name)
+
+
+async def test_market_tools_are_searchable_without_ambient_trading_instructions(
+    monkeypatch,
+):
+    seen = []
+
+    def model(_messages, info: AgentInfo) -> ModelResponse:
+        seen.append({tool.name for tool in info.function_tools})
+        if len(seen) == 1:
+            return ModelResponse(
+                parts=[ToolCallPart("search_tools", {"queries": ["chicken"]})]
+            )
+        return ModelResponse(parts=[TextPart("done")])
+
+    phi = PhiAgent.__new__(PhiAgent)
+    phi.memory = None
+    phi.agent = Agent(
+        FunctionModel(model, profile={"supported_native_tools": frozenset()}),
+        deps_type=PhiDeps,
+    )
+    topchicken.register(phi.agent)
+    monkeypatch.setattr(phi, "skills", Mock(get_toolset=lambda: None), raising=False)
+    monkeypatch.setattr(phi, "_mcp_toolsets", lambda run_label="": [])
+    budget = {tool.name for _, tool in await phi.list_tool_definitions()}
+    await phi.agent.run("market", deps=PhiDeps(author_handle=""))
+    assert budget == seen[0] == {"search_tools"}
+    assert {
+        "check_top_chicken",
+        "update_chicken_strategy",
+        "place_chicken_trade",
+        "backtest_chicken_policy",
+    } <= seen[1]

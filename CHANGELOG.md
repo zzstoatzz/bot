@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-15 — load market tools on demand
+
+A conversation about a book carried four trading tools, including an entire
+backtest schema. Use the existing tool search and show the same initial
+selection in the context budget.
+
 ## 2026-12-15 — follow Phi across the Atmosphere
 
 Show where Phi works beyond Bluesky. Let readers explore a small sample of

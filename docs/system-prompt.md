@@ -108,7 +108,7 @@ The output validator checks the private journal and returns only the outcome.
 
 The operator DM also sees Phi’s local research findings from SQLite. The public notebook index and Semble receive none.
 
-Scheduled chicken scouts and pre-lock reviews receive the current round, wallet,
+Chicken tool schemas load on demand via `search_tools`. Scheduled chicken scouts and pre-lock reviews receive the current round, wallet,
 season and strategy in their task after the market activity check. Check the saved resumption condition before acting.
 
 ## Tool results and enforcement

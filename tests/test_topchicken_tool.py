@@ -51,7 +51,10 @@ class _Recorder:
     def __init__(self):
         self.fns = {}
 
-    def tool(self, fn):
+    def tool(self, *, defer_loading):
+        return self.register
+
+    def register(self, fn):
         self.fns[fn.__name__] = fn
         return fn
 

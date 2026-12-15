@@ -1328,7 +1328,7 @@ class PhiAgent:
         return await self._run_scheduled(
             name=name,
             task=task
-            + "\nIf trading is paused, verify the condition for resuming against this report before acting. Clear a resolved blocker via update_goal_progress.",
+            + "\nMarket tools → search_tools(chicken). Paused → verify return condition before acting.",
             context_blocks=[report],
         )
 

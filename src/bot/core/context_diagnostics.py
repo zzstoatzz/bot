@@ -105,9 +105,12 @@ async def list_tool_definitions(phi: PhiAgent) -> list[tuple[str, ToolDefinition
     assert model is not None
     ctx = RunContext[PhiDeps](deps=deps, model=infer_model(model), usage=RunUsage())
     out: list[tuple[str, ToolDefinition]] = []
-    tools = function_tools(phi)
-    for name in sorted(tools):
-        out.append(("function", tools[name].tool_def))
+    for ts in phi.agent.toolsets:
+        if isinstance(ts, FunctionToolset):
+            native = ToolSearchToolset(wrapped=ts)
+            for _, tool in sorted((await native.get_tools(ctx)).items()):
+                if not tool.tool_def.defer_loading:
+                    out.append(("function", tool.tool_def))
     if isinstance(skills := phi.skills.get_toolset(), AbstractToolset):
         for name, tool in sorted((await skills.get_tools(ctx)).items()):
             out.append(("skills", tool.tool_def))
