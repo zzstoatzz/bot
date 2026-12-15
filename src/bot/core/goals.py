@@ -1,13 +1,4 @@
-"""Phi's goals — durable anchors stored on PDS.
-
-Each goal is a single record under `io.zzstoatzz.phi.goal`. Updates use
-putRecord with the same rkey, so the goal evolves in place over time.
-History is in the firehose if anyone wants it.
-
-Mutation is gated at the tool layer (propose_goal_change) using the same
-_is_owner check as follow_user — so phi can only change its own goals
-when the owner has just liked an authorization-request post.
-"""
+"""Operator-owned direction and Phi-owned progress share one PDS record."""
 
 from datetime import UTC, datetime
 
@@ -31,43 +22,60 @@ FIELD_CAPS = {
 
 
 async def list_goals(client: BotClient) -> list[dict]:
-    """Read all goal records from phi's PDS. Each result includes _rkey."""
+    """Only active goals enter the tool and prompt."""
     await client.authenticate()
     if not client.client.me:
         return []
-    try:
-        response = client.client.com.atproto.repo.list_records(
+    repo = client.client.com.atproto.repo
+    cursor = None
+    out = []
+    while True:
+        page = repo.list_records(
             {
                 "repo": client.client.me.did,
                 "collection": GOAL_COLLECTION,
-                "limit": 20,
+                "limit": 100,
+                "cursor": cursor,
             }
         )
-        out = []
-        for rec in response.records:
+        for rec in page.records:
             value = dict(rec.value)
-            value["_rkey"] = rec.uri.split("/")[-1]
-            out.append(value)
-        return out
-    except Exception:
-        return []
+            if not value.get("retired_at"):
+                out.append({**value, "_rkey": rec.uri.split("/")[-1]})
+        if not page.cursor:
+            return out
+        cursor = page.cursor
 
 
-async def get_goal(client: BotClient, rkey: str) -> dict | None:
+async def get_goal(client: BotClient, rkey: str) -> tuple[dict, str]:
     await client.authenticate()
-    if not client.client.me:
-        return None
-    try:
-        response = client.client.com.atproto.repo.get_record(
-            params={
-                "repo": client.client.me.did,
-                "collection": GOAL_COLLECTION,
-                "rkey": rkey,
-            }
-        )
-        return dict(response.value) if response.value else None
-    except Exception:
-        return None
+    assert client.client.me is not None
+    response = client.client.com.atproto.repo.get_record(
+        params={
+            "repo": client.client.me.did,
+            "collection": GOAL_COLLECTION,
+            "rkey": rkey,
+        }
+    )
+    record = dict(response.value)
+    if record.get("retired_at"):
+        raise ValueError(f"goal {rkey!r} is retired")
+    if not response.cid:
+        raise ValueError("missing goal revision")
+    return record, response.cid
+
+
+def _replace(client: BotClient, rkey: str, record: dict, cid: str) -> str:
+    assert client.client.me is not None
+    return client.client.com.atproto.repo.put_record(
+        data={
+            "repo": client.client.me.did,
+            "collection": GOAL_COLLECTION,
+            "rkey": rkey,
+            "record": record,
+            "swap_record": cid,
+        }
+    ).uri
 
 
 async def upsert_goal(
@@ -77,62 +85,42 @@ async def upsert_goal(
     description: str,
     metabolism: str,
     kind: str = "goal",
+    *,
+    retire: bool = False,
 ) -> str:
-    """Create (rkey=None) or update a goal's CONSTITUTIONAL fields. Returns AT-URI.
+    now = datetime.now(UTC).isoformat()
+    if retire:
+        if not rkey or title or description or metabolism:
+            raise ValueError("retirement takes only an existing rkey and retire=true")
+        record, cid = await get_goal(client, rkey)
+        record.update(retired_at=now, updated_at=now)
+        return _replace(client, rkey, record, cid)
 
-    Constitutional = direction: title / description / metabolism / kind.
-    The measure (progress_signal) is phi-owned and lives with the
-    operational fields — the operator gates what phi is FOR, never the
-    scorekeeping (a hand-written operator measure went stale for three
-    months once; see docs/archive/goals-metabolism.md).
+    if kind not in ("goal", "interest") or not all(
+        v.strip() for v in (title, description, metabolism)
+    ):
+        raise ValueError("a goal or interest needs a title, description and metabolism")
+    scope = {
+        "title": title,
+        "description": description,
+        "metabolism": metabolism,
+        "kind": kind,
+        "updated_at": now,
+    }
+    if rkey is not None:
+        record, cid = await get_goal(client, rkey)
+        record.update(scope)
+        return _replace(client, rkey, record, cid)
 
-    On update, the fields written by update_goal_progress (current_state /
-    next_step / last_step / last_step_at / blocked_by / progress_signal)
-    are preserved.
-    """
-    if kind not in ("goal", "interest"):
-        raise ValueError(f"kind must be 'goal' or 'interest', got {kind!r}")
     await client.authenticate()
     assert client.client.me is not None
-    now = datetime.now(UTC).isoformat()
-
-    if rkey:
-        existing = await get_goal(client, rkey)
-        record: dict = dict(existing) if existing else {}
-        record.pop("_rkey", None)
-        record.update(
-            title=title,
-            description=description,
-            metabolism=metabolism,
-            kind=kind,
-            updated_at=now,
-        )
-        record.setdefault("created_at", now)
-        result = client.client.com.atproto.repo.put_record(
-            data={
-                "repo": client.client.me.did,
-                "collection": GOAL_COLLECTION,
-                "rkey": rkey,
-                "record": record,
-            }
-        )
-    else:
-        record = {
-            "title": title,
-            "description": description,
-            "metabolism": metabolism,
-            "kind": kind,
-            "created_at": now,
-            "updated_at": now,
+    return client.client.com.atproto.repo.create_record(
+        data={
+            "repo": client.client.me.did,
+            "collection": GOAL_COLLECTION,
+            "record": {**scope, "created_at": now},
         }
-        result = client.client.com.atproto.repo.create_record(
-            data={
-                "repo": client.client.me.did,
-                "collection": GOAL_COLLECTION,
-                "record": record,
-            }
-        )
-    return result.uri
+    ).uri
 
 
 async def update_goal_progress(
@@ -155,11 +143,7 @@ async def update_goal_progress(
     stored record — re-recording an unchanged state is journaling, and the
     journal is episodic memory (run summaries land there unconditionally).
     """
-    await client.authenticate()
-    assert client.client.me is not None
-    existing = await get_goal(client, rkey)
-    if existing is None:
-        raise ValueError(f"no goal with rkey {rkey!r}")
+    existing, cid = await get_goal(client, rkey)
     if (
         existing.get("current_state") == current_state
         and existing.get("next_step") == next_step
@@ -168,7 +152,6 @@ async def update_goal_progress(
         return None
     now = datetime.now(UTC).isoformat()
     record = dict(existing)
-    record.pop("_rkey", None)
     record.update(
         current_state=current_state,
         next_step=next_step,
@@ -181,12 +164,4 @@ async def update_goal_progress(
         record["evidence_uris"] = evidence_uris
     if progress_signal is not None:
         record["progress_signal"] = progress_signal
-    result = client.client.com.atproto.repo.put_record(
-        data={
-            "repo": client.client.me.did,
-            "collection": GOAL_COLLECTION,
-            "rkey": rkey,
-            "record": record,
-        }
-    )
-    return result.uri
+    return _replace(client, rkey, record, cid)

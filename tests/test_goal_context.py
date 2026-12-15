@@ -1,8 +1,8 @@
-from bot.core.self_state import _format_goals_block
+from bot.core.self_state import format_goals_block
 
 
 def test_old_interest_keeps_its_account_without_inventing_a_failure():
-    rendered = _format_goals_block(
+    rendered = format_goals_block(
         [
             {
                 "title": "Read when something catches my attention",

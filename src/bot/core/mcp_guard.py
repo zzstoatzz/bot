@@ -47,6 +47,7 @@ _ENGAGEMENT_REASONS = {"like", "repost", "follow", "mention", "reply", "quote"}
 # unstamped and over the word cap — because nothing structural said otherwise.
 _GATED_COLLECTIONS = {
     "app.greengale.document": "publish_blog_post",
+    "io.zzstoatzz.phi.goal": "propose_goal_change or update_goal_progress",
     "io.zzstoatzz.phi.self": "write_self",
     "io.zzstoatzz.phi.personality": "write_personality",
 }

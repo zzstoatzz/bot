@@ -574,3 +574,17 @@ async def test_call_tool_read_leaves_the_library_snapshot_alone(monkeypatch):
     )
     assert len(calls) == 1
     assert ops_log.library_revision == 0
+
+
+@pytest.mark.parametrize("verb", ["create_record", "update_record", "delete_record"])
+async def test_goal_writes_require_native_tools(verb, calls):
+    args = (
+        {"collection": "io.zzstoatzz.phi.goal"}
+        if verb == "create_record"
+        else {"uri": "at://did:plc:test/io.zzstoatzz.phi.goal/one"}
+    )
+    result = await mcp_guard.make_mcp_guard("pdsx")(
+        None, call_tool_stub(calls), verb, args
+    )
+    assert "propose_goal_change" in result
+    assert calls == []

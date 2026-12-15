@@ -110,7 +110,7 @@ def _clamp(text: str, cap: int) -> str:
     return text[: cap - 1] + f"… [cut at {cap} chars — rewrite this field tighter]"
 
 
-def _format_goals_block(goals: list[dict]) -> str:
+def format_goals_block(goals: list[dict]) -> str:
     if not goals:
         return ""
     lines = [
@@ -161,8 +161,12 @@ async def get_state_block(
     if _block_cache["text"] and now - _block_cache["fetched_at"] < _BLOCK_TTL_SECONDS:
         return _block_cache["text"]
 
-    goals = await list_goal_records(client)
-    block = _format_goals_block(goals)
+    try:
+        goals = await list_goal_records(client)
+    except Exception:
+        logger.warning("Goal records unavailable")
+        return "[GOALS unavailable]"
+    block = format_goals_block(goals)
     _block_cache["text"] = block
     _block_cache["fetched_at"] = now
     return block

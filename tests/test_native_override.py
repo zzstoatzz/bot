@@ -111,6 +111,7 @@ def context():
             "propose_goal_change",
             {"title": "Read", "description": "Read sources", "metabolism": "weekly"},
         ),
+        ("propose_goal_change", {"rkey": "one", "retire": True}),
         (
             "update_goal_progress",
             {
@@ -178,3 +179,17 @@ async def test_persona_remains_phi_owned_and_expiring_when_override_lifts(pds):
     ) == timedelta(days=3)
     assert "persona dropped" == await tool("persona")(ctx, "drop")
     assert pds["requests"][-1][0].endswith("deleteRecord")
+
+
+async def test_goal_retirement_is_owner_gated_and_revision_checked(pds):
+    pds["active"] = False
+    change = tool("propose_goal_change")
+    ctx = context()
+    ctx.deps.author_handle = "other.test"
+    assert "only @" in await change(ctx, rkey="one", retire=True)
+    assert not pds["requests"]
+    assert "goal retired" in await change(context(), rkey="one", retire=True)
+    path, body = pds["requests"][-1]
+    assert path.endswith("putRecord")
+    assert body["swapRecord"] == "bafyreitest"
+    assert body["record"]["retired_at"]

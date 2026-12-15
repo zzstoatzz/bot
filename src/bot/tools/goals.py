@@ -9,7 +9,7 @@ from bot.config import settings
 from bot.core import goals
 from bot.core.atproto_client import bot_client
 from bot.core.override import get_override, refusal_text
-from bot.core.self_state import invalidate_state_cache
+from bot.core.self_state import format_goals_block, invalidate_state_cache
 from bot.tools._helpers import PhiDeps, _is_owner
 
 FIELD_CAPS = goals.FIELD_CAPS
@@ -21,22 +21,11 @@ def register(agent):
         """List your current goals with rkeys.
 
         Use the rkey when proposing an update to an existing goal."""
-        items = await goals.list_goals(bot_client)
-        if not items:
-            return "no goals set"
-        lines: list[str] = []
-        for g in items:
-            kind = g.get("kind", "goal")
-            lines.append(f"[rkey={g['_rkey']}] {g.get('title', 'untitled')} ({kind})")
-            if g.get("description"):
-                lines.append(f"  {g['description']}")
-            if g.get("progress_signal"):
-                lines.append(f"  progress = {g['progress_signal']}")
-            if g.get("current_state"):
-                lines.append(f"  current = {g['current_state']}")
-            if g.get("next_step"):
-                lines.append(f"  next = {g['next_step']}")
-        return "\n".join(lines)
+        try:
+            items = await goals.list_goals(bot_client)
+        except Exception:
+            return "Goal records unavailable."
+        return format_goals_block(items) or "no goals set"
 
     @agent.tool(metadata={"operator_only": True})
     async def propose_goal_change(
@@ -44,11 +33,11 @@ def register(agent):
         title: Annotated[
             str,
             Field(description="Short goal title (e.g. 'make 3 friends')."),
-        ],
+        ] = "",
         description: Annotated[
             str,
             Field(description=("Describe the work, scope, and completion criteria.")),
-        ],
+        ] = "",
         metabolism: Annotated[
             str,
             Field(
@@ -59,7 +48,7 @@ def register(agent):
                     "results accumulate, such as P&L, reports, or threads)."
                 )
             ),
-        ],
+        ] = "",
         kind: Annotated[
             Literal["goal", "interest"],
             Field(
@@ -77,8 +66,13 @@ def register(agent):
                 )
             ),
         ] = None,
+        retire: Annotated[
+            bool,
+            Field(description="Retire an existing goal by rkey, keeping its record."),
+        ] = False,
     ) -> str:
-        """Add or update one of your goals on PDS.
+        """Create or revise a goal with title, description and metabolism.
+        To retire it from active context, supply only rkey and retire=true.
 
         OWNER-GATED: act only on the operator's request for this specific
         change. An operator DM is sufficient; do not ask them to repeat it
@@ -100,13 +94,15 @@ def register(agent):
             return refusal_text(override)
         try:
             uri = await goals.upsert_goal(
-                bot_client, rkey, title, description, metabolism, kind
+                bot_client, rkey, title, description, metabolism, kind, retire=retire
             )
             invalidate_state_cache()
+            if retire:
+                return f"goal retired ({uri})"
             verb = "updated" if rkey else "added"
             return f"goal {verb}: '{title}' ({uri})"
         except Exception as e:
-            verb = "update" if rkey else "add"
+            verb = "retire" if retire else "update" if rkey else "add"
             return f"failed to {verb} goal: {e}"
 
     @agent.tool

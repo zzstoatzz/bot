@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-14 — retire goals without losing their records
+
+Share one active view between tools and context. Guard the record revision so stale progress cannot revive retired work, and route raw writes through the owner and progress tools.
+
 ## 2026-12-14 — check private replies against the delivery journal
 
 An internal answer could close a DM without reaching the operator. Require a reply attempt or explicit silence and keep uncertain sends on hold.
