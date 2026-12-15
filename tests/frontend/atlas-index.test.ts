@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { atlasIndex } from '../../web/atlas-index.js';
+import { atlasIndex, projectSample } from '../../web/atlas-index.js';
 
 test('the index stops before records, including with a split UTF-8 topic and points key', async () => {
 	const header =
@@ -33,4 +33,20 @@ test('the index stops before records, including with a split UTF-8 topic and poi
 
 test('a reordered export cannot silently become an index', async () => {
 	await expect(atlasIndex(new Response('{"points":[],"clusters_coarse":[]}').body!)).rejects.toThrow();
+});
+
+test('sampled records and full atlas labels share the same coordinates', () => {
+	const topics = [
+		{ id: 1, x: -1, y: 7 },
+		{ id: 2, x: 3, y: 4 }
+	];
+	const dots = [
+		[0.5, 0.5, 'post'],
+		[0.75, 0.25, 'interaction']
+	];
+	expect(projectSample(topics, { 1: [0.25, 1], 2: [0.75, 0.25] }, dots)).toEqual([
+		[1, 5, 'post'],
+		[3, 4, 'interaction']
+	]);
+	expect(projectSample(topics, {}, dots)).toEqual([]);
 });

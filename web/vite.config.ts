@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
 			// proxy bot's /api/* in dev so we can use relative URLs in fetch()
 			proxy: {
 				'/api': { target: api, changeOrigin: true },
+				'/memory-index': { target: api, changeOrigin: true },
 				'/health': { target: api, changeOrigin: true }
 			}
 		}

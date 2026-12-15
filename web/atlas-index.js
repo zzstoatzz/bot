@@ -35,15 +35,35 @@ export async function atlasIndex(stream) {
 	}
 }
 
+// The preview normalizes each axis independently. Matching topic centers
+// recover the original scale and orientation without reading the records.
+export function projectSample(topics, centers, dots) {
+	if (!centers || !dots?.length) return [];
+	const common = topics.filter((t) => centers[t.id]);
+	function axis(key, i) {
+		const sorted = [...common].sort((a, b) => a[key] - b[key]);
+		const lo = sorted[0],
+			hi = sorted.at(-1);
+		if (!lo || lo[key] === hi[key]) return;
+		const start = centers[lo.id][i];
+		const span = centers[hi.id][i] - start;
+		if (span <= 0) return;
+		return (v) => +(lo[key] + ((v - start) * (hi[key] - lo[key])) / span).toFixed(3);
+	}
+	const x = axis('x', 0),
+		y = axis('y', 1);
+	return x && y ? dots.map(([u, v, kind]) => [x(u), y(v), kind]) : [];
+}
+
 export async function publishedIndex(origin, cache, ctx) {
-	const key = new Request(new URL('/memory-index', origin));
+	const key = new Request(new URL('/memory-index?v=2', origin));
 	const cached = await cache.match(key);
 	if (cached) return cached;
 	const preview = await fetch(new URL('/api/atlas/preview', origin));
 	if (!preview.ok) return new Response(null, { status: preview.status });
-	const { record_cid, generated_at } = await preview.json();
+	const { record_cid, generated_at, centers, dots } = await preview.json();
 	if (!record_cid) return new Response(null, { status: 503 });
-	const edition = new Request(key.url + '?edition=' + encodeURIComponent(record_cid));
+	const edition = new Request(key.url + '&edition=' + encodeURIComponent(record_cid));
 	let summary = await cache.match(edition);
 	if (!summary) {
 		const res = await fetch(new URL('/api/atlas', origin));
@@ -51,7 +71,7 @@ export async function publishedIndex(origin, cache, ctx) {
 		const index = await atlasIndex(res.body);
 		if (index.generated_at !== generated_at) return new Response(null, { status: 503 });
 		summary = Response.json(
-			{ ...index, record_cid },
+			{ ...index, record_cid, sample: projectSample(index.clusters_fine, centers, dots) },
 			{ headers: { 'Cache-Control': 'public, max-age=86400' } }
 		);
 		ctx.waitUntil(cache.put(edition, summary.clone()));
