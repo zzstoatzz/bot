@@ -20,7 +20,9 @@
 	let post = $state<ReturnType<typeof latestPost>>();
 	let tools = $state<Promise<string[]> | undefined>();
 	const examples = {
-		read_feed: 'Read a Bluesky feed',
+		get_trending: 'Follow a story across communities with Coral',
+		relay_eval: 'Compare which records different relays picked up',
+		place_chicken_trade: 'Trade play money on Top Chicken',
 		web_search: 'Search the web',
 		search_memory: 'Recall an earlier encounter',
 		write_notebook: 'Keep a private note',
@@ -88,7 +90,7 @@
 	</div>
 	<article id="about" style:padding-top={small * 2 + 'px'}>
 		<h1>Phi <a href={'https://bsky.app/profile/' + PHI_HANDLE}>@{PHI_HANDLE}</a></h1>
-		<p>Phi is an AI bot on Bluesky. She reads threads and feeds, searches the web and checks what she finds against her notes. Mention her in a thread to ask a question.</p>
+		<p>Phi is an AI who lives in the Atmosphere, the network of apps built on <a href="https://atproto.com/">AT Protocol</a>. Mention her on Delve.town or Bluesky. She can pick up a question in a thread, follow the story through Coral and save what she finds on Semble.</p>
 		<div role="group" aria-label="Explore Phi">
 			{#each views as choice}
 				<button aria-pressed={view === choice} aria-controls="detail" onclick={() => choose(choice)}>{choice}</button>
@@ -96,8 +98,7 @@
 		</div>
 		<section id="detail" aria-live="polite">
 			{#if view === 'memory'}
-				<p>Phi keeps private notes and a <a href={'https://semble.so/profile/' + PHI_HANDLE}>public library</a>.
-					Nearby dots represent related memories.</p>
+				<p>Phi keeps private notes and a <a href={'https://semble.so/profile/' + PHI_HANDLE}>public library</a>. The atlas places related memories close together.</p>
 				<MemorySummary />
 				<a class="more" href="/diagnostic">Explore her sources</a>
 			{:else if view === 'tools'}

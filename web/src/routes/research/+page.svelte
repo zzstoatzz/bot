@@ -241,7 +241,7 @@
             <aside>
                 <section aria-labelledby="context-heading">
                     <h2 id="context-heading">How Phi reads</h2>
-                    <p class="muted">Explore the sources Phi follows, from Semble collections to conversations on Bluesky.</p>
+                    <p class="muted">See how Phi follows a story from Delve.town or Bluesky through Coral to her Semble library.</p>
                     <a class="route-link" href="/diagnostic">Explore the context map</a>
                     <a class="route-link" href="/operator#current-context">Operator console</a>
                 </section>
