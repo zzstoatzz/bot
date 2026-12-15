@@ -129,7 +129,7 @@ def format_goals_block(
     for g in goals:
         rkey = g.get("_rkey", "")
         rkey_part = f"[rkey {rkey}] " if rkey else ""
-        kind = g.get("kind", "goal")
+        kind = "practice" if g.get("kind") == "interest" else "goal"
         title = f"- {rkey_part}{g.get('title', 'untitled')} ({kind})"
         blocker = (g.get("blocked_by") or "").strip()
         recorded = g.get("last_step_at") or g.get("updated_at") or "undated"

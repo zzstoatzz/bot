@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-15 — distinguish goals, practices and paused work
+
+Research now reads past retired records, omits them from current work and
+shows what would unblock a pause. The site and Phi use the existing interest
+kind for recurring practices and reserve goals for finishable outcomes.
+
 ## 2026-12-15 — show what the public data establishes
 
 Research separates citations from related records and links Top Chicken from

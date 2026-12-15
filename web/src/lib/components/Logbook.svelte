@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goalLabel } from '$lib/provenance';
 	import { logbook } from '$lib/state.svelte';
 	import { relativeWhen, whenTooltip } from '$lib/time';
 	import { memoryDate, exchangePreview } from '$lib/person-memory';
@@ -206,7 +207,7 @@
 	<dialog bind:this={dialog} class="drawer" aria-label="logbook entry" use:openDialog oncancel={close}>
 		<header>
 			<div class="kind chrome">
-				{#if entry.kind === 'handle'}conversations{:else if entry.kind === 'goal'}goal{:else if entry.kind === 'activity'}emission · {entry.item.type}{:else if entry.kind === 'blog'}long form{:else if entry.kind === 'discovery'}on my radar{/if}
+				{#if entry.kind === 'handle'}conversations{:else if entry.kind === 'goal'}{goalLabel(entry.goal)}{:else if entry.kind === 'activity'}emission · {entry.item.type}{:else if entry.kind === 'blog'}long form{:else if entry.kind === 'discovery'}on my radar{/if}
 				{#if entry.kind === 'store'}memory store{/if}
 			</div>
 			<button class="close" onclick={close} aria-label="Close details">Close</button>
@@ -263,6 +264,7 @@
 			{@const goalE = entry as { kind: 'goal'; goal: Goal }}
 			{@const goalTs = goalE.goal.updated_at || goalE.goal.created_at}
 			<h1>{goalE.goal.title}</h1>
+			{#if goalE.goal.blocked_by?.trim()}<p class="content">{goalE.goal.blocked_by}</p>{/if}
 			<p class="content">{goalE.goal.description}</p>
 			{#if goalE.goal.progress_signal}
 				<div class="block">

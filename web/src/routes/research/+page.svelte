@@ -1,7 +1,7 @@
 <script lang="ts">
 	import RecordLink from '$lib/components/RecordLink.svelte';
 	import chicken from '$lib/marks/chicken.svg';
-	import { goalDashboard, goalReferences } from '$lib/provenance';
+	import { goalDashboard, goalReferences, goalLabel } from '$lib/provenance';
 	import { whileVisible } from '$lib/reads';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
@@ -159,7 +159,7 @@
 					use:whileVisible={{ read: readGoals }}
 					aria-labelledby="goals-heading"
 				>
-					<h2 id="goals-heading">goals & interests</h2>
+					<h2 id="goals-heading">goals & practices</h2>
 					{#if states.goals === 'loading'}
 						<p class="empty" role="status">loading goals…</p>
 					{:else if states.goals === 'error'}
@@ -174,23 +174,24 @@
 								{@const dashboard = goalDashboard(goal.rkey)}
 								<details class="goal">
 									<summary>
-										<span class="goal-title">{goal.title}</span>
+										<span class="goal-title"><small>{goalLabel(goal)}</small>{goal.title}</span>
 										<time datetime={goal.updated_at} title={absoluteCT(goal.updated_at)}
 											>{relativeWhen(goal.updated_at, now)}</time
 										>
 									</summary>
+									{#if goal.blocked_by?.trim()}<p>{goal.blocked_by}</p>{/if}
 									<p>{goal.description}</p>
 									{#if goal.progress_signal}
 										<p class="progress">{goal.progress_signal}</p>
 									{/if}
 									<button class="quiet" onclick={() => logbook.set({ kind: 'goal', goal })}
-										>open goal record</button
+										>open record</button
 									>
 									{#if dashboard}<a class="route-link" href={dashboard.href}
 											><img src={chicken} width="16" height="16" alt="" /> {dashboard.label} →</a
 										>{/if}
 									{#each goalReferences(goal.evidence_uris) as uri}
-										<RecordLink {uri} text="referenced by this goal ↗" />
+										<RecordLink {uri} text="reference ↗" />
 									{/each}
 								</details>
 							{/each}
@@ -318,6 +319,11 @@
 	}
 	.goal summary::-webkit-details-marker {
 		display: none;
+	}
+	.goal-title small {
+		display: block;
+		color: var(--text-dim);
+		font-size: 0.8em;
 	}
 	.goal-title {
 		flex: 1;

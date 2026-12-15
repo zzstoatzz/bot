@@ -1124,7 +1124,7 @@ class PhiAgent:
             logger.warning(f"recent flow mentions fetch failed: {e}")
 
         task = (
-            "Which active goal or interest has room to move? "
+            "Which active goal or practice has room to move? "
             "Earlier decisions → find_notebook(goal rkey). "
             "At most one public composition "
             "(a post or thread), or none."

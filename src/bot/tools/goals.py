@@ -53,7 +53,7 @@ def register(agent):
             Literal["goal", "interest"],
             Field(
                 description=(
-                    "'goal' for an objective or 'interest' for an ongoing interest."
+                    "'goal' has a finish line. 'interest' is a recurring practice."
                 )
             ),
         ] = "goal",

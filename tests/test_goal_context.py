@@ -13,6 +13,7 @@ def test_old_interest_keeps_its_account_without_inventing_a_failure():
             }
         ]
     )
+    assert "(practice)" in rendered
     assert "stalled" not in rendered
     assert "Saved progress (2026-01-01T00:00:00Z)" in rendered
     assert "Relative dates inside a saved note" in rendered

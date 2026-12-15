@@ -43,6 +43,11 @@ export function publicPage(value?: string | null) {
 }
 
 // A reviewed dashboard belongs to this record, independent of its editable title.
+export function goalLabel(goal: { kind?: string; blocked_by?: string }) {
+	const noun = goal.kind === 'interest' ? 'practice' : 'goal';
+	return goal.blocked_by?.trim() ? 'paused ' + noun : noun;
+}
+
 export function goalDashboard(key: string) {
 	if (key === '3mpovmamgkp2l') return { href: '/market', label: 'Top Chicken market' };
 }

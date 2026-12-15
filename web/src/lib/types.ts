@@ -5,6 +5,9 @@
 // --- PDS records ---
 
 export interface Goal {
+	kind?: 'goal' | 'interest';
+	retired_at?: string;
+	blocked_by?: string;
 	evidence_uris?: string[];
 	rkey: string;
 	title: string;

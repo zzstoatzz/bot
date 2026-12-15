@@ -43,15 +43,24 @@ interface PdsListRecordsResponse<V> {
 async function listPdsRecords<V>(
 	repo: string,
 	collection: string,
-	limit = 50
+	limit: number | 'all' = 50
 ): Promise<{ uri: string; cid: string; value: V }[]> {
 	const pds = await resolvePds(repo);
 	if (!pds) throw new Error('Could not resolve the account’s PDS');
-	const url = `${pds}/xrpc/com.atproto.repo.listRecords?repo=${encodeURIComponent(repo)}&collection=${encodeURIComponent(collection)}&limit=${limit}`;
-	const res = await fetch(url, {signal:AbortSignal.timeout(15000)});
-	if (!res.ok) throw new Error(`listRecords ${collection}: ${res.status}`);
-	const data: PdsListRecordsResponse<V> = await res.json();
-	return data.records;
+	const url = `${pds}/xrpc/com.atproto.repo.listRecords?repo=${encodeURIComponent(repo)}&collection=${encodeURIComponent(collection)}&limit=${limit === 'all' ? 100 : limit}`;
+	const records: PdsListRecordsResponse<V>['records'] = [];
+	const seen = new Set<string>();
+	let cursor = '';
+	while (true) {
+		const res = await fetch(url + cursor, {signal:AbortSignal.timeout(15000)});
+		if (!res.ok) throw new Error(`listRecords ${collection}: ${res.status}`);
+		const data: PdsListRecordsResponse<V> = await res.json();
+		records.push(...data.records);
+		if (limit !== 'all' || !data.cursor) return records;
+		if (seen.has(data.cursor)) throw new Error('Repeated record cursor');
+		seen.add(data.cursor);
+		cursor = '&cursor=' + encodeURIComponent(data.cursor);
+	}
 }
 
 function rkey(uri: string): string {
@@ -61,14 +70,8 @@ function rkey(uri: string): string {
 // --- phi state from PDS ---
 
 export async function getGoals(): Promise<Goal[]> {
-	const records = await listPdsRecords<{
-		title: string;
-		description: string;
-		progress_signal: string;
-		created_at: string;
-		updated_at: string;
-	}>(PHI_DID, 'io.zzstoatzz.phi.goal', 20);
-	return records.map((r) => ({ ...r.value, rkey: rkey(r.uri) }));
+	const records = await listPdsRecords<Omit<Goal, 'rkey'>>(PHI_DID, 'io.zzstoatzz.phi.goal', 'all');
+	return records.filter(r => !r.value.retired_at).map(r => ({ ...r.value, rkey: rkey(r.uri) }));
 }
 
 export async function getBlogDocs(limit = 50): Promise<BlogDoc[]> {
