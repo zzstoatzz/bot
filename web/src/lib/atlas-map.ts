@@ -1,17 +1,34 @@
 import type { AtlasCluster } from './types';
+import type { AtlasPreview } from './atlas-preview';
 
-export const colors = [
-	'#79dfca',
-	'#a9bfff',
-	'#efae89',
-	'#eb99be',
-	'#cab0ff',
-	'#78c9ef',
-	'#f2d182',
-	'#b6d99a'
-];
-export function tint(id?: number | null) {
-	return id == null || id < 0 ? '#aab0bd' : colors[id % colors.length];
+export function tilePoints(preview: AtlasPreview, width: number, height: number) {
+	const sample = preview.index?.points ?? [];
+	const dots = sample.length
+		? sample.flatMap(({ x, y, kind }) =>
+				x == null || y == null ? [] : [[x, y, kind ?? 'other'] as const]
+			)
+		: preview.dots;
+	if (!dots.length) return { points: [], project: () => ({ x: width / 2, y: height / 2 }) };
+	const xs = dots.map((d) => d[0]),
+		ys = dots.map((d) => d[1]);
+	const left = Math.min(...xs),
+		right = Math.max(...xs),
+		top = Math.max(...ys),
+		bottom = Math.min(...ys);
+	const scale = Math.max(
+		0,
+		Math.min((width - 10) / Math.max(1e-6, right - left), (height - 10) / Math.max(1e-6, top - bottom))
+	);
+	const project = (x: number, y: number) => ({
+		x: width / 2 + (x - (left + right) / 2) * scale,
+		y: height / 2 - (y - (top + bottom) / 2) * scale
+	});
+	const count = Math.min(dots.length, Math.max(1, Math.round((width * height) / 25)));
+	const points = Array.from({ length: count }, (_, i) => {
+		const [x, y, kind] = dots[Math.floor((i * dots.length) / count)];
+		return { ...project(x, y), kind };
+	});
+	return { points, project };
 }
 
 export function largest(groups: AtlasCluster[]) {
@@ -30,4 +47,14 @@ export function labelsWithin(width: number, height: number) {
 			return { x, y, w };
 		}
 	};
+}
+
+export function mapOrigin(
+	width: number,
+	height: number,
+	center: { cx: number; cy: number },
+	view: { panX: number; panY: number },
+	k: number
+) {
+	return [width / 2 + (view.panX - center.cx) * k, height / 2 + (center.cy - view.panY) * k] as const;
 }

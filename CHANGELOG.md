@@ -6,6 +6,13 @@ The first versioned build ran the previous checkout’s script after fetching
 the new Dockerfile. When deployment logic changes, hand off to the checked-out
 script at the selected commit before building.
 
+## 2026-12-15 — restore the full atlas and scale the inline map separately
+
+Topic centers lost the shape of the memory field. The full atlas again draws
+each record with its original glyph and color, using a GPU buffer to keep
+zoom responsive. Open details or search when needed. The memory tab draws
+a small sample in the same orientation without fetching the full atlas.
+
 ## 2026-12-15 — browse Phi’s memory by region and topic
 
 The map used to download every record to explore a few groups and could clip

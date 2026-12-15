@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { AtlasPreview } from '$lib/atlas-preview';
-	import { largest, tint } from '$lib/atlas-map';
-	import { sampleKinds } from '$lib/atlas-sample';
+	import { largest } from '$lib/atlas-map';
+	import AtlasTile from './AtlasTile.svelte';
 	let {
 		preview,
 		topic,
@@ -11,6 +11,7 @@
 		topic?: number;
 		onclick: (cluster?: number, region?: number) => void;
 	} = $props();
+	let highlighted = $state<number>();
 	const regions = $derived(largest(preview.index?.clusters_coarse ?? []));
 	const current = $derived(preview.index?.clusters_fine.find((c) => c.id === topic));
 	const highlights = $derived(regions.slice(0, 3));
@@ -26,31 +27,33 @@
 			>
 		{/if}
 	</div>
-	{#if current}
-		<button class="topic" onclick={() => onclick(current.id)}>
-			<span>related topic</span>
-			{current.label} ↗
+	<div class="layout" class:solo={!regions.length}>
+		<button class="map" aria-label="open memory atlas" onclick={() => onclick(topic)}>
+			<AtlasTile {preview} focus={current ?? regions.find((r) => r.id === highlighted)} />
 		</button>
-	{:else if regions.length}
-		{#each highlights as group}
-			<button class="row" onclick={() => onclick(undefined, group.id)}>
-				<span>{group.label || 'region ' + group.id}</span>
-				<i
-					aria-hidden="true"
-					style:background={tint(group.id)}
-					style:width={(100 * (group.count ?? 0)) / (regions[0].count || 1) + '%'}
-				></i>
-				<span>{group.count?.toLocaleString()}</span>
-			</button>
-		{/each}
-	{:else if preview.dots.length}
-		<p>
-			sample · {sampleKinds(preview.dots)
-				.slice(0, 3)
-				.map((group) => group.label + ' ' + Math.round((group.count / preview.dots.length) * 100) + '%')
-				.join(' · ')}
-		</p>
-	{/if}
+		<div class="names" role="group" aria-label={current ? 'related topic' : 'largest regions'}>
+			{#if current}
+				<button class="topic" onclick={() => onclick(current.id)}>
+					<span>related topic</span>
+					{current.label} ↗
+				</button>
+			{:else}
+				{#each highlights as group}
+					<button
+						class="row"
+						onclick={() => onclick(undefined, group.id)}
+						onfocus={() => (highlighted = group.id)}
+						onblur={() => (highlighted = undefined)}
+						onpointerenter={() => (highlighted = group.id)}
+						onpointerleave={() => (highlighted = undefined)}
+					>
+						{group.label || 'region ' + group.id}
+						<small>{group.count?.toLocaleString()}</small>
+					</button>
+				{/each}
+			{/if}
+		</div>
+	</div>
 	<button class="open" onclick={() => onclick(topic)}>full atlas</button>
 </div>
 
@@ -59,8 +62,7 @@
 		color: var(--text-dim);
 		font: 0.9rem/1.45 var(--font-content);
 	}
-	.summary,
-	.row {
+	.summary {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
@@ -77,26 +79,48 @@
 		text-align: left;
 		font: inherit;
 	}
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		align-items: center;
+		gap: 1rem;
+	}
+	.map {
+		width: 100%;
+	}
+	.layout.solo {
+		display: block;
+	}
+	.names {
+		display: grid;
+		gap: 4px;
+		overflow-wrap: anywhere;
+	}
 	.digest .row {
 		width: 100%;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 19% 5ch;
-		align-items: center;
 		color: var(--text);
+		line-height: 1.3;
+		padding-block: 3px;
 	}
-	.row span:last-child {
-		color: var(--text-mid);
-		text-align: right;
+	small {
+		display: block;
+		color: var(--text-dim);
+		font-size: 0.82rem;
 		font-variant-numeric: tabular-nums;
 	}
-	.row i {
-		height: 3px;
-		border-radius: 3px;
+	.row:hover,
+	.row:focus-visible {
+		color: var(--scan-hot);
 	}
-	.row:hover span:first-child,
 	.open {
 		text-decoration: underline;
 		text-underline-offset: 4px;
+	}
+	@media (max-width: 360px) {
+		.layout {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+			gap: 10px;
+		}
 	}
 	.topic span {
 		display: block;

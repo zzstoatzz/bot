@@ -104,7 +104,7 @@
 		</div>
 		<section id="detail" aria-label={view}>
 			{#if view === 'memory'}
-				<p>Phi groups related memories into topics. the map shows how those topics cluster into regions.</p>
+				<p>nearby memories share a topic.</p>
 				<MemorySummary />
 				<a class="more" href="/diagnostic">explore her sources</a>
 			{:else if view === 'tools'}

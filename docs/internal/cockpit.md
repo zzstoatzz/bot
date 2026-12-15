@@ -56,18 +56,23 @@ Before reshaping a surface, inspect the existing implementations:
   context around it. Pensieve’s `src/public/style.css` is another reference for
   restrained controls and full-width mobile detail.
 
-Home and Research show the three largest regions by record count. The web
-Worker caches the public cluster tables at `/memory-index` for five minutes,
-reusing an edition by CID for a day. On a miss it reads the public atlas
-through the start of the points array and checks the publication timestamp.
-The original preview remains a fallback when the index is unavailable.
+Home and Research use one `/memory-index` response. It includes the public
+preview sample and the region and topic tables. The edge Worker matches topic
+centers to restore the sample’s aspect ratio. It reads only the header of
+the public atlas on an edition miss and checks the publication timestamp.
+It caches the response for five minutes and each edition by CID for a day.
+The public preview is a fallback. The inline map takes an even subset for
+small canvases, scales uniformly and draws on resize, focus or data change.
+It needs neither WebGL nor the full records.
 
-Select a region to explore topics or use the list beside the map (below it
-on phones). Zoom reveals topic labels, then individual points after loading
-records. Records decode in a dedicated worker. Closing cancels the download.
-A matching generation can be reopened without another download. Escape
-backs out one level and 0 resets the view. Service marks come from the sites
-linked in `web/src/lib/services.ts` and ship with the frontend.
+Opening the atlas starts the full download and displays the sample while
+a dedicated worker decodes the records. Closing cancels the request and the
+same generation can be reopened without another download. The full map
+draws every projected record. The WebGL point layer uses the same glyphs
+and camera as the 2D fallback. Labels progress from regions to topics to
+records. Tap a mark or label to inspect it. Browse and / open the list and
+search. Escape dismisses details, then the atlas. 0 resets the view.
+Service marks come from the sites linked in `web/src/lib/services.ts`.
 
 The navigation health indicator and visible sections refresh while the tab
 is in view. The public override banner still checks once a minute while

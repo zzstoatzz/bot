@@ -156,10 +156,13 @@ export const getAtlasPreview = sharedRead(async (): Promise<AtlasPreview | null>
 	try {
 		const response = await fetch('/memory-index');
 		if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
-			const index = await response.json();
-			if (index.clusters_coarse?.length && Array.isArray(index.clusters_fine)) {
+			const { sample = [], ...index } = await response.json();
+			if (sample.length && index.clusters_coarse?.length && Array.isArray(index.clusters_fine)) {
 				return {
-					index: { ...index, points: [] },
+					index: {
+						...index,
+						points: sample.map(([x, y, kind]: [number, number, string]) => ({x, y, kind}))
+					},
 					record_cid: index.record_cid, generated_at: index.generated_at,
 					point_count: index.point_count, group_count: index.clusters_coarse.length, dots: []
 				};

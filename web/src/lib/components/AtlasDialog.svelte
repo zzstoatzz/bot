@@ -49,6 +49,7 @@
 				full = false;
 			}
 			if (!atlas) await loadRecords();
+			else if (!full) void loadRecords();
 			if (!signal.aborted) ready = !!atlas;
 		} catch {
 			if (!signal.aborted) failed = true;
