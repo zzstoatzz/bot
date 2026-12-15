@@ -1,9 +1,10 @@
 // Typed API client surface. Three backends:
 //   1. phi's own bot endpoints (relative URLs: /api/activity, /health)
-//   2. phi's PDS records (public, no auth) via bsky.social
+//   2. phi's PDS records (public, no auth) via the account’s DID document
 //   3. external services: bsky public API, hub discovery pool, top chicken market
 
 import { parseTrader, parseMarket, parseResults } from './chicken';
+import { resolvePds } from './operator/override';
 import { parseCapabilities, parseSkills } from './capabilities';
 import { parseAtlasPreview, type AtlasPreview } from './atlas-preview';
 
@@ -31,7 +32,6 @@ export const PHI_HANDLE = 'phi.zzstoatzz.io';
 export const OWNER_HANDLE = 'zzstoatzz.io';
 
 const BSKY_PUBLIC = 'https://public.api.bsky.app';
-const PDS_HOST = 'https://bsky.social';
 
 interface PdsListRecordsResponse<V> {
 	records: { uri: string; cid: string; value: V }[];
@@ -43,7 +43,9 @@ async function listPdsRecords<V>(
 	collection: string,
 	limit = 50
 ): Promise<{ uri: string; cid: string; value: V }[]> {
-	const url = `${PDS_HOST}/xrpc/com.atproto.repo.listRecords?repo=${encodeURIComponent(repo)}&collection=${encodeURIComponent(collection)}&limit=${limit}`;
+	const pds = await resolvePds(repo);
+	if (!pds) throw new Error('Could not resolve the account’s PDS');
+	const url = `${pds}/xrpc/com.atproto.repo.listRecords?repo=${encodeURIComponent(repo)}&collection=${encodeURIComponent(collection)}&limit=${limit}`;
 	const res = await fetch(url);
 	if (!res.ok) throw new Error(`listRecords ${collection}: ${res.status}`);
 	const data: PdsListRecordsResponse<V> = await res.json();
