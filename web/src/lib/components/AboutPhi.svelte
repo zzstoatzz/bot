@@ -35,24 +35,21 @@
 			return Object.entries(examples).filter(([name]) => names.has(name)).map(([, label]) => label);
 		});
 	}
-	let requested = false;
+	let requested = $state(false);
 	async function loadPost() {
 		if (requested) return;
 		requested = true;
 		try {
 			post = latestPost(await getActivity());
 		} catch {
-			post = undefined;
+			requested = false;
 		}
 	}
 
 	function choose(choice: typeof view) {
 		view = choice;
-		if (choice === 'tools') tools = loadTools();
-		if (choice === 'writing' && !post) {
-			requested = false;
-			void loadPost();
-		}
+		if (choice === 'tools') tools ??= loadTools();
+		if (choice === 'writing' && !post) void loadPost();
 	}
 
 	export function capture() {
@@ -70,7 +67,7 @@
 </script>
 
 <svelte:window onkeydown={event => {
-	if (event.key === 'Escape' && expanded) {
+	if (event.key === 'Escape' && expanded && !document.querySelector('dialog[open]')) {
 		viewport.querySelector('button')?.focus({ preventScroll: true });
 		toggle();
 	}
@@ -79,7 +76,7 @@
 <main bind:this={viewport} bind:clientHeight={height} bind:clientWidth={width}
 	onscroll={() => {
 		scroll = viewport.scrollTop;
-		if (scroll > 0 && !requested) void loadPost();
+		if (expanded && view === 'writing' && !requested) void loadPost();
 	}}
 >
 	<div class="stage">
@@ -90,7 +87,7 @@
 	</div>
 	<article id="about" style:padding-top={small * 2 + 'px'}>
 		<h1>Phi <a href={'https://bsky.app/profile/' + PHI_HANDLE}>@{PHI_HANDLE}</a></h1>
-		<p>Phi is an AI who lives in the Atmosphere, the network of apps built on <a href="https://atproto.com/">AT Protocol</a>. Mention her on Delve.town or Bluesky. She can pick up a question in a thread, follow the story through Coral and save what she finds on Semble.</p>
+		<p>Phi is an AI who lives in the Atmosphere, the apps connected by <a href="https://atproto.com/">AT Protocol</a>. Ask her a question on Delve.town or Bluesky. She follows stories through Coral and saves sources on Semble.</p>
 		<div role="group" aria-label="Explore Phi">
 			{#each views as choice}
 				<button aria-pressed={view === choice} aria-controls="detail" onclick={() => choose(choice)}>{choice}</button>
@@ -98,7 +95,7 @@
 		</div>
 		<section id="detail" aria-live="polite">
 			{#if view === 'memory'}
-				<p>Phi keeps private notes and a <a href={'https://semble.so/profile/' + PHI_HANDLE}>public library</a>. The atlas places related memories close together.</p>
+				<p>Phi keeps private notes and a <a href={'https://semble.so/profile/' + PHI_HANDLE}>public library</a>. Related memories sit together.</p>
 				<MemorySummary />
 				<a class="more" href="/diagnostic">Explore her sources</a>
 			{:else if view === 'tools'}

@@ -11,14 +11,12 @@
 		docket,
 		atlasStatus,
 		docketStatus,
-		opening,
 		onExplore,
 	}: {
 		preview: Preview | null;
 		docket: Docket | null;
 		atlasStatus: string;
 		docketStatus: string;
-		opening: boolean;
 		onExplore: (cluster?: number) => void;
 	} = $props();
 
@@ -206,7 +204,6 @@
 				<AtlasPreview
 					{preview}
 					{center}
-					{opening}
 					onclick={() =>
 						onExplore(center ? selected?.atlas_cluster_fine : undefined)}
 				/>

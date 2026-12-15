@@ -656,7 +656,7 @@
 	}
 
 	function handleKey(e: KeyboardEvent) {
-		if (e.key === 'Escape') onClose();
+		if (e.key === 'Escape') { e.preventDefault(); onClose(); }
 		if (e.key === '0') {
 			view = { zoom: 1, panX: 0, panY: 0 };
 			scheduleFrame();
@@ -668,7 +668,7 @@
 		const rect = canvas.parentElement.getBoundingClientRect();
 		W = rect.width;
 		H = rect.height;
-		dpr = window.devicePixelRatio || 1;
+		dpr = Math.min(window.devicePixelRatio || 1, 2);
 		canvas.width = W * dpr;
 		canvas.height = H * dpr;
 		canvas.style.width = `${W}px`;
@@ -697,7 +697,7 @@
 	});
 </script>
 
-<div class="atlas-shell" role="dialog" aria-label="semantic atlas" aria-modal="true">
+<div class="atlas-shell">
 	<canvas
 		bind:this={canvas}
 		onwheel={onWheel}

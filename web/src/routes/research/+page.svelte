@@ -3,30 +3,28 @@
 	import { replaceState } from "$app/navigation";
 	import '$lib/reading.css';
 	import { onMount } from 'svelte';
+	import AtlasDialog from '$lib/components/AtlasDialog.svelte';
 	import ResearchAtlas from '$lib/components/ResearchAtlas.svelte';
 	import { logbook } from '$lib/state.svelte';
 	import {
 		getGoals,
 		getResearch,
-		getAtlas,
 		getAtlasPreview,
 		getActivity,
 	} from '$lib/api';
 	import { absoluteCT, relativeWhen } from '$lib/time';
 	import {
-		atlasFetchState,
-		atlasOpenDecision,
 		type AtlasPreview as Preview,
 	} from '$lib/atlas-preview';
-	import type { Goal, Docket, Atlas, ActivityItem } from '$lib/types';
+	import type { Goal, Docket, ActivityItem } from '$lib/types';
 
 	const STALE_AFTER_MS = 60_000;
 	const EARLIER_SHOWN = 6;
 
 	let goals = $state<Goal[]>([]);
 	let docket = $state<Docket | null>(null);
-	let preview = $state<Preview | null>(null);
-	let atlas = $state<Atlas | null>(null);
+	let preview = $state.raw<Preview | null>(null);
+	let viewer: ReturnType<typeof AtlasDialog>;
 	let activity = $state<ActivityItem[]>([]);
 	type Source = 'activity' | 'goals' | 'atlas' | 'docket';
 	let states = $state<Record<Source, 'idle' | 'loading' | 'ready' | 'error'>>({
@@ -38,7 +36,6 @@
 	let refreshing = $state(false);
 	let loadedAt = $state<number | null>(null);
 	let now = $state(Date.now());
-	let atlasState = $state<'closed' | 'opening' | 'open' | 'failed'>('closed');
 	let showAll = $state(false);
 	const latest = $derived(activity.at(0));
 	const earlier = $derived(activity.slice(1, showAll ? 30 : 1 + EARLIER_SHOWN));
@@ -76,26 +73,9 @@
 		now = loadedAt;
 		refreshing = false;
 	}
-	let focusCluster = $state<number>();
-	async function openAtlas(cluster?: number) {
-		focusCluster = cluster;
-		atlasState = 'opening';
-		if (atlasOpenDecision(atlas, preview) === 'reuse') {
-			atlasState = 'open';
-			return;
-		}
-		try {
-			const next = await getAtlas();
-			atlas = next;
-			atlasState = atlasFetchState(next);
-		} catch {
-			atlasState = 'failed';
-		}
-	}
-
 	onMount(() => {
 		void refresh();
-		if (location.hash === '#atlas') void openAtlas();
+		if (location.hash === '#atlas') void viewer.open();
 		const tick = setInterval(() => (now = Date.now()), 30_000);
 		const onVisible = () => {
 			if (document.visibilityState !== 'visible') return;
@@ -129,8 +109,8 @@
 <main class="reading-page mind">
 	<div class="reading-inner">
 		<ResearchAtlas {preview} {docket} atlasStatus={states.atlas} docketStatus={states.docket}
-			opening={atlasState === 'opening'} onExplore={openAtlas} />
-		{#if atlasState === 'failed'}<p role="alert">The full atlas could not be opened. Try again.</p>{/if}
+			onExplore={cluster => viewer.open(cluster)} />
+
 		<div class="mind-layout">
 			<div class="main-column">
 				<section class="latest" aria-labelledby="latest-heading">
@@ -254,17 +234,9 @@
 		<Logbook />
 	{/await}
 {/if}
-{#if atlasState === 'open' && atlas}
-	{#await import('$lib/components/AtlasOverlay.svelte') then { default: AtlasOverlay }}
-		<AtlasOverlay {atlas}
-			questions={atlas.record_cid && atlas.record_cid === docket?.atlas_record_cid ? docket.candidates : []}
-			initialCluster={atlas.record_cid && atlas.record_cid === preview?.record_cid ? focusCluster : undefined} onClose={() => {
-				atlasState = 'closed';
-				if (page.state.fromMemory) history.back();
-				else if (location.hash === "#atlas") replaceState(page.url.pathname + page.url.search, {});
-			}} />
-	{/await}
-{/if}
+<AtlasDialog bind:this={viewer} {preview} {docket} onClose={() => {
+	if (location.hash === '#atlas') replaceState(page.url.pathname + page.url.search, {});
+}} />
 
 <style>
 	.mind {

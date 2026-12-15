@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
+	import AtlasDialog from './AtlasDialog.svelte';
 	import { getAtlasPreview } from '$lib/api';
 	import type { AtlasPreview as Preview } from '$lib/atlas-preview';
-	import AtlasPreview from './AtlasPreview.svelte';
+	import MemoryLens from './MemoryLens.svelte';
+	let viewer: ReturnType<typeof AtlasDialog>;
 
 	let preview = $state.raw<Preview | null>(null);
 	let failed = $state(false);
@@ -34,7 +35,11 @@
 </script>
 
 {#if preview}
-	<AtlasPreview {preview} opening={false} onclick={() => goto('/research#atlas', { state: { fromMemory: true } })} />
+	{#if preview.dots.length}<MemoryLens {preview} />{/if}
+	<div class="summary">
+		<span>{preview.point_count.toLocaleString()} records · {preview.group_count} groups</span>
+		<button onclick={() => viewer.open()}>Full atlas</button>
+	</div>
 {:else if loading}
 	<p>Loading the memory map…</p>
 {:else if !failed}
@@ -45,3 +50,9 @@
 		<button onclick={refresh} disabled={loading}>Try again</button>
 	</p>
 {/if}
+<AtlasDialog bind:this={viewer} {preview} />
+
+<style>
+	.summary { display: flex; align-items: center; justify-content: space-between; gap: 0 8px; flex-wrap: wrap; color: var(--text-dim); font: 12px var(--font-mono); }
+	button { background: none; color: var(--scan-hot); border: none; padding: 0; min-height: 44px; font: 13px var(--font-mono); text-decoration: underline; text-underline-offset: 4px; }
+</style>

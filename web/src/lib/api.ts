@@ -143,8 +143,8 @@ export async function getResearch(): Promise<Docket | null> {
 	return await res.json();
 }
 
-export async function getAtlas(): Promise<Atlas | null> {
-	const res = await fetch('/api/atlas');
+export async function getAtlas(signal?: AbortSignal): Promise<Atlas | null> {
+	const res = await fetch('/api/atlas', { signal });
 	if (res.status === 404) return null;
 	if (!res.ok) throw new Error(`atlas: ${res.status}`);
 	return await res.json();

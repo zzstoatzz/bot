@@ -2,10 +2,9 @@
 	import type { AtlasPreview } from '$lib/atlas-preview';
 	import { sampleKinds } from '$lib/atlas-sample';
 
-	let { preview, center, opening, onclick }: {
+	let { preview, center, onclick }: {
 		center?: readonly [number, number];
 		preview: AtlasPreview;
-		opening: boolean;
 		onclick: () => void;
 	} = $props();
 
@@ -62,7 +61,7 @@
 </script>
 
 <div class="sample">
-	<button class="map" {onclick} disabled={opening} aria-label="Explore memory atlas">
+	<button class="map" {onclick} aria-label="Explore memory atlas">
 		{#if preview.dots.length}
 			<canvas bind:this={canvas} bind:clientWidth={width} bind:clientHeight={height} aria-hidden="true"></canvas>
 		{:else}
@@ -90,7 +89,7 @@
 	{/if}
 	<div class="foot">
 		{#if groups.length}<span>{preview.dots.length} sampled points</span>{/if}
-		<button {onclick} disabled={opening}>{opening ? 'Opening…' : 'Full atlas'}</button>
+		<button {onclick}>Full atlas</button>
 	</div>
 </div>
 
