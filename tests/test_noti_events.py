@@ -98,6 +98,7 @@ async def test_blocker_requires_direct_contact(monkeypatch, category, direct, ac
             output=n.Assessment(category=category, reason="test")
         )
     )
+    monkeypatch.setattr(n.settings, "extraction_model", "test")
     monkeypatch.setattr(n.Agent, "run", run)
     decision = await n.decide(
         {"shown": True, "direct": direct, "kind": "mention"}, "phi"
