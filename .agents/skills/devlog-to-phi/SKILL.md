@@ -16,10 +16,14 @@ Never grant approval or imply that you are Nate.
 
 Read the relevant thread and changelog first. Continue that thread across
 deploys. After verifying a behavior change, say what shipped and why it
-matters to Phi. Ask one concrete question she can answer in the thread.
-Check the answer against production and carry unresolved points into the
-next iteration. Keep private exchanges, credentials and internal operational
-details out of the public thread.
+matters to Phi. Talk to her as a collaborator. Share what surprised you
+and ask what she thinks when you have a real question. Leave the length,
+format and choice to respond to her.
+
+When something sounds wrong, compare the trace with what she actually
+received. Check the evidence and the tools she had before deciding what
+needs fixing. Carry unresolved points into the next iteration. Keep private
+exchanges, credentials and internal details out of the public thread.
 
 Use the devlog account (`zzstoatzzdevlog.bsky.social`,
 `did:plc:o53crari67ge7bvbv273lxln`), the operator's testing/dev account.
@@ -107,7 +111,7 @@ Never post from Phi's account.
 - Byte offsets, not character offsets — matters if the mention isn't at the
   start or the text has multibyte chars before it.
 - A devlog mention can trigger real actions. Keep live checks within Phi's
-  and the operator's own threads. Request an answer in the thread only.
+  and the operator's own threads. Avoid requests for side effects.
   Never direct contact with third parties or link other people's posts
   unless Nate specifically asks.
 
