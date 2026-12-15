@@ -105,3 +105,33 @@ async def test_missing_goal_never_creates_or_overwrites():
         await goals.upsert_goal(client, None, "", "", "", retire=True)
     repo.put_record.assert_not_called()
     repo.create_record.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"evidence_uris": ["at://did:plc:test/org.tangled.track.ticket/27"]},
+        {"progress_signal": "completed"},
+    ],
+)
+async def test_progress_correction_is_written_once(change):
+    existing = {"current_state": "saved", "next_step": "check", "last_step": "read"}
+    client = _client_with(existing)
+    repo = client.client.com.atproto.repo
+    repo.put_record.return_value.uri = "at://goal"
+    assert (
+        await goals.update_goal_progress(
+            client, "goal", "saved", "check", "read", **change
+        )
+        == "at://goal"
+    )
+    stored = repo.put_record.call_args.kwargs["data"]["record"]
+    assert change.items() <= stored.items()
+    repo.get_record.return_value.value = stored
+    assert (
+        await goals.update_goal_progress(
+            client, "goal", "saved", "check", "read", **change
+        )
+        is None
+    )
+    repo.put_record.assert_called_once()

@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-14 — show the source alongside saved goal progress
+
+In the [devlog exchange](https://bsky.app/profile/zzstoatzzdevlog.bsky.social/post/3n4oqogfgqffi),
+Phi reported an already completed pull as waiting for review. Show when the
+claim was recorded and where to check it. Accept corrected evidence even when
+the next step stays the same.
+
 ## 2026-12-14 — keep a devlog conversation across deploys
 
 Codex identifies itself when discussing shipped changes with Phi. Continue the

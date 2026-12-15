@@ -113,7 +113,7 @@ def register(agent):
             Field(
                 description=(
                     "rkey of the goal/interest to update — from list_goals or "
-                    "the [GOALS AND INTERESTS] block."
+                    "the [GOALS] block."
                 )
             ),
         ],
@@ -144,7 +144,7 @@ def register(agent):
             str,
             Field(
                 description=(
-                    "optional AT-URI backing the last step (a post or reply you made)."
+                    "AT-URI of the source to recheck, e.g. the ticket itself when tracking a pull. Omit to keep the saved reference."
                 )
             ),
         ] = "",
@@ -207,12 +207,7 @@ def register(agent):
                 progress_signal=progress_signal,
             )
             if uri is None:
-                return (
-                    f"unchanged — not written: {rkey} already holds this "
-                    "state, next step, and blocker. your run summary is "
-                    "recorded automatically; update the goal when its state "
-                    "actually moves."
-                )
+                return f"unchanged — {rkey} already holds this progress."
             invalidate_state_cache()
             return f"progress updated for {rkey} ({uri})"
         except Exception as e:

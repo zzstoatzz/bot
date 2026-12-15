@@ -118,7 +118,8 @@ def format_goals_block(goals: list[dict]) -> str:
             "[GOALS — io.zzstoatzz.phi.goal. Operator-approved scope; "
             "your progress and next steps cannot expand it. A contribution goal "
             "does not authorize scouting unrelated repositories, offering to file "
-            "or publishing a contribution. "
+            "or publishing a contribution. Check the source before reporting "
+            "external status as current. If unavailable, date the claim. "
             "Relative dates inside a saved note refer to when it was recorded.]"
         )
     ]
@@ -131,25 +132,25 @@ def format_goals_block(goals: list[dict]) -> str:
             lines.append(f"  why: {g['description']}")
         if g.get("metabolism"):
             lines.append(f"  metabolism: {g['metabolism']}")
+        recorded = g.get("last_step_at") or g.get("updated_at") or "undated"
+        if any(g.get(key) for key in (*FIELD_CAPS, "blocked_by", "evidence_uris")):
+            lines.append(f"  Saved progress ({recorded})")
+        for uri in g.get("evidence_uris") or []:
+            lines.append(f"    reference: {uri}")
         if g.get("progress_signal"):
             clamped = _clamp(g["progress_signal"], FIELD_CAPS["progress_signal"])
-            lines.append(f"  progress means (yours to revise): {clamped}")
+            lines.append(f"    measure: {clamped}")
         if g.get("current_state"):
             clamped = _clamp(g["current_state"], FIELD_CAPS["current_state"])
-            lines.append(f"  current: {clamped}")
+            lines.append(f"    state: {clamped}")
         if g.get("next_step"):
             lines.append(
-                f"  next step: {_clamp(g['next_step'], FIELD_CAPS['next_step'])}"
+                f"    next step: {_clamp(g['next_step'], FIELD_CAPS['next_step'])}"
             )
-        last_step = g.get("last_step")
-        last_step_at = g.get("last_step_at", "")
-        if last_step:
-            age_part = f"recorded {last_step_at} — " if last_step_at else ""
-            lines.append(
-                f"  last step: {age_part}{_clamp(last_step, FIELD_CAPS['last_step'])}"
-            )
+        if last_step := g.get("last_step"):
+            lines.append(f"    last step: {_clamp(last_step, FIELD_CAPS['last_step'])}")
         if g.get("blocked_by"):
-            lines.append(f"  blocked: {g['blocked_by']}")
+            lines.append(f"    blocked: {g['blocked_by']}")
     return "\n".join(lines)
 
 

@@ -135,19 +135,19 @@ async def update_goal_progress(
 ) -> str | None:
     """Update a goal's OPERATIONAL fields, preserving its constitutional ones.
 
-    Not owner-gated at the tool layer — phi keeps its own goals honest (what
-    it just did, where things stand, the next concrete step). Sets
-    last_step_at to now so the [GOALS AND INTERESTS] block can show staleness.
-
-    Returns None without writing when state, next step, and blocker match the
-    stored record — re-recording an unchanged state is journaling, and the
-    journal is episodic memory (run summaries land there unconditionally).
+    A corrected reference or measure counts as progress. Rephrasing the
+    last step alone does not refresh the date of the saved state.
     """
     existing, cid = await get_goal(client, rkey)
     if (
         existing.get("current_state") == current_state
         and existing.get("next_step") == next_step
         and (existing.get("blocked_by") or "") == blocked_by
+        and (not evidence_uris or existing.get("evidence_uris") == evidence_uris)
+        and (
+            progress_signal is None
+            or existing.get("progress_signal") == progress_signal
+        )
     ):
         return None
     now = datetime.now(UTC).isoformat()
