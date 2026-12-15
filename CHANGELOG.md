@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-15 — keep images on quote posts
+
+Phi found that a post combining a quote and an image lost both in the
+thread view. Her fix in [#32](https://tangled.org/zzstoatzz.io/bot/pulls/32)
+matches the SDK’s `recordWithMedia` type so the quote, image description
+and full-size image URL reach the reader.
+
 ## 2026-12-15 — use the deployment script from the target revision
 
 The first versioned build ran the previous checkout’s script after fetching

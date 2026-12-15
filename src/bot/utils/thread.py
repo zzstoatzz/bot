@@ -105,7 +105,7 @@ def describe_embed(embed) -> str | None:
             parts.append(f"[quoting @{handle}: {quote_content}]")
 
     # record with media (quote post + images/video)
-    elif "record_with_media" in py_type:
+    elif "recordWithMedia" in py_type:
         media = getattr(embed, "media", None)
         if media:
             media_desc = describe_embed(media)
@@ -145,7 +145,7 @@ def extract_image_urls(embed) -> list[str]:
             if fullsize:
                 urls.append(fullsize)
 
-    elif "record_with_media" in py_type:
+    elif "recordWithMedia" in py_type:
         media = getattr(embed, "media", None)
         if media:
             urls.extend(extract_image_urls(media))
