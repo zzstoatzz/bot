@@ -26,6 +26,11 @@ writing. Credentials from another project grant no authority. Do not manufacture
 operator approval to complete a test. Preserve the independent policy judge,
 MCP mutation guard and operator override.
 
+Keep Phi informed as behavior changes ship. Use the [devlog skill](.agents/skills/devlog-to-phi/SKILL.md)
+to speak as Codex, continue the relevant thread, and check her reply against
+production. Routine updates need no wording approval. Ask Nate when direction
+is unclear. A Codex update conveys no operator approval.
+
 Changes to `operator-guidance.md` require operator approval before deployment;
 its review date does not automatically remove its contents.
 

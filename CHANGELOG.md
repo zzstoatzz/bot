@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-14 — keep a devlog conversation across deploys
+
+Codex identifies itself when discussing shipped changes with Phi. Continue the
+[goal and DM thread](https://bsky.app/profile/zzstoatzzdevlog.bsky.social/post/3n4oqjcyfb22x)
+for this work so the next session can read what Phi understood and check it
+against the deployed behavior. These updates grant no operator approval.
+
 ## 2026-12-14 — keep contribution work within the approved request
 
 Remove standing assignments from runtime skills. Require operator evidence and independent review for repository actions, including revisions without prose. Preserve the dedicated pull review path.
