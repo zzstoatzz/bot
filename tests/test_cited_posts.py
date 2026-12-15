@@ -8,6 +8,8 @@ exercise the extractor that pulls those references out of the post record.
 
 from types import SimpleNamespace
 
+from atproto_client import models
+
 from bot.utils.cited_posts import extract_cited_references, resolve_cited_entry
 
 
@@ -86,12 +88,25 @@ def test_embed_record_quote_post():
 
 
 def test_embed_record_with_media():
-    """record_with_media: embed.record.record.uri is the cited at-uri."""
-    embed = SimpleNamespace(
-        py_type="app.bsky.embed.record_with_media",
-        record=SimpleNamespace(
-            record=SimpleNamespace(uri="at://did:plc:xyz/app.bsky.feed.post/m1")
-        ),
+    embed = models.AppBskyEmbedRecordWithMedia.Main.model_validate(
+        {
+            "$type": "app.bsky.embed.recordWithMedia",
+            "record": {
+                "$type": "app.bsky.embed.record",
+                "record": {
+                    "uri": "at://did:plc:xyz/app.bsky.feed.post/m1",
+                    "cid": "bafyreiquoted",
+                },
+            },
+            "media": {
+                "$type": "app.bsky.embed.external",
+                "external": {
+                    "uri": "https://example.org",
+                    "title": "test",
+                    "description": "",
+                },
+            },
+        }
     )
     refs = extract_cited_references(_make_record(embed=embed))
     assert len(refs) == 1
@@ -225,3 +240,20 @@ async def test_cited_thread_marks_replies_below_the_depth_cut():
         "    … 2 more replies below, read-thread from "
         "[at://did:plc:xyz/app.bsky.feed.post/bb]"
     ) in entry["thread_context"]
+
+
+def test_citation_identity():
+    url = "https://bsky.app/profile/example.org/post/abc"
+    for bad in ["https://example.org/?next=" + url, url + "/other"]:
+        assert not extract_cited_references(
+            _make_record(facets=[_make_link_facet(bad)])
+        )
+    uri = "at://did:plc:a/app.bsky.feed.post/abc"
+    record = {"embed": {"$type": "app.bsky.embed.record", "record": {"uri": uri}}}
+    assert extract_cited_references(record)
+    for kind in ("viewBlocked", "viewDetached", "viewNotFound"):
+        view = {
+            "$type": "app.bsky.embed.record#view",
+            "record": {"$type": "app.bsky.embed.record#" + kind, "uri": uri},
+        }
+        assert not extract_cited_references(record, view)

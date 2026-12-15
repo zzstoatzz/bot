@@ -1,7 +1,7 @@
 """Cited-post extraction and resolution.
 
 When a notification references another bluesky post — via a link facet or a
-record-embed (quote / record_with_media) — surface the referenced post as a
+record-embed (quote / recordWithMedia) — surface the referenced post as a
 structured citation alongside the notification. That lets ``post(in_reply_to=...)``
 target it through the safe tool path instead of forcing phi to construct URLs from
 prose text.
@@ -15,25 +15,22 @@ which is the right thing for migrated handles).
 """
 
 import logging
-import re
 
 from atproto import AsyncIdResolver, AtUri
 
+from bot.core.post_reading import post_uri_from_url
 from bot.utils.thread import (
     describe_embed,
     extract_image_urls,
     extract_posts_chronological,
+    facet_links,
+    post_embed,
+    quoted_uri,
     render_thread,
     resolve_facet_links,
 )
 
 logger = logging.getLogger("bot.utils.cited_posts")
-
-# bsky.app/profile/<handle-or-did>/post/<rkey>
-_BSKY_POST_URL_RE = re.compile(
-    r"https?://bsky\.app/profile/([^/\s]+)/post/([a-z0-9]+)",
-    re.IGNORECASE,
-)
 
 _id_resolver = AsyncIdResolver()
 
@@ -55,8 +52,8 @@ def _cited_thread_context(thread_node) -> str:
 
 def _parse_bsky_post_url(url: str) -> tuple[str, str] | None:
     """Return (handle_or_did, rkey) if url is a bsky.app post URL, else None."""
-    m = _BSKY_POST_URL_RE.search(url.strip())
-    return (m.group(1), m.group(2)) if m else None
+    uri = post_uri_from_url(url.strip())
+    return _ref_from_at_uri(uri) if uri else None
 
 
 def _ref_from_at_uri(uri: str) -> tuple[str, str] | None:
@@ -70,7 +67,7 @@ def _ref_from_at_uri(uri: str) -> tuple[str, str] | None:
     return parsed.host, parsed.rkey
 
 
-def extract_cited_references(record) -> list[dict]:
+def extract_cited_references(record, view_embed=None) -> list[dict]:
     """Walk a post record and return cited bsky-post references.
 
     Each ref is ``{"handle_or_did": str, "rkey": str, "source": str}``.
@@ -87,29 +84,22 @@ def extract_cited_references(record) -> list[dict]:
         seen.add(key)
         refs.append({"handle_or_did": handle_or_did, "rkey": rkey, "source": source})
 
-    # link facets pointing at bsky.app posts
-    for f in getattr(record, "facets", None) or []:
-        for feat in getattr(f, "features", None) or []:
-            if "link" not in (getattr(feat, "py_type", "") or ""):
-                continue
-            parsed = _parse_bsky_post_url(getattr(feat, "uri", "") or "")
-            if parsed:
-                _add(parsed[0], parsed[1], "facet")
+    for _, uri in facet_links(record):
+        if parsed := _parse_bsky_post_url(uri):
+            _add(*parsed, "facet")
 
-    # embed: quote post or record_with_media — pull the cited at-uri out
-    embed = getattr(record, "embed", None)
-    if embed is not None:
-        py_type = getattr(embed, "py_type", "") or ""
-        rec = getattr(embed, "record", None)
-        # record_with_media wraps an embed.record under .record
-        if "record_with_media" in py_type and rec is not None:
-            rec = getattr(rec, "record", None)
-        elif "embed.record" not in py_type:
-            rec = None
-        if rec is not None:
-            parsed = _ref_from_at_uri(getattr(rec, "uri", "") or "")
-            if parsed:
-                _add(parsed[0], parsed[1], "embed")
+    embed = (
+        record.get("embed")
+        if isinstance(record, dict)
+        else getattr(record, "embed", None)
+    )
+    uri = quoted_uri(embed)
+    if (
+        uri
+        and (view_embed is None or quoted_uri(view_embed) == uri)
+        and (parsed := _ref_from_at_uri(uri))
+    ):
+        _add(*parsed, "embed")
 
     return refs
 
@@ -168,9 +158,7 @@ async def resolve_cited_entry(client, ref: dict, cited_by_uri: str) -> dict | No
     except Exception as e:
         logger.debug(f"thread unavailable for cited post {cited_uri}: {e}")
 
-    embed = post.embed if hasattr(post, "embed") and post.embed else None
-    if not embed and hasattr(post.record, "embed") and post.record.embed:
-        embed = post.record.embed
+    embed = post_embed(post)
 
     return {
         "uri": cited_uri,

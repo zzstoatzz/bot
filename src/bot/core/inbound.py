@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Literal
 
-from bot.utils.thread import resolve_facet_links
+from bot.utils.thread import image_items, resolve_facet_links
 
 
 @dataclass
@@ -114,8 +114,8 @@ def _embed_parts(embed) -> tuple[list[Reference], list[Attachment]]:
     py_type = getattr(embed, "py_type", "") or ""
     if py_type.startswith("app.bsky.embed.recordWithMedia"):
         refs, _ = _embed_parts(getattr(embed, "record", None))
-        _, media = _embed_parts(getattr(embed, "media", None))
-        return refs, media
+        links, media = _embed_parts(getattr(embed, "media", None))
+        return refs + links, media
     if py_type.startswith("app.bsky.embed.record"):
         return [_record_reference(getattr(embed, "record", None))], []
     if py_type.startswith("app.bsky.embed.external"):
@@ -128,14 +128,14 @@ def _embed_parts(embed) -> tuple[list[Reference], list[Attachment]]:
                 text=getattr(ext, "description", "") or "",
             )
         ], []
-    if py_type.startswith("app.bsky.embed.images"):
+    if images := image_items(embed):
         return [], [
             Attachment(
                 kind="image",
                 alt=getattr(image, "alt", "") or "",
                 url=getattr(image, "fullsize", "") or "",
             )
-            for image in getattr(embed, "images", None) or []
+            for image in images
         ]
     if py_type.startswith("app.bsky.embed.video"):
         return [], [Attachment(kind="video", alt=getattr(embed, "alt", "") or "")]

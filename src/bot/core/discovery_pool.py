@@ -13,7 +13,7 @@ import httpx
 from bot.config import settings
 from bot.core import context_pipeline
 from bot.memory import NamespaceMemory, notebook
-from bot.utils.thread import post_line
+from bot.utils.thread import post_line, post_text
 
 logger = logging.getLogger("bot.discovery_pool")
 
@@ -101,7 +101,7 @@ async def _hydrate(
 
 def _short_view(view: dict) -> dict:
     record = view.get("record") or {}
-    return {**view, "record": {**record, "text": _short(record.get("text") or "")}}
+    return {**view, "record": {**record, "text": _short(post_text(view)), "facets": []}}
 
 
 def _render_sample(
@@ -112,7 +112,8 @@ def _render_sample(
 ) -> list[str]:
     uri = post.get("uri", "")
     view = {"uri": uri, "author": {"handle": handle}, **views.get(uri, {})}
-    view["record"] = {**(view.get("record") or {}), "text": post.get("text") or ""}
+    if "text" not in (view.get("record") or {}):
+        view["record"] = {"text": post.get("text") or ""}
     lines = [f"  · {post_line(_short_view(view))}"]
     if uri in contexts:
         parent = contexts[uri]

@@ -93,7 +93,7 @@ def notification_recall(deps) -> str:
                 f"Quoted reply parent {parent['uri']} by @{parent['author_handle']}: "
                 + parent["text"]
             )
-        if text := event.get("post_text"):
+        if text := event.get("post_text") or event.get("embed_desc"):
             parts.append(f"Received {event.get('uri') or uri}: {text}")
     return "\n".join(parts)
 

@@ -8,9 +8,10 @@ both gone), and notification hydration carried no image URLs.
 
 from atproto_client import models
 
+from bot.core.inbound import _embed_parts
 from bot.utils.thread import describe_embed, extract_image_urls, post_line
 
-EMBED = {
+EMBED: dict = {
     "$type": "app.bsky.embed.recordWithMedia#view",
     "media": {
         "$type": "app.bsky.embed.images#view",
@@ -76,3 +77,46 @@ def test_thread_line_keeps_the_image_under_the_post():
     line = post_line(post)
     assert "a chicken in a suit" in line
     assert "quoting @quoted.test: the quoted post" in line
+
+
+def test_raw_and_sdk_views_preserve_gallery_and_nested_link_once():
+    uri = "https://example.org/full"
+    item = {
+        "$type": "app.bsky.embed.gallery#viewImage",
+        "alt": "a bird",
+        "aspectRatio": {"width": 1, "height": 1},
+        "fullsize": "https://cdn.test/f",
+        "thumbnail": "https://cdn.test/t",
+    }
+    media = {"$type": "app.bsky.embed.gallery#view", "items": [item]}
+    rec = EMBED["record"]["record"]
+    value = {
+        **rec["value"],
+        "text": "🐦 link...",
+        "facets": [
+            {
+                "index": {"byteStart": 5, "byteEnd": 12},
+                "features": [{"$type": "app.bsky.richtext.facet#link", "uri": uri}],
+            }
+        ],
+    }
+    raw = {
+        **EMBED,
+        "media": media,
+        "record": {**EMBED["record"], "record": {**rec, "value": value}},
+    }
+    sdk = models.AppBskyEmbedRecordWithMedia.View.model_validate(raw)
+    assert describe_embed(raw) == describe_embed(sdk)
+    line = post_line({"embed": raw, "record": {"text": ""}})
+    assert "a bird" in line and rec["uri"] in line
+    assert line.count(uri) == 1 and "link..." not in line
+    assert extract_image_urls(sdk) == [item["fullsize"]]
+    refs, attachments = _embed_parts(sdk)
+    assert refs[0].uri == rec["uri"]
+    assert attachments[0].alt == "a bird"
+
+
+def test_raw_blobs_are_not_remote_image_attachments():
+    raw = {**EMBED["media"], "$type": "app.bsky.embed.images"}
+    assert "chicken" in (describe_embed(raw) or "")
+    assert extract_image_urls(raw) == []

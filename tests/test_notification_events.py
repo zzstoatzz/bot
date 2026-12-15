@@ -11,7 +11,12 @@ from pydantic_ai import RunContext
 from bot.agent import PhiAgent, _format_notifications_block
 from bot.config import settings
 from bot.services.message_handler import MessageHandler
-from bot.tools._helpers import PhiDeps, _is_owner, notification_input
+from bot.tools._helpers import (
+    PhiDeps,
+    _is_owner,
+    notification_input,
+    notification_recall,
+)
 from bot.tools.posting import _resolve_post_ref
 
 TARGET = "at://did:plc:phi/app.bsky.feed.post/one"
@@ -186,3 +191,35 @@ async def test_wake_reports_only_dispatched_reasons_and_event_count(monkeypatch)
         call("wake_reasons", "like + reply"),
         call("wake_events", 3),
     ]
+
+
+async def test_cited_image_and_delivery_keep_their_own_sources(monkeypatch):
+    other = TARGET + "2"
+    entries = {
+        TARGET: {"uri": TARGET, "reason": "mention", "embed_desc": "[image: river]"},
+        other: {
+            "uri": other,
+            "reason": "cited",
+            "cited_by": TARGET,
+            "embed_desc": "[image: mountain]",
+        },
+    }
+    assert "[image: mountain]" in _format_notifications_block(entries)
+    assert "river" in notification_recall(
+        PhiDeps(author_handle="", notifications_context=entries)
+    )
+    agent = PhiAgent.__new__(PhiAgent)
+    agent.memory = None
+    run = AsyncMock()
+    monkeypatch.setattr(agent, "_run_agent", run)
+    await agent.process_notifications(
+        entries,
+        image_urls_by_uri={
+            TARGET: ["https://example.org/a"],
+            other: ["https://example.org/b"],
+        },
+    )
+    assert run.await_args is not None
+    _, first, a, second, b = run.await_args.kwargs["prompt"]
+    assert TARGET in first and a.url.endswith("/a")
+    assert other in second and b.url.endswith("/b")

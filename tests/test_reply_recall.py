@@ -11,7 +11,7 @@ from bot.tools._helpers import PhiDeps, notification_recall
 
 @pytest.mark.parametrize("parent_state", ["ok", "missing", "changed", "error"])
 async def test_parent_hydration_is_exact_and_failure_preserves_received_text(
-    monkeypatch, parent_state
+    parent_state,
 ):
     parent_uri = "at://phi/app.bsky.feed.post/game"
     parent = NS(
@@ -45,7 +45,6 @@ async def test_parent_hydration_is_exact_and_failure_preserves_received_text(
         get_posts=AsyncMock(side_effect=[NS(posts=[post]), lookup]),
         get_thread=AsyncMock(side_effect=RuntimeError("thread missing")),
     )
-    monkeypatch.setattr(message_handler, "extract_cited_references", lambda _: [])
     entry = await handler._build_post_entry(NS(uri=post.uri, reason="reply"))
     assert entry is not None
     assert entry["post_text"] == post.record.text

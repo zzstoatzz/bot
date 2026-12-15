@@ -234,9 +234,13 @@ def _format_notifications_block(notifications_context: dict) -> str:
         c_handle = e.get("author_handle", "?")
         c_uri = e.get("uri", "")
         c_text = (e.get("post_text", "") or "").replace("\n", " ")
-        line = f'  cited: @{c_handle} [{c_uri}]: "{c_text[:200]}"'
+        line = f"  cited: @{c_handle} [{c_uri}]"
+        if c_text:
+            line += f': "{c_text[:200]}"'
         if counts := _engagement_counts(e):
             line += f" ({counts})"
+        if embed := e.get("embed_desc"):
+            line += f"\n    {embed}"
         if thread_ctx := e.get("thread_context"):
             indented = "\n".join(f"    {row}" for row in thread_ctx.splitlines())
             line += f"\n  thread around the cited post:\n{indented}"
@@ -303,6 +307,8 @@ def _format_notifications_block(notifications_context: dict) -> str:
                 lines.append(
                     f"@{handle} {reason}d your post{where} [{uri}]{target_part}"
                 )
+                if embed := e.get("embed_desc"):
+                    lines.append(f"  {embed}")
                 if thread_ctx and thread_ctx != "No previous messages in this thread.":
                     indented = "\n".join(
                         f"    {row}" for row in thread_ctx.splitlines()
@@ -1030,13 +1036,14 @@ class PhiAgent:
             prompt_text += "\n\n" + "\n\n".join(author_lookups.values())
 
         user_prompt: str | list = prompt_text
-        all_image_urls: list[str] = []
         if image_urls_by_uri:
-            for urls in image_urls_by_uri.values():
-                all_image_urls.extend(urls)
-        if all_image_urls:
-            user_prompt = [prompt_text] + [ImageUrl(url=u) for u in all_image_urls]
-            logger.info(f"including {len(all_image_urls)} images in batch prompt")
+            parts: list[str | ImageUrl] = [prompt_text]
+            for uri, urls in image_urls_by_uri.items():
+                if urls:
+                    parts.append(f"Images from [{uri}]")
+                    parts.extend(ImageUrl(url=url) for url in urls)
+            if len(parts) > 1:
+                user_prompt = parts
 
         return await self._run_agent(
             label="batch processing",

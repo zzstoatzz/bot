@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-15 — preserve post evidence across readers
+
+Thread, discovery, search and notification readers share link and embed
+handling. Quotes with media retain their address, unavailable views stay
+unavailable, and notification images travel with the source post URI.
+
 ## 2026-12-15 — make notebook revision easier
 
 The full index already appears in context. It now counts as a read for that

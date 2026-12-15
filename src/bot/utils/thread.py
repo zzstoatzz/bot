@@ -4,155 +4,6 @@ from collections.abc import Callable
 from typing import Any
 
 
-def resolve_facet_links(record) -> str:
-    """Return post text with truncated link display text replaced by actual URIs from facets.
-
-    Bluesky truncates long URLs in the display text (e.g. "example.com/long-path..."
-    but stores the full URI in the facet. This walks facets right-to-left and splices
-    the real URI back into the text so downstream consumers see the full link.
-    """
-    text = getattr(record, "text", "") or ""
-    facets = getattr(record, "facets", None)
-    if not facets:
-        return text
-
-    # collect link facets with byte ranges
-    link_facets = []
-    for facet in facets:
-        index = getattr(facet, "index", None)
-        features = getattr(facet, "features", None) or []
-        if not index:
-            continue
-        for feature in features:
-            py_type = getattr(feature, "py_type", "")
-            if "link" in py_type:
-                uri = getattr(feature, "uri", "")
-                if uri:
-                    link_facets.append(
-                        (
-                            getattr(index, "byte_start", 0),
-                            getattr(index, "byte_end", 0),
-                            uri,
-                        )
-                    )
-
-    if not link_facets:
-        return text
-
-    # sort by byte_start descending so replacements don't shift earlier offsets
-    link_facets.sort(key=lambda x: x[0], reverse=True)
-
-    encoded = text.encode("utf-8")
-    for start, end, uri in link_facets:
-        encoded = encoded[:start] + uri.encode("utf-8") + encoded[end:]
-
-    return encoded.decode("utf-8")
-
-
-def describe_embed(embed) -> str | None:
-    """Extract a human-readable description from a post embed.
-
-    Handles images (with alt text), external links, quote posts,
-    and record-with-media (quote + images).
-    """
-    if embed is None:
-        return None
-
-    parts: list[str] = []
-    py_type = getattr(embed, "py_type", "")
-
-    # images
-    if "images" in py_type:
-        for img in getattr(embed, "images", []):
-            alt = getattr(img, "alt", "").strip()
-            if alt:
-                parts.append(f"[image: {alt}]")
-            else:
-                parts.append("[image: no alt text]")
-
-    # external link card
-    elif "external" in py_type:
-        ext = getattr(embed, "external", None)
-        if ext:
-            title = getattr(ext, "title", "")
-            desc = getattr(ext, "description", "")
-            uri = getattr(ext, "uri", "")
-            link_parts = []
-            if title:
-                link_parts.append(title)
-            if desc:
-                link_parts.append(desc)
-            if uri:
-                link_parts.append(uri)
-            parts.append(f"[link: {' — '.join(link_parts)}]")
-
-    # quote post
-    elif py_type == "app.bsky.embed.record#view":
-        rec = getattr(embed, "record", None)
-        if rec and hasattr(rec, "value"):
-            author = getattr(rec, "author", None)
-            handle = getattr(author, "handle", "?") if author else "?"
-            text = getattr(rec.value, "text", "")
-            # Recursively describe embeds on the quoted post
-            quoted_embeds = getattr(rec, "embeds", None)
-            inner = ""
-            if quoted_embeds:
-                inner_parts = [describe_embed(e) for e in quoted_embeds]
-                inner = " ".join(p for p in inner_parts if p)
-            quote_content = text
-            if inner:
-                quote_content = f"{text} {inner}" if text else inner
-            parts.append(f"[quoting @{handle}: {quote_content}]")
-
-    # record with media (quote post + images/video)
-    elif "recordWithMedia" in py_type:
-        media = getattr(embed, "media", None)
-        if media:
-            media_desc = describe_embed(media)
-            if media_desc:
-                parts.append(media_desc)
-        rec = getattr(embed, "record", None)
-        if rec:
-            rec_desc = describe_embed(rec)
-            if rec_desc:
-                parts.append(rec_desc)
-
-    # video
-    elif "video" in py_type:
-        alt = getattr(embed, "alt", "")
-        if alt:
-            parts.append(f"[video: {alt}]")
-        else:
-            parts.append("[video]")
-
-    return " ".join(parts) if parts else None
-
-
-def extract_image_urls(embed) -> list[str]:
-    """Extract fullsize image URLs from a post embed.
-
-    Returns URLs that can be passed as ImageUrl to a multimodal model.
-    """
-    if embed is None:
-        return []
-
-    urls: list[str] = []
-    py_type = getattr(embed, "py_type", "")
-
-    if "images" in py_type:
-        for img in getattr(embed, "images", []):
-            fullsize = getattr(img, "fullsize", None)
-            if fullsize:
-                urls.append(fullsize)
-
-    elif "recordWithMedia" in py_type:
-        media = getattr(embed, "media", None)
-        if media:
-            urls.extend(extract_image_urls(media))
-
-    return urls
-
-
 def _field(obj, name: str, default=None):
     """``obj.name`` on an atproto model, ``obj[name]`` or its camelCase on appview JSON."""
     if obj is None:
@@ -163,6 +14,145 @@ def _field(obj, name: str, default=None):
     else:
         value = getattr(obj, name, None)
     return default if value is None else value
+
+
+def _type(obj) -> str:
+    return _field(obj, "$type") or _field(obj, "py_type", "")
+
+
+def facet_links(record):
+    for facet in _field(record, "facets", []):
+        for feature in _field(facet, "features", []):
+            uri = _field(feature, "uri")
+            if (
+                _type(feature) == "app.bsky.richtext.facet#link"
+                and isinstance(uri, str)
+                and uri
+            ):
+                yield _field(facet, "index"), uri
+
+
+def resolve_facet_links(record) -> str:
+    """Expand shortened links at UTF-8 boundaries, preserving meaningful labels."""
+    text = _field(record, "text", "")
+    encoded = text.encode()
+    replacements = []
+    links = []
+    for index, uri in facet_links(record):
+        start, end = _field(index, "byte_start"), _field(index, "byte_end")
+        label = ""
+        if (
+            isinstance(start, int)
+            and isinstance(end, int)
+            and 0 <= start < end <= len(encoded)
+        ):
+            try:
+                label = encoded[start:end].decode()
+            except UnicodeDecodeError:
+                pass
+        if label == uri:
+            continue
+        if label.endswith(("...", "…")) or uri in {
+            f"https://{label}",
+            f"http://{label}",
+        }:
+            replacements.append((start, end, uri))
+        else:
+            links.append(f"  link {label!r}: {uri}" if label else f"  link: {uri}")
+    boundary = len(encoded)
+    for start, end, uri in sorted(replacements, reverse=True):
+        if end <= boundary:
+            encoded = encoded[:start] + uri.encode() + encoded[end:]
+            boundary = start
+    return "\n".join([encoded.decode(), *links])
+
+
+def image_items(embed) -> list:
+    kind = _type(embed).split("#")[0]
+    if kind == "app.bsky.embed.images":
+        return _field(embed, "images", [])
+    if kind == "app.bsky.embed.gallery":
+        return [
+            item
+            for item in _field(embed, "items", [])
+            if _type(item).endswith(("#image", "#viewImage"))
+        ]
+    return []
+
+
+def quote_record(embed):
+    if _type(embed).split("#")[0] == "app.bsky.embed.recordWithMedia":
+        embed = _field(embed, "record")
+    if _type(embed).split("#")[0] == "app.bsky.embed.record":
+        return _field(embed, "record")
+    return None
+
+
+_UNAVAILABLE = {
+    "viewBlocked": "blocked",
+    "viewDetached": "detached",
+    "viewNotFound": "not found",
+}
+
+
+def quoted_uri(embed) -> str | None:
+    record = quote_record(embed)
+    if _type(record).split("#")[-1] in _UNAVAILABLE:
+        return None
+    return _field(record, "uri")
+
+
+def describe_embed(embed) -> str | None:
+    """Read record evidence or a hydrated view, in SDK or wire format."""
+    kind = _type(embed).split("#")[0]
+    if kind == "app.bsky.embed.recordWithMedia":
+        return (
+            " ".join(
+                desc
+                for key in ("media", "record")
+                if (desc := describe_embed(_field(embed, key)))
+            )
+            or None
+        )
+    if items := image_items(embed):
+        return " ".join(
+            f"[image: {_field(i, 'alt', '').strip() or 'no alt text'}]" for i in items
+        )
+    if kind == "app.bsky.embed.external":
+        ext = _field(embed, "external")
+        card = " — ".join(
+            v for k in ("title", "description", "uri") if (v := _field(ext, k))
+        )
+        return f"[link: {card}]" if card else None
+    if kind == "app.bsky.embed.video":
+        alt = _field(embed, "alt")
+        return f"[video: {alt}]" if alt else "[video]"
+    if (rec := quote_record(embed)) is None:
+        return None
+    if status := _UNAVAILABLE.get(_type(rec).split("#")[-1]):
+        return f"[quote {status}]"
+    uri = _field(rec, "uri", "")
+    value = _field(rec, "value")
+    if value is None or (uri and "/app.bsky.feed.post/" not in uri):
+        return f"[record: {uri}]" if uri else None
+    handle = _field(_field(rec, "author"), "handle", "?")
+    parts = [resolve_facet_links(value)]
+    parts.extend(describe_embed(e) for e in _field(rec, "embeds", []))
+    content = " ".join(p for p in parts if p)
+    return f"[quoting @{handle}: {content}]" + (f" [{uri}]" if uri else "")
+
+
+def extract_image_urls(embed) -> list[str]:
+    """Only hydrated media owned by this post can supply image URLs."""
+    if _type(embed) == "app.bsky.embed.recordWithMedia#view":
+        embed = _field(embed, "media")
+    if not _type(embed).endswith("#view"):
+        return []
+    return [url for item in image_items(embed) if (url := _field(item, "fullsize"))]
+
+
+def post_embed(post):
+    return _field(post, "embed") or _field(_field(post, "record"), "embed")
 
 
 def _plural(n: int, word: str) -> str:
@@ -182,12 +172,7 @@ def engagement(post) -> str:
 
 
 def post_text(post) -> str:
-    record = _field(post, "record")
-    if record is None:
-        return ""
-    if isinstance(record, dict):
-        return record.get("text", "") or ""
-    return resolve_facet_links(record) if hasattr(record, "text") else ""
+    return resolve_facet_links(_field(post, "record"))
 
 
 def post_line(
@@ -209,10 +194,7 @@ def post_line(
     meta = ", ".join(p for p in [engagement(post), *(extras or [])] if p)
     head = f"@{handle} [{uri}]" + (f" ({meta})" if meta else "")
 
-    embed_desc = None
-    if not isinstance(post, dict):
-        embed = _field(post, "embed") or _field(_field(post, "record"), "embed")
-        embed_desc = describe_embed(embed) if embed else None
+    embed_desc = describe_embed(post_embed(post))
     if embed_desc:
         return f"{head}: {text}\n  {embed_desc}" if text else f"{head}: {embed_desc}"
     return f"{head}: {text}" if text else f"{head}: [no text]"

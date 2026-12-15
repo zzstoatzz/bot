@@ -38,6 +38,7 @@ from bot.utils.thread import (
     describe_embed,
     extract_image_urls,
     fetch_thread_context,
+    post_embed,
     resolve_facet_links,
     thread_root_view,
 )
@@ -59,7 +60,8 @@ def _delivered_post_entry(notification, status: str) -> dict:
         "reason": notification.reason,
         "author_handle": notification.author.handle,
         "author_did": notification.author.did,
-        "post_text": record.get("text") or "",
+        "post_text": resolve_facet_links(record),
+        "embed_desc": describe_embed(record.get("embed")),
         "root_uri": root.get("uri") or notification.uri,
         "indexed_at": notification.indexed_at,
         "hydration_status": status,
@@ -142,9 +144,7 @@ class MessageHandler:
         text = resolve_facet_links(post.record)
         author_handle = post.author.handle
 
-        embed = post.embed if hasattr(post, "embed") and post.embed else None
-        if not embed and hasattr(post.record, "embed") and post.record.embed:
-            embed = post.record.embed
+        embed = post_embed(post)
         embed_desc = describe_embed(embed) if embed else None
         image_urls = extract_image_urls(embed) if embed else []
 
@@ -187,7 +187,9 @@ class MessageHandler:
                         "uri": parent.uri,
                         "cid": parent.cid,
                         "author_handle": parent.author.handle,
-                        "text": resolve_facet_links(parent.record),
+                        "text": resolve_facet_links(parent.record)
+                        or describe_embed(post_embed(parent))
+                        or "",
                     }
             except Exception as error:
                 logger.debug(
@@ -196,7 +198,7 @@ class MessageHandler:
                     type(error).__name__,
                 )
 
-        cited_refs = extract_cited_references(post.record)
+        cited_refs = extract_cited_references(post.record, embed)
 
         return {
             "uri": post_uri,
@@ -228,6 +230,7 @@ class MessageHandler:
         # reason_subject is the actual post that was liked/reposted
         post_uri = getattr(notification, "reason_subject", None) or notification.uri
         post_text = ""
+        embed = None
         cid = ""
         root_uri = post_uri
         root_cid = ""
@@ -251,7 +254,8 @@ class MessageHandler:
                     post_text = resolve_facet_links(p.record)
                     cid = p.cid
                     root_cid = cid
-                    cited_refs = extract_cited_references(p.record)
+                    embed = post_embed(p)
+                    cited_refs = extract_cited_references(p.record, embed)
 
                     has_reply = hasattr(p.record, "reply") and p.record.reply
                     logger.info(
@@ -291,8 +295,8 @@ class MessageHandler:
             "post_author_handle": post_author_handle,
             "author_did": getattr(notification.author, "did", ""),
             "post_text": post_text,
-            "embed_desc": "",
-            "image_urls": [],
+            "embed_desc": describe_embed(embed),
+            "image_urls": extract_image_urls(embed),
             "root_uri": root_uri,
             "root_cid": root_cid,
             "thread_uri": thread_uri,

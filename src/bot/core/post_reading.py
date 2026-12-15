@@ -8,7 +8,7 @@ from atproto import AtUri
 from pydantic_ai import BinaryContent
 
 from bot.core.media import fetch_blob_bytes, fetch_record, find_allowed_blobs
-from bot.utils.thread import render_thread
+from bot.utils.thread import post_embed, quoted_uri, render_thread
 
 APPVIEW = "https://public.api.bsky.app"
 MAX_IMAGES = 6
@@ -17,10 +17,15 @@ REPLY_DEPTH = 6
 
 
 def post_uri_from_url(url: str) -> str | None:
-    parsed = httpx.URL(url)
+    try:
+        parsed = httpx.URL(url)
+    except httpx.InvalidURL:
+        return None
     if parsed.scheme not in {"http", "https"} or parsed.host != "bsky.app":
         return None
-    match = re.fullmatch(r"/profile/([^/]+)/post/([a-zA-Z0-9_~-]+)/?", parsed.path)
+    match = re.fullmatch(
+        r"/profile/([a-zA-Z0-9._:-]+)/post/([a-zA-Z0-9_~-]+)/?", parsed.path
+    )
     if not match:
         return None
     actor, rkey = match.groups()
@@ -38,17 +43,13 @@ async def read_post_batch(uris: list[str]) -> dict:
     by_uri = {}
     for post in response.json()["posts"]:
         record = post["record"]
-        embed = record.get("embed") or {}
-        quote = embed.get("record") or {}
-        if embed.get("$type") == "app.bsky.embed.recordWithMedia":
-            quote = quote.get("record") or {}
         by_uri[post["uri"]] = {
             "uri": post["uri"],
             "cid": post["cid"],
             "author": post["author"]["handle"],
             "text": record["text"],
             "created_at": record["createdAt"],
-            "quoted_uri": quote.get("uri"),
+            "quoted_uri": quoted_uri(post_embed(post)),
         }
     return {
         "posts": [by_uri[uri] for uri in uris if uri in by_uri],
