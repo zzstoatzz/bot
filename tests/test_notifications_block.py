@@ -99,3 +99,36 @@ def test_cited_post_shows_its_size_and_thread():
     )
     assert "(1 reply, 2 quotes)" in block
     assert "    @a2.test: and yet the bee flies anyway" in block
+
+
+def test_one_reply_in_a_long_thread_is_one_delivery():
+    reply = _entry(
+        "at://did:plc:test/app.bsky.feed.post/one", "reader.test", "what woke you?"
+    )
+    reply["reason"] = "reply"
+    reply["thread_context"] = "@first: hello\n@second: hi\n@reader.test: what woke you?"
+    block = _format_notifications_block(
+        {
+            "event:0": reply,
+            "citation": {
+                "reason": "cited",
+                "cited_by": reply["uri"],
+                "post_text": "earlier",
+            },
+        }
+    )
+    assert block.splitlines()[1] == "Delivered this run: reply × 1"
+    assert (
+        block.index("Thread context")
+        < block.index("@first: hello")
+        < block.index("Delivered reply: @reader.test")
+    )
+    assert "earlier" in block
+
+
+def test_same_target_events_count_individually():
+    like = {"reason": "like", "uri": ROOT, "author_handle": "first.test"}
+    block = _format_notifications_block(
+        {"event:0": like, "event:1": dict(like, author_handle="second.test")}
+    )
+    assert block.splitlines()[1] == "Delivered this run: like × 2"

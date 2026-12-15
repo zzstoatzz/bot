@@ -5,6 +5,7 @@ import contextlib
 import logging
 import os
 import time
+from collections import Counter
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -259,14 +260,20 @@ def _format_notifications_block(notifications_context: dict) -> str:
             line += f"\n  thread around the cited post:\n{indented}"
         return line
 
-    lines: list[str] = []
-    lines.append("[NEW NOTIFICATIONS]")
+    delivered = Counter(
+        e.get("reason") or "unknown"
+        for e in notifications_context.values()
+        if e.get("reason") != "cited"
+    )
+    summary = ", ".join(f"{reason} × {n}" for reason, n in sorted(delivered.items()))
+    lines = ["[NEW NOTIFICATIONS]", f"Delivered this run: {summary}"]
 
     for root_uri, entries in threads.items():
         entries.sort(key=lambda e: e.get("indexed_at", ""))
         thread_ctx = entries[0].get("thread_context", "") or ""
 
-        lines.append("")
+        if len(lines) > 2:
+            lines.append("")
         if app_frame := _app_frame(entries):
             lines.append(app_frame)
         direct = [e for e in entries if e.get("reason") != "subscribed-post"]
@@ -274,16 +281,17 @@ def _format_notifications_block(notifications_context: dict) -> str:
         if frame:
             lines.append(frame)
         if thread_ctx and thread_ctx != "No previous messages in this thread.":
+            lines.append("Thread context (may include the delivery below):")
             lines.append(thread_ctx)
-            lines.append("")
         for e in entries:
             handle = e.get("author_handle", "?")
             uri = e.get("uri", "")
             text = e.get("post_text", "")
             embed = e.get("embed_desc") or ""
             embed_part = f"\n  {embed}" if embed else ""
-            source = "subscription: " if e.get("reason") == "subscribed-post" else ""
-            lines.append(f"{source}@{handle} [{uri}]: {text}{embed_part}")
+            reason = e["reason"]
+            source = "subscription: " if reason == "subscribed-post" else f"{reason}: "
+            lines.append(f"Delivered {source}@{handle} [{uri}]: {text}{embed_part}")
             if e.get("hydration_status"):
                 lines.append(
                     f"  Delivered record cid={e['event_cid']}; indexed {e.get('indexed_at', 'unknown')}. "

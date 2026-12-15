@@ -185,9 +185,13 @@ def test_block_says_where_the_thread_lives_and_where_replies_go():
         next(line for line in lines if line.startswith("on delve.town"))
     )
     assert "publishes your reply on delve.town" in lines[frame]
-    assert lines[frame + 1].startswith(f"@zzstoatzz.io [{DELVE_POST}]")
+    assert lines[frame + 1].startswith(
+        f"Delivered mention: @zzstoatzz.io [{DELVE_POST}]"
+    )
     assert "@friend.test liked your post on delve.town" in block
-    bsky_line = lines.index(f"@zzstoatzz.io [{BSKY_POST}]: over on bluesky")
+    bsky_line = lines.index(
+        f"Delivered mention: @zzstoatzz.io [{BSKY_POST}]: over on bluesky"
+    )
     assert not lines[bsky_line - 1].startswith("on ")
 
 

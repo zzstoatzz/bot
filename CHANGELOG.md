@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-15 — distinguish delivered events from thread context
+
+Phi described earlier replies as part of a one-event batch. Show the actual
+counts by reason and label the surrounding conversation separately so Phi
+can see what brought her in without losing the rest of the thread.
+
 ## 2026-12-15 — publish the frontend without restarting Phi
 
 Serve the browser build on dedicated Cloudflare routes. The running agent
