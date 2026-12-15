@@ -194,10 +194,11 @@
 </main>
 
 <style>
+ .operator-page .reading-inner { max-width: 78ch; }
  .operator-nav { display:flex; flex-wrap:wrap; gap:8px 20px; margin:0 0 24px; }
  .operator-nav a { display:flex; align-items:center; min-height:44px; }
  #current-context, #tool-activity, #public-checks, #control-heading, #working-together { scroll-margin-top:150px; }
- .working-together { border-top:1px solid #45616b; padding:24px; margin-top:24px; }
+ .working-together { border-top:1px solid #45616b; padding:24px 0; margin-top:24px; }
  .working-together p, .working-together li { max-width:70ch; line-height:1.65; color:var(--text-mid); }
  .working-together li { padding:6px 0; }
  .working-together strong { color:var(--text); }
@@ -206,13 +207,13 @@
 
 	.operator-page {
 		z-index: 1;
+		overflow-wrap: anywhere;
 	}
 	.mode {
-		font: 16px var(--font-chrome);
+		font: 14px var(--font-mono);
 		color: var(--scan-hot);
-		padding: 8px 12px;
-		border-left: 2px solid currentColor;
-		background: #17333b70;
+		padding: 8px 0;
+
 	}
 	.mode.paused {
 		color: var(--warn-hot);
@@ -225,7 +226,7 @@
 	}
 	.live {
 		border-left: 2px solid var(--scan-hot);
-		background: #09141b;
+		background: var(--bg-deep);
 		padding: 16px 20px;
 		margin: 20px 0;
 	}
@@ -264,8 +265,7 @@
 		color: var(--text);
 		background: #070d14;
 		border: 1px solid #47606a;
-		border-radius: 0;
-		box-shadow: inset 0 2px 8px #0008;
+
 	}
 	.editor textarea {
 		resize: vertical;
@@ -281,7 +281,7 @@
 		gap: 12px;
 		min-height: 48px;
 		color: #f0d8bc;
-		font: 22px var(--font-chrome);
+		font: 16px var(--font-mono);
 		cursor: pointer;
 	}
 	.toggle input {
@@ -291,8 +291,8 @@
 	}
 	.operator-page :global(button) {
 		min-height: 44px;
-		font: 16px var(--font-chrome);
-		padding: 8px 12px;
+		font: 14px var(--font-mono);
+		padding: 8px 0;
 	}
 	.editor button, .login button {
 		justify-self: start;

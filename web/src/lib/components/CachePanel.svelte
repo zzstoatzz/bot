@@ -247,8 +247,7 @@
 	}
 	h2 {
 		font-family: var(--font-chrome);
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
+
 		font-weight: 500;
 		font-size: 1.1rem;
 		margin: 0 0 0.75rem;
@@ -281,8 +280,7 @@
 	}
 	.big-label {
 		font-family: var(--font-chrome);
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
+
 		color: var(--text);
 		margin-left: 0.5rem;
 	}
@@ -400,8 +398,7 @@
 	.start {
 		font-family: var(--font-mono);
 		font-size: 0.68rem;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+
 		color: var(--text-dim);
 		border: 1px solid var(--line-dim);
 		padding: 0 0.3rem;

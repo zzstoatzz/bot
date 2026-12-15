@@ -111,22 +111,16 @@
 		onclick={() => {
 			view = 'season';
 			selected = null;
-		}}>Season to today</button
+		}}>Season</button
 	>
 	<button
 		class:active={view === 'history'}
 		onclick={() => {
 			view = 'history';
 			selected = null;
-		}}>Recorded activity</button
+		}}>Recorded days</button
 	>
 </div>
-{#if series.length}<p class="plot-note">
-		Recorded history ends {date(series[series.length - 1][0], true)}. {#if current}Wallet checked {date(
-				current[0],
-				true
-			)}.{/if}
-	</p>{/if}
 {#if chart && point}
 	<div class="plot-readout">
 		<strong>{money(point[1])}</strong><span class="point-label"
@@ -152,9 +146,9 @@
 		<svg viewBox="0 0 700 240" preserveAspectRatio="none" aria-hidden="true">
 			<defs
 				><linearGradient id="market-fill" x1="0" y1="0" x2="0" y2="1"
-					><stop offset="0%" stop-color="#7ec0d4" stop-opacity=".2" /><stop
+					><stop offset="0%" stop-color="#9bead9" stop-opacity=".2" /><stop
 						offset="100%"
-						stop-color="#7ec0d4"
+						stop-color="#9bead9"
 						stop-opacity="0"
 					/></linearGradient
 				></defs
@@ -185,7 +179,7 @@
 					cx={chart.x(sample[0])}
 					cy={chart.y(sample[1])}
 					r="1.5"
-					fill="#9cdeed"
+					fill="#9bead9"
 				/>{/each}
 			<line x1={chart.x(point[0])} x2={chart.x(point[0])} y1="12" y2="230" class="crosshair" />
 			<line
@@ -212,46 +206,51 @@
 		>
 	</div>
 	<p class="plot-note">
-		Gaps have no recorded observations; no value is inferred between them. Dashed line: $1,000
-		starting balance. Arrow keys also inspect the chart.
+		Gaps mark missing observations. The dashed line marks the $1,000 starting balance. Use arrow keys to inspect.
 	</p>
 {:else}<p class="plot-note">No net-worth observations since this wallet reset.</p>{/if}
+
+{#if series.length}<p class="plot-note">
+		Recorded history ends {date(series[series.length - 1][0], true)}. {#if current}Wallet checked {date(
+				current[0],
+				true
+			)}.{/if}
+	</p>{/if}
 
 <style>
 	.chart-views {
 		display: flex;
-		gap: 8px;
+		gap: 18px;
 		margin-top: 16px;
 		flex-wrap: wrap;
 	}
 	.chart-views button {
 		min-height: 44px;
-		padding: 8px 14px;
-		font: 16px var(--font-chrome);
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		border: 1px solid var(--scan-hot);
+		padding: 8px 0;
+		font: 14px var(--font-mono);
+
+		border: 0;
 		color: var(--text-mid);
 		background: transparent;
 	}
 	.chart-views button.active {
 		color: #eff9f6;
-		background: #224450;
+		color: var(--scan-hot);
 		box-shadow: inset 0 -2px var(--scan-hot);
 	}
 	.gap-label {
 		position: absolute;
 		top: 45%;
 		transform: translateX(-50%);
-		font: 12px var(--font-chrome);
-		text-transform: uppercase;
+		font: 12px var(--font-mono);
+
 		color: var(--text-mid);
 		pointer-events: none;
 		white-space: nowrap;
 	}
 	.point-label {
-		font: 13px var(--font-chrome);
-		text-transform: uppercase;
+		font: 13px var(--font-mono);
+
 		color: var(--text-mid);
 	}
 
@@ -276,7 +275,7 @@
 		touch-action: pan-y;
 		cursor: crosshair;
 		outline: none;
-		background: linear-gradient(180deg, rgba(24, 47, 58, 0.22), rgba(7, 14, 22, 0.28));
+
 		border-block: 1px solid rgba(126, 192, 212, 0.22);
 	}
 	.plot:focus-visible {
@@ -303,13 +302,13 @@
 	.trace,
 	.trace-glow {
 		fill: none;
-		stroke: #9cdeed;
+		stroke: #9bead9;
 		stroke-width: 2;
 		stroke-linejoin: round;
 		vector-effect: non-scaling-stroke;
 	}
 	.trace-glow {
-		stroke: #7ec0d4;
+		stroke: #9bead9;
 		stroke-width: 7;
 		opacity: 0.1;
 	}
@@ -352,9 +351,8 @@
 		color: var(--text-mid);
 	}
 	.plot-axis span:nth-child(2) {
-		font: 14px var(--font-chrome);
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+		font: 14px var(--font-mono);
+
 		color: var(--scan-hot);
 	}
 	.plot-note {

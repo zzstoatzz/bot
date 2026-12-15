@@ -139,7 +139,7 @@
 	</div>
 	{#if browsing && mapped.length}
 		<CapabilityMap groups={mapped} {choose}/>
-		<p class="legend">Each mark represents a <span>native tool</span> or <b>skill</b>. Remote MCP tools are discovered during runs.</p>
+		<p class="legend"><span>● tool</span>　<b>○ skill</b>　 Remote MCP tools are discovered during runs.</p>
 	{:else}
 		{#if !browsing}
 			<div class="scope">
@@ -228,12 +228,12 @@
 	.capabilities {
 		position: absolute;
 		inset: 0;
-		padding: 100px 6% 48px;
+		padding: calc(var(--chrome-top) + 30px) 32px 48px;
 		color: #e8e7df;
 		overflow: auto;
 		display: flex;
 		flex-direction: column;
-		max-width: 1280px;
+		max-width: 1024px;
 		margin: auto;
 	}
 	.heading {
@@ -248,7 +248,7 @@
 		letter-spacing: 0.07em;
 		color: #efbe91;
 		margin: 0;
-		text-shadow: 0 2px 2px #000;
+
 	}
 	.heading p {
 		color: #a6b9c5;
@@ -273,32 +273,20 @@
 		outline: 2px solid #a1e5ec;
 		outline-offset: 3px;
 	}
-	.refresh {
-		color: #d8d5cd;
-		background: #17232c;
-		border: 1px solid #526b77;
-		padding: 10px 16px;
-		min-height: 44px;
-		font-family: var(--font-chrome);
-	}
 	.workbench {
 		display: grid;
 		grid-template-columns: 320px minmax(0, 1fr);
 		min-height: 0;
 		flex: 1;
-		border: 1px solid #415461;
-		border-top: 1px solid #aa8763;
-		box-shadow:
-			inset 0 1px 0 #ffffff14,
-			0 14px 35px #0006;
-		background: #0c1721;
+		overflow: hidden;
+		border-top: 1px solid var(--line-dim);
 	}
 	.index {
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
-		border-right: 1px solid #40525e;
-		background: #0b141d;
+		border-right: 1px solid var(--line-dim);
+
 	}
 	.index-controls {
 		display: grid;
@@ -314,7 +302,7 @@
 		font-family: var(--font-chrome);
 	}
 	.scope button {
-		color: #ffd693;
+		color: var(--scan-hot);
 		font: 500 15px var(--font-content);
 		background: none;
 		border: 0;
@@ -322,16 +310,16 @@
 		align-items: center;
 	}
 	.legend {
-		text-align: center;
-		color: #b3cddc;
+		text-align: left;
+		color: var(--text-dim);
 		margin: 0;
 		font-size: 14px;
 	}
 	.legend span {
-		color: #74e4ff;
+		color: var(--scan-hot);
 	}
 	.legend b {
-		color: #ffb849;
+		color: #c8b0ff;
 	}
 	@media (max-width: 760px) {
 		.index-controls {
@@ -345,6 +333,7 @@
 			font-size: clamp(19px, 6vw, 26px);
 		}
 		.heading .refresh {
+			align-items: center;
 			padding: 8px;
 		}
 		.heading p {
@@ -365,7 +354,7 @@
 		width: 100%;
 		padding: 12px;
 		box-sizing: border-box;
-		background: #111f2a;
+
 		border: 1px solid #42606d;
 		color: #eff6f5;
 		font-size: 16px;
@@ -392,11 +381,6 @@
 		text-transform: none;
 		letter-spacing: 0;
 	}
-	.filters button.chosen {
-		color: #fff0db;
-		border-color: #e0ad79;
-		background: #322a23;
-	}
 	.filters span {
 		font: 12px var(--font-mono);
 		color: #8ca4b0;
@@ -405,7 +389,7 @@
 	.index-list {
 		overflow: auto;
 		flex: 1;
-		padding: 8px 12px 20px;
+		padding: 8px 0 20px;
 	}
 	.index h2 {
 		display: flex;
@@ -432,7 +416,7 @@
 		color: #cad5db;
 		background: none;
 		border: 1px solid transparent;
-		font: 19px/1.2 var(--font-chrome);
+		font: 14px/1.4 var(--font-content); overflow-wrap: anywhere;
 		text-transform: none;
 		letter-spacing: 0;
 	}
@@ -448,20 +432,8 @@
 		margin-left: auto;
 		color: #78909e;
 	}
-	.entry:hover {
-		background: #182a37;
-	}
-	.entry.active {
-		background: #213542;
-		border-color: #638b98;
-		color: #fff;
-		box-shadow: inset 3px 0 #8fdbe5;
-	}
-	.entry.active.skill {
-		background: #28263b;
-		border-color: #75698d;
-		box-shadow: inset 3px 0 #b5a0d6;
-	}
+	.entry:is(:hover, .active) { color: var(--scan-hot); background: #9bead90d; }
+	.entry.active.skill { color: #c8b0ff; }
 	.index-note {
 		font-size: 12px;
 		color: #91a6b4;
@@ -474,24 +446,16 @@
 		position: relative;
 		padding: 40px;
 		overflow: auto;
-		background:
-			radial-gradient(ellipse at 100% 0, #24415266, transparent 65%),
-			linear-gradient(145deg, #152631, #0b151f);
 	}
-	.inspector.skill {
-		--accent: #c5b2e9;
-		background:
-			radial-gradient(ellipse at 100% 0, #50416544, transparent 65%),
-			linear-gradient(145deg, #1c2430, #0c1620);
-	}
+	.inspector.skill { --accent: #c8b0ff; }
 	.kind {
 		color: var(--accent);
 		font: 16px var(--font-chrome);
 		margin: 0 0 8px;
 	}
 	.inspector h2 {
-		color: #fff0d9;
-		font: 400 36px/1.1 var(--font-chrome);
+		color: var(--text);
+		font: 400 24px/1.3 var(--font-chrome);
 		margin: 0 0 24px;
 		overflow-wrap: anywhere;
 	}
@@ -571,7 +535,7 @@
 		}
 		.inspector {
 			display: none;
-			padding: 24px;
+			padding: 20px 0;
 		}
 		.inspecting .index {
 			display: none;
@@ -589,14 +553,14 @@
 			text-transform: none;
 		}
 		.inspector h2 {
-			font-size: 34px;
+			font-size: 24px;
 		}
 		.technical {
 			margin-top: 26px;
 		}
 		.entry {
 			min-height: 49px;
-			font-size: 21px;
+			font-size: 15px;
 		}
 	}
 </style>

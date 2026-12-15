@@ -242,8 +242,8 @@
                 <section aria-labelledby="context-heading">
                     <h2 id="context-heading">How Phi reads</h2>
                     <p class="muted">Explore the sources Phi follows, from Semble collections to conversations on Bluesky.</p>
-                    <a class="route-link" href="/diagnostic">Explore the context map →</a>
-                    <a class="route-link" href="/operator#current-context">Operator console →</a>
+                    <a class="route-link" href="/diagnostic">Explore the context map</a>
+                    <a class="route-link" href="/operator#current-context">Operator console</a>
                 </section>
 			</aside>
 		</div>
@@ -267,13 +267,12 @@
 {/if}
 
 <style>
-	/* The home page reads as a log on open ground: the shared bevelled panels
-	   and uppercase headings are switched off here. */
 	.mind {
 		font-size: 15px;
 		line-height: 1.6;
 	}
 	.mind section {
+		border: none;
 		padding: 0;
 		margin: 0;
 	}
@@ -282,7 +281,7 @@
 		display: none;
 	}
 	.mind h2 {
-		font: 500 22px/1.2 var(--font-chrome);
+		font: 400 20px/1.2 var(--font-chrome);
 		letter-spacing: 0.01em;
 		text-transform: none;
 		text-shadow: none;
@@ -344,18 +343,17 @@
 	}
 
 	.lead {
-		padding: 18px 18px 14px;
-		border-radius: 2px;box-shadow:var(--sheen);
-		background: var(--glass);
+		padding: 4px 0;
+
 	}
 	.lead h2 {
 		margin-top: 8px;
-		font-size: 24px;
+		font-size: 19px;
 		color: #f4eadb;
 	}
 	.lead-text {
 		margin-top: 8px;
-		font-size: 17px;
+		font-size: 15px;
 		line-height: 1.55;
 		color: #f1ece2;
 		white-space: pre-wrap;

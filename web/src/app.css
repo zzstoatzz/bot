@@ -1,33 +1,39 @@
+@font-face {
+	font-family: Chicago;
+	src: url('./lib/fonts/chicago.woff2') format('woff2');
+	font-display: swap;
+}
+
 :root {
 	color-scheme: dark;
-	--bg-void: #040e1c;
-	--bg-deep: #081929;
-	--bg-elev: #112b40;
-	--bg-panel: #0d2237e6;
-	--hud-dim: #274761;
-	--hud-mid: #8cdaf2;
-	--hud-hot: #ffba52;
-	--hud-glow: #69e6ff36;
-	--scan-dim: #355771;
-	--scan-mid: #85cbe7;
-	--scan-hot: #86edff;
+	--bg-void: #000;
+	--bg-deep: #090b0c;
+	--bg-elev: #16181c;
+	--bg-panel: #0c0d10;
+	--text: #e5e8ec;
+	--text-mid: #c3c8d4;
+	--text-dim: #aab0bd;
+	--scan-hot: #a2e5da;
+	--scan-mid: #90c9c1;
+	--scan-dim: #475654;
+	--hud-hot: var(--scan-hot);
+	--hud-mid: var(--scan-mid);
+	--hud-dim: #354043;
+	--hud-glow: #9bead924;
 	--warn: #e4bb81;
 	--warn-hot: #ffce89;
 	--danger: #ff9488;
-	--text: #eaf7ff;
-	--text-mid: #b8cfdf;
-	--text-dim: #96b4c9;
-	--grid: #b3f6ff0a;
-	--line-dim: #b5edff20;
-	--line-mid: #62bde569;
-	--line-hot: #acedff88;
-	--line-scan: #8edbff40;
-	--glass: linear-gradient(100deg, #153e59bb, #051626e6 70%, #0e3047bd);
-	--sheen: inset 0 2px 0 #8cdcff32, inset 0 -2px 0 #0009, inset 0 0 24px #028bc419;
-	--chrome-top: 82px;
-	--chrome-bottom: 32px;
-	--font-chrome: 'Oxanium', system-ui, sans-serif;
-	--font-content: 'Chakra Petch', system-ui, sans-serif;
+	--line-dim: #202225;
+	--line-mid: #303338;
+	--line-hot: #59666a;
+	--line-scan: #9bead933;
+	--grid: #ffffff0a;
+	--glass: transparent;
+	--sheen: none;
+	--chrome-top: calc(74px + env(safe-area-inset-top));
+	--chrome-bottom: 24px;
+	--font-chrome: Chicago, monospace;
+	--font-content: var(--font-mono);
 	--font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
 }
 
@@ -54,36 +60,6 @@ body {
 #svelte,
 body > div {
 	height: 100%;
-}
-
-body::before,
-body::after {
-	content: '';
-	position: fixed;
-	inset: 0;
-	pointer-events: none;
-}
-body::before {
-	background:
-		radial-gradient(ellipse at center, transparent 50%, #000916b5 90%),
-		radial-gradient(ellipse at 50% 42%, #0b629055, transparent 55%),
-		radial-gradient(ellipse at 5% 50%, #13476255, transparent 46%),
-		radial-gradient(ellipse at 98% 56%, #19496f44, transparent 50%),
-		linear-gradient(165deg, #020912, #06162a 52%, #05101d);
-}
-body::after {
-	background:
-		repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 4px),
-		url('./depth.svg') center / 100% 100% no-repeat;
-	opacity: 0.74;
-}
-/* ---------- typography ---------- */
-
-.chrome {
-	font-family: var(--font-chrome);
-	text-transform: uppercase;
-	letter-spacing: 0.08em;
-	font-weight: 400;
 }
 
 .mono {
@@ -124,146 +100,24 @@ a:hover {
 
 	:root {
 		--chrome-top: calc(58px + env(safe-area-inset-top));
-		--chrome-bottom: calc(72px + env(safe-area-inset-bottom));
+		--chrome-bottom: calc(51px + env(safe-area-inset-bottom));
 	}
 }
 
-/* ---------- chozo-terminal frame (corner brackets, hud-style) ---------- */
-/*
- * .frame wraps any block in 4 small L-shaped corner brackets that suggest
- * a mounted hud panel. drop on cards, drawers, hero strips, etc.
- */
-
-.frame {
-	position: relative;
-}
-
-.frame::before,
-.frame::after,
-.frame > .frame-c1,
-.frame > .frame-c2 {
-	content: '';
-	position: absolute;
-	width: 10px;
-	height: 10px;
-	border-color: var(--hud-mid);
-	border-style: solid;
-	border-width: 0;
-	pointer-events: none;
-}
-
-.frame::before {
-	top: -1px;
-	left: -1px;
-	border-top-width: 1px;
-	border-left-width: 1px;
-}
-
-.frame::after {
-	top: -1px;
-	right: -1px;
-	border-top-width: 1px;
-	border-right-width: 1px;
-}
-
-.frame > .frame-c1 {
-	bottom: -1px;
-	left: -1px;
-	border-bottom-width: 1px;
-	border-left-width: 1px;
-}
-
-.frame > .frame-c2 {
-	bottom: -1px;
-	right: -1px;
-	border-bottom-width: 1px;
-	border-right-width: 1px;
-}
-
-/* ---------- diagonal-cut panel (chozo terminal aesthetic) ---------- */
-/*
- * snipped corners on opposing sides — the MP1 hud panel signature.
- * use .cut for a 10px snip on top-left and bottom-right.
- */
-
-.cut {
-	clip-path: polygon(
-		10px 0,
-		100% 0,
-		100% calc(100% - 10px),
-		calc(100% - 10px) 100%,
-		0 100%,
-		0 10px
-	);
-}
-
-/* ---------- segmented divider — that hud-readout dashed line ---------- */
-
-.seg-divider {
-	height: 1px;
-	background: repeating-linear-gradient(
-		90deg,
-		var(--line-mid) 0px,
-		var(--line-mid) 6px,
-		transparent 6px,
-		transparent 10px
-	);
-	margin: 12px 0;
-}
-
-/* ---------- hexagonal bullet ---------- */
-
-.hex {
-	display: inline-block;
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: currentColor;
-	flex-shrink: 0;
-}
-
-.hex.ring {
-	background: transparent;
-	box-shadow: inset 0 0 0 1px currentColor;
-}
-
-/* ---------- panel ---------- */
-
-.panel {
-	background: var(--bg-panel);
-	border: 1px solid var(--line-mid);
-	padding: 12px 14px;
-}
-
-/* ---------- buttons ---------- */
-
 button {
 	background: transparent;
-	color: var(--text);
-	border: 1px solid var(--line-mid);
-	padding: 6px 12px;
-	font-family: var(--font-chrome);
-	font-size: 11px;
-	text-transform: uppercase;
-	letter-spacing: 0.08em;
+	border: 0;
+	color: var(--scan-hot);
 	cursor: pointer;
-	transition:
-		color 0.12s,
-		border-color 0.12s,
-		background 0.12s;
+	font: inherit;
+	padding: 0;
 }
-
-button:hover {
-	color: var(--hud-hot);
-	border-color: var(--hud-mid);
-	background: rgba(184, 107, 58, 0.05);
-}
-
-button.active {
-	color: var(--hud-hot);
-	border-color: var(--hud-mid);
-	background: rgba(184, 107, 58, 0.1);
-}
+button:disabled { cursor: default; opacity: .6; }
+button:hover:not(:disabled) { color: white; }
+button.active { color: var(--scan-hot); }
+button, a, summary { -webkit-tap-highlight-color: transparent; }
+input, select, textarea { font: 16px var(--font-mono); }
+summary { cursor: pointer; }
 
 /* ---------- pulse animation ---------- */
 
@@ -331,94 +185,36 @@ button.active {
 	outline-offset: 2px;
 }
 
-.viewport :is(.architecture-page, .capabilities, .reading-page) h1 {
-	font: 600 clamp(25px, 2.8vw, 40px)/1.14 var(--font-chrome);
-	letter-spacing: 0.055em;
-	text-transform: uppercase;
+.viewport :is(.architecture-page, .capabilities, .reading-page, .discovery) h1 {
+	font: 400 clamp(24px, 3vw, 30px)/1.25 var(--font-chrome);
+	letter-spacing: normal;
 	color: var(--text);
-	text-shadow: 0 0 14px #52e3ff75;
+	margin: 0;
 }
-.viewport :is(.architecture-page, .capabilities, .reading-page) :is(input, textarea, select) {
+.viewport :is(.architecture-page, .capabilities, .reading-page) :is(input:not([type=checkbox]), textarea, select) {
 	border: 1px solid var(--line-mid);
-	background: #020c1999;
+	background: var(--bg-deep);
 	color: var(--text);
-	border-radius: 2px;
-}
-.viewport
-	:is(.architecture-page, .capabilities)
-	:is(.workbench, .system-index, .construction, .source-view, .connection, .inspector) {
-	border: 1px solid var(--line-mid);
-	border-radius: 2px;
-	background: var(--glass);
-	box-shadow: var(--sheen);
-}
-.viewport .capabilities .workbench {
-	overflow: hidden;
-}
-.viewport .capabilities .index {
-	background: #04132166;
-}
-.viewport .capabilities .inspector {
-	background: transparent;
-	border: none;
-	box-shadow: none;
+	font-size: 16px;
+	border-radius: 8px;
 }
 .viewport :is(.architecture-page, .capabilities) :is(.refresh, .lenses button, .filters button) {
-	border: 1px solid var(--line-mid);
-	background: #79cfff0e;
-	border-radius: 2px;
+	border: none;
+	background: none;
 	min-height: 44px;
-	color: var(--text-mid);
-	font: 480 13px var(--font-content);
-	letter-spacing: 0;
-	text-transform: none;
+	color: var(--text-dim);
+	font: 14px var(--font-content);
+	padding: 0 6px;
 }
-.viewport :is(.architecture-page, .capabilities) :is(.lenses, .filters) button.chosen {
-	background: #ad691933;
-	border-color: var(--hud-hot);
-	color: var(--hud-hot);
-	box-shadow: var(--sheen);
+.viewport :is(.architecture-page, .capabilities) :is(.lenses, .filters) button:is(.chosen,:hover),
+.viewport .refresh:hover {
+	color: var(--scan-hot);
+	text-decoration: underline;
+	text-underline-offset: 7px;
 }
-.viewport .architecture-page .connection:hover {
-	background: #1b4561;
-}
-.viewport .research .spread article {
-	background: var(--glass);
-	border-radius: 2px;
-	border: 1px solid var(--line-mid);
-	box-shadow: var(--sheen);
-	padding: clamp(16px, 3vw, 34px);
-	min-width: 0;
-}
-.viewport .research .questions h2 {
-	color: var(--text);
-	margin-bottom: 12px;
-}
-.viewport .reading-page .console {
-	border-color: var(--line-hot);
-}
-.viewport .reading-page .mode {
-	font: 13px var(--font-content);
-	border: 1px solid var(--line-mid);
-	border-radius: 2px;
-}
+.viewport :is(.architecture-page, .capabilities, .reading-page, .discovery) { scroll-padding-block: var(--chrome-top) var(--chrome-bottom); }
 @media (max-width: 760px) {
-	.viewport :is(.architecture-page, .capabilities, .reading-page) :is(input, textarea, select) {
-		font-size: 16px;
-	}
-	.viewport .capabilities .workbench {
-		overflow: visible;
-	}
-	.viewport .capabilities,
-	.viewport .architecture-page {
-		padding-top: calc(var(--chrome-top) + 18px);
-		padding-bottom: calc(var(--chrome-bottom) + 22px);
-	}
-}
-@media (max-width: 760px) {
-	body::after {
-		background-size:
-			auto,
-			118% 100%;
+	.viewport :is(.capabilities, .architecture-page, .reading-page) {
+		padding: calc(var(--chrome-top) + 18px) 20px calc(var(--chrome-bottom) + 30px);
 	}
 }

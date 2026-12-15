@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import fragment from './orb.frag?raw';
 
-	let { expanded, toggle }: { expanded: boolean; toggle: () => void } = $props();
+	let { expanded = false, toggle }: { expanded?: boolean; toggle?: () => void } = $props();
 	let started = 0;
 	let canvas: HTMLCanvasElement;
 	let ready = $state(false);
@@ -55,7 +55,7 @@
 		let visible = false, frame = 0, last = 0, elapsed = 0, power = 0, dx = 0, dy = 0;
 		const draw = (now: number) => {
 			if (!visible) return;
-			if (!reduced.matches) frame = requestAnimationFrame(draw);
+			if (toggle && !reduced.matches) frame = requestAnimationFrame(draw);
 			if (last && now-last < 32) return;
 			const dt = Math.min(.08, (now-last)/1000);
 			last = now;
@@ -104,10 +104,11 @@
 </script>
 
 <canvas class:ready bind:this={canvas} aria-hidden="true"></canvas>
+{#if toggle}
 <button aria-label={expanded ? 'Return to the orb' : 'About Phi. Hold to charge the orb'}
 	aria-controls="about" aria-expanded={expanded}
 	onclick={(event) => {
-		if (event.detail === 0 || event.timeStamp - started < 450) toggle();
+		if (event.detail === 0 || event.timeStamp - started < 450) toggle?.();
 	}}
 	onpointerdown={(e) => { started = e.timeStamp; e.currentTarget.setPointerCapture(e.pointerId); hold(true); }}
 	onpointermove={aim} onpointerleave={() => { x = y = 0; }}
@@ -115,17 +116,21 @@
 	onkeydown={(e) => { if (e.key === ' ' || e.key === 'Enter') hold(true); }}
 	onkeyup={() => hold(false)} onblur={() => hold(false)}
 ></button>
+{:else if !ready}
+	<span aria-hidden="true"></span>
+{/if}
 
 <style>
-	canvas, button { position: absolute; }
+	canvas, button, span { position: absolute; }
 	canvas { inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
-	button {
+	button, span {
 		left: 50%; top: 50%; transform: translate(-50%, -50%);
 		width: 66.667%; aspect-ratio: 1; border: none; border-radius: 50%;
 		background: radial-gradient(circle, #fff, transparent 52%),
 			conic-gradient(#64edff, #9688ff, #ff94ca, #ffdb96, #79ffda, #64edff);
 		box-shadow: inset 0 0 28px white, 0 0 90px #87dbff66;
 	}
+	span { box-shadow: inset 0 0 4px white; }
 	canvas.ready {
 		opacity: 1; z-index: 1;
 	}

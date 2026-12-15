@@ -91,7 +91,7 @@
  <CachePanel {ticket} />
 {/if}
 <style>
- .console{margin-bottom:28px;border-top:2px solid var(--scan-hot);background:#111d29;padding:22px 24px;color:var(--text)}
+ .console{margin-bottom:28px;border-top:1px solid var(--line-dim);padding:22px 0;color:var(--text)}
  .console .top,.controls,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
  .console .top{justify-content:space-between}
  .console p{max-width:78ch;color:var(--text-mid);margin:12px 0;font-size:14px}
@@ -99,7 +99,7 @@
  form{align-items:flex-end;margin:16px 0}
  label{display:grid;gap:4px;flex:1;min-width:170px}
  input{border:1px solid #516875;border-radius: 2px;background:#08121b;color:var(--text);padding:10px 12px;font:16px var(--font-content);width:100%;height:44px}
- .console button{font:500 14px var(--font-content);text-transform:none;letter-spacing:normal;cursor:pointer;min-height:44px;padding:8px 16px;background:#24617c77;border:1px solid var(--scan-hot);border-radius: 2px;color:#d8eef6}
+ .console button{font:500 14px var(--font-content);text-transform:none;letter-spacing:normal;cursor:pointer;min-height:44px;padding:8px 0;color:var(--scan-hot)}
  .console button:disabled{opacity:.65;cursor:default}
  .controls{padding:14px 0}
  .controls span{margin-right:auto}
@@ -110,7 +110,7 @@
  small{display:none}
  summary{cursor:pointer;padding:12px 0}
  @media(max-width:700px){
-  .console{padding:14px}
+  .console{padding:14px 0}
   .columns{display:none}
   .row,.block{grid-template-columns:1fr 1fr;font-size:13px}
   .row strong{grid-column:1/-1;font-size:16px}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Orb from './Orb.svelte';
 	import { channels, sourceNames, linkedChannels } from '$lib/discovery';
 
 	import { onMount } from 'svelte';
@@ -82,7 +83,7 @@
 <main class="discovery">
 	<div class="surface" id="reading">
 		<div class="heading">
-			<h2>How Phi reads</h2>
+			<h1>How Phi reads</h1>
 			<p>Choose a source or destination to follow a possible path.</p>
 		</div>
 		<div class="chart">
@@ -101,7 +102,7 @@
 				<h2>Discover</h2>
 				{#each inputs as _,i}{@render channel(i)}{/each}
 			</div>
-			<button class="core" title="How Phi investigates" onclick={()=>selected=6} aria-pressed={selected===6} aria-label="How Phi investigates">Φ</button>
+			<button class="core" title="How Phi investigates" onclick={()=>selected=6} aria-pressed={selected===6} aria-label="How Phi investigates"><Orb /></button>
 			<div class="stack outgoing" role="group" aria-label="Destinations">
 				<h2>Keep or share</h2>
 				{#each outputs as _,i}{@render channel(i+7)}{/each}
@@ -143,24 +144,24 @@
 <style>
 	.discovery {
 		position: absolute; inset: 0; overflow: auto; scrollbar-width: none;
-		background: #030710; font-family: system-ui, sans-serif;
+		background: black;
 	}
-	h2, p { margin: 0; font-weight: 400; }
+	h1, h2, p { margin: 0; font-weight: 400; }
 	.surface { width: min(980px, 92%); margin: auto; min-height: 100%; padding: calc(var(--chrome-top) + 24px) 0 52px; }
 	.heading { text-align: center; }
-	.heading h2 { font-size: clamp(26px, 3vw, 40px); letter-spacing: -.04em; }
+
 	.heading p { color: #aec1d2; margin-top: 6px; }
 	.chart { position: relative; display: flex; align-items: center; justify-content: space-between;
 		height: clamp(290px, 40vh, 400px); margin: 45px 0 20px; --side: 23%; }
 	.stack { position: relative; width: var(--side); height: 100%; display: grid; align-items: center; }
 	.stack h2 { position: absolute; top: -22px; left: 14px; font-size: 13px; color: #92b6cd; }
 	.channel, .core {
-		background: #030710; border: none; display: flex; align-items: center;
+		background: black; border: none; display: flex; align-items: center;
 		color: #afc3d4; font: inherit; letter-spacing: normal; text-transform: none;
 	}
 	.channel { min-height: 44px; padding: 0 14px; gap: 12px; }
 	.channel svg { width: 19px; flex: none; }
-	.channel.linked, .channel:hover, .core:hover { color: #83e9ff; }
+	.channel.linked, .channel:hover, .core:hover { color: var(--scan-hot); }
 	.channel[aria-pressed=true] { color: white; font-weight: 600; }
 	.wires { position: absolute; left: var(--side); width: calc(100% - 2 * var(--side)); height: 100%; }
 	.wires path {
@@ -170,9 +171,9 @@
 		fill: none;
 	}
 	.wires .active {
-		stroke: #f4c886;
+		stroke: var(--scan-hot);
 		stroke-width: 1.3;
-		filter: drop-shadow(0 0 4px #ffa96099);
+		filter: drop-shadow(0 0 4px #9bead960);
 	}
 	.wires .spark {
 		stroke: #fff7da;
@@ -193,9 +194,9 @@
 		left: 50%;
 		top: 50%;
 		transform: translate(-50%, -50%);
-		width: min(15%,110px); aspect-ratio: 1; border-radius: 50%; padding: 0;
+		width: min(22%, 162px); aspect-ratio: 1; border-radius: 50%; padding: 0;
 		justify-content: center; font-size: clamp(26px,4vw,50px); font-weight: 300;
-		box-shadow: 0 0 48px #66dbff33, inset 0 0 20px #83ceff55;
+
 	}
 	.detail {
 		border-block: 1px solid var(--line-dim);
@@ -215,13 +216,13 @@
 		color: #ffc077;
 	}
 	.subject h2 {
-		font-size: 23px;
+		font: 20px var(--font-chrome);
 		line-height: 1.18;
 
 	}
 	.detail p,
 	.registry p {
-		font-size: 16px;
+		font-size: 14px;
 		line-height: 1.55;
 		color: #c0d4df;
 	}
@@ -230,7 +231,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
-		color: #9be7ff;
+		color: var(--scan-hot);
 		font-size: 13px;
 	}
 	a:hover {
@@ -324,7 +325,7 @@
 	}
 	@media (max-width: 760px) {
 		.discovery {
-			bottom: calc(66px + env(safe-area-inset-bottom));
+			bottom: var(--chrome-bottom);
 		}
 		.heading p {
 			font-size: 13px;
@@ -337,7 +338,7 @@
 			margin: 34px 0 8px;
 		}
 		.channel {
-			font-size: clamp(11px, 3.32vw, 14px);
+			font-size: clamp(11px, 3.15vw, 14px);
 			padding: 0 4px;
 			gap: 4px;
 			text-align: left;
@@ -354,7 +355,7 @@
 			white-space: nowrap;
 		}
 		.core {
-			width: 17%;
+			width: 24%;
 		}
 		.detail {
 			display: block;

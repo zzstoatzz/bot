@@ -39,15 +39,15 @@
 	.etiquette { border-top: 1px solid var(--hud-line, #345361); padding-block: 1.5rem; }
 	header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 	h2 { margin: 0; }
-	.readout { display: flex; flex-wrap: wrap; gap: 1.5rem 3rem; margin-block: 1.5rem; color: var(--hud-cyan, #80c9dd); }
+	.readout { display: flex; flex-wrap: wrap; gap: 1.5rem 3rem; margin-block: 1.5rem; color: var(--scan-hot); }
 	.readout strong { font-size: 2rem; font-weight: 400; }
 	small { display: block; font-size: .85rem; color: var(--text-muted, #b7b5aa); }
 	ol { list-style: none; padding: 0; }
-	li { padding: 1rem; border-left: 2px solid #345361; margin-block: .75rem; background: #101b23; overflow-wrap: anywhere; }
+	li { padding: 1rem; border-left: 2px solid #345361; margin-block: .75rem; background: var(--bg-deep); overflow-wrap: anywhere; }
 	li.rejected { border-color: #df9863; }
 	li p { margin-block: .5rem; }
 	time { display: block; font-size: .85rem; color: #b7b5aa; }
-	button { background: #172832; color: #dbe5e6; border: 1px solid #80c9dd; padding: .6rem 1rem; font: inherit; cursor: pointer; }
+	button { background: none; color: var(--scan-hot); padding: .6rem 1rem; font: inherit; cursor: pointer; }
 	button:focus-visible { outline: 2px solid #df9863; outline-offset: 3px; }
 	button:disabled { opacity: .6; cursor: wait; }
 </style>

@@ -405,8 +405,7 @@
 	}
 	h2 {
 		font-family: var(--font-chrome);
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
+
 		font-weight: 500;
 		font-size: 1.1rem;
 		margin: 0 0 0.75rem;
@@ -456,8 +455,7 @@
 	}
 	.big-t {
 		font-family: var(--font-chrome);
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
+
 		color: var(--text);
 		font-size: 1rem;
 	}
@@ -557,7 +555,7 @@
 		font-family: var(--font-mono);
 		font-size: 6px;
 		fill: var(--text-dim);
-		letter-spacing: 0.08em;
+
 	}
 	.legend {
 		list-style: none;

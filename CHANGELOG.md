@@ -6,6 +6,13 @@ Phi described earlier replies as part of a one-event batch. Show the actual
 counts by reason and label the surrounding conversation separately so Phi
 can see what brought her in without losing the rest of the thread.
 
+## 2026-12-15 — bring the live atlas to the orb
+
+Show the shape of published memory on phones without loading the full atlas
+or private notes. Carry the orb’s typography, light and navigation through
+the public pages and operator controls. Resolve Phi’s current PDS for goals
+so Research can show them after a host change.
+
 ## 2026-12-15 — publish the frontend without restarting Phi
 
 Serve the browser build on dedicated Cloudflare routes. The running agent

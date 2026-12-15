@@ -637,7 +637,7 @@
 	.kind {
 		font-size: 10px;
 		color: var(--scan-mid);
-		letter-spacing: 0.18em;
+
 	}
 
 	.close {
@@ -651,7 +651,7 @@
 		font-family: var(--font-chrome);
 		font-weight: 400;
 		font-size: 22px;
-		letter-spacing: 0.04em;
+
 		color: var(--text);
 		margin: 0;
 	}
@@ -757,7 +757,7 @@
 	.hist-lbl {
 		font-size: 8px;
 		color: var(--text-dim);
-		letter-spacing: 0.18em;
+
 	}
 
 	.obs-list {

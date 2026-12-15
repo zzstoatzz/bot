@@ -5,10 +5,10 @@
 	overscroll-behavior-y: contain;
 	color: var(--text);
 	font: 14px/1.65 var(--font-content);
-	padding: 114px 32px 74px;
+	padding: calc(var(--chrome-top) + 30px) 32px 74px;
 }
 .reading-page .reading-inner {
-	max-width: 1040px;
+	max-width: 960px;
 	margin: 0 auto;
 }
 .reading-page .page-heading {
@@ -18,7 +18,7 @@
 	gap: 20px;
 	margin-bottom: 24px;
 	padding: 0 3px 18px;
-	border-bottom: 1px solid var(--line-mid);
+
 }
 .reading-page h1,
 .reading-page h2,
@@ -39,31 +39,19 @@
 	font-size: 40px;
 }
 .reading-page h2 {
-	font-size: 23px;
+	font: 20px/1.4 var(--font-chrome);
 }
 .reading-page h3 {
 	font-size: 18px;
 }
-.reading-page a {
-	color: #a0d9e6;
-	text-shadow: 0 1px 1px #00000099;
-	text-decoration: none;
-}
-.reading-page a:hover {
-	text-decoration: underline;
-	color: #d2f4fb;
-}
-.reading-page button,
-.reading-page select {
-	font: 500 14px var(--font-content);
-	color: var(--text);
-	background: #89ddff12;
-	border: 1px solid var(--line-mid);
-	border-radius: 2px;
-	padding: 10px 16px;
+.reading-page a { color: var(--scan-hot); text-underline-offset: 4px; }
+.reading-page a:hover { text-decoration: underline; color: white; }
+.reading-page button, .reading-page select {
+	font: 14px var(--font-content);
 	min-height: 44px;
 	cursor: pointer;
 }
+.reading-page select { padding: 8px; }
 .reading-page button:disabled {
 	opacity: 0.6;
 	cursor: wait;
@@ -72,7 +60,7 @@
 .reading-page select:hover {
 	border-color: var(--hud-hot);
 	color: #fff;
-	background: #76d5ff27;
+	text-decoration: underline;
 }
 .reading-page button:focus-visible,
 .reading-page a:focus-visible,
@@ -83,9 +71,8 @@
 	outline-offset: 4px;
 }
 .reading-page .eyebrow {
-	font: 14px var(--font-chrome);
-	text-transform: uppercase;
-	letter-spacing: 0.12em;
+	font: 14px var(--font-mono);
+
 	color: var(--scan-hot);
 	margin-bottom: 8px;
 }
@@ -105,14 +92,9 @@
 }
 .reading-page section {
 	position: relative;
-	padding: 24px;
+	padding: 24px 0;
+	border-top: 1px solid var(--line-dim);
 	margin-bottom: 24px;
-}
-.reading-page:not(.mind) section {
-	border-radius: 2px;
-	border: 1px solid var(--line-mid);
-	background: var(--glass);
-	box-shadow: var(--sheen);
 }
 .reading-page .section-heading {
 	display: flex;
@@ -124,7 +106,7 @@
 	margin-top: 6px;
 }
 .reading-page .section-heading > a {
-	font: 14px var(--font-chrome);
+	font: 14px var(--font-mono);
 	letter-spacing: 0.04em;
 }
 .reading-page .empty {
@@ -132,7 +114,7 @@
 	color: var(--text-mid);
 }
 .reading-page .positive {
-	color: #a8c69b;
+	color: var(--scan-hot);
 }
 .reading-page .negative {
 	color: #e6a08a;
@@ -162,15 +144,11 @@
 		font-size: 34px;
 	}
 	.reading-page h2 {
-		font-size: 23px;
+		font: 20px/1.4 var(--font-chrome);
 	}
 	.reading-page .section-heading {
 		flex-wrap: wrap;
 		gap: 6px;
-	}
-	.reading-page section {
-		padding: 20px 16px;
-		margin-bottom: 18px;
 	}
 }
 @media (max-width: 360px) {
@@ -183,7 +161,5 @@
 	.reading-page .page-heading button {
 		padding-inline: 10px;
 	}
-	.reading-page section {
-		padding-inline: 13px;
-	}
+
 }

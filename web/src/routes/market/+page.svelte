@@ -39,8 +39,8 @@
 		refreshMessage = errors.length
 			? 'Refresh incomplete. Previously loaded values remain visible.'
 			: previous && trader && JSON.stringify(previous) === JSON.stringify(trader)
-				? 'Checked Top Chicken. Wallet and recorded history are unchanged.'
-				: 'Loaded the latest wallet and available history.';
+				? 'Wallet unchanged.'
+				: '';
 		loading = false;
 		inFlight = false;
 	}
@@ -103,8 +103,8 @@
 	<div class="reading-inner">
 		<header class="page-heading">
 			<div>
-				<p class="eyebrow">Top Chicken · Play money</p>
 				<h1>Market</h1>
+				<p class="intro">Play money on <a href="https://topchicken.cee.wtf" target="_blank" rel="noreferrer">Top Chicken ↗</a></p>
 			</div>
 			<button onclick={() => refresh(true)} disabled={loading}
 				>{loading ? 'Refreshing…' : 'Refresh'}</button
@@ -132,9 +132,6 @@
 								unavailable{/if}
 						</p>
 					</div>
-					<a href="https://topchicken.cee.wtf" target="_blank" rel="noreferrer"
-						>Open Top Chicken ↗</a
-					>
 				</div>
 				<div class="balance-row">
 					<div>
@@ -144,7 +141,14 @@
 							{money(trader.pnl_subc, true)} this season
 						</p>
 					</div>
-					<dl class="wallet-details">
+				</div>
+				<MarketChart
+					{series}
+					current={updated ? [updated.getTime() / 1000, trader.networth_subc] : null}
+					seasonStart={trader.season_start}
+				/>
+				<p class="footnote">Wallet reset {date(trader.season_start)}. Earlier seasons are shown separately below.</p>
+				<dl class="wallet-details">
 						<div>
 							<dt>Cash available</dt>
 							<dd>{money(trader.balance_subc)}</dd>
@@ -160,17 +164,6 @@
 							</dd>
 						</div>
 					</dl>
-				</div>
-				<div class="chart-heading">
-					<h3>Net worth this season</h3>
-					<span class="muted">Wallet reset {date(trader.season_start)}</span>
-				</div>
-				<MarketChart
-					{series}
-					current={updated ? [updated.getTime() / 1000, trader.networth_subc] : null}
-					seasonStart={trader.season_start}
-				/>
-				<p class="footnote">Earlier seasons are shown separately below.</p>
 			</section>
 			<section>
 				<div class="section-heading">
@@ -294,13 +287,13 @@
  .reading-page .refresh-status { margin-bottom:18px; }
 	.season-summary {
 		border-top: 0;
-		padding-top: 24px;
+		padding-top: 0;
 	}
 	.balance-row {
 		display: flex;
 		justify-content: space-between;
 		gap: 28px;
-		padding: 24px 0 32px;
+		padding: 12px 0;
 	}
 	.balance {
 		font-family: var(--font-mono);
@@ -313,29 +306,23 @@
 	.wallet-details {
 		display: grid;
 		gap: 14px;
-		min-width: 220px;
+		min-width: 220px; margin: 20px 0 0;
 		align-content: center;
 	}
 	.wallet-details div {
+		overflow-wrap: anywhere;
 		display: flex;
 		justify-content: space-between;
 		gap: 30px;
 	}
 	.wallet-details dt {
-		font: 16px var(--font-chrome);
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		font: 14px var(--font-mono);
+
 		color: #a8b0b7;
 	}
 	.wallet-details dd {
 		margin: 0;
 		font-variant-numeric: tabular-nums;
-	}
-	.chart-heading {
-		display: flex;
-		justify-content: space-between;
-		gap: 12px;
-		align-items: baseline;
 	}
 
 	.filters {
@@ -384,7 +371,7 @@
 		margin: 0;
 	}
 	.trade-account a {
-		font: 19px var(--font-chrome);
+		font: 15px var(--font-mono);
 		overflow-wrap: anywhere;
 	}
 	.history {
@@ -417,21 +404,16 @@
 			gap: 12px;
 		}
 		.wallet-details div {
+		overflow-wrap: anywhere;
 			display: flex;
 			flex-direction: column;
 			gap: 6px;
 		}
 		.wallet-details dt {
-			font-size: 14px;
+			font-size: 12px;
 		}
 		.wallet-details dd {
 			font: 12px var(--font-mono);
-		}
-		.chart-heading {
-			display: block;
-		}
-		.chart-heading span {
-			font-size: 13px;
 		}
 		.trade {
 			grid-template-columns: minmax(0, 1fr) auto;

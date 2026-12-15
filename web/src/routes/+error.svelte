@@ -12,7 +12,7 @@
 				{page.error?.message ?? 'something went sideways'}
 			{/if}
 		</p>
-		<a href="/">← back to the cockpit</a>
+		<a href="/">← Back to Phi</a>
 	</div>
 </main>
 
@@ -36,8 +36,7 @@
 	}
 	.code {
 		font-size: 3.5rem;
-		font-weight: 200;
-		opacity: 0.35;
+		font-family: var(--font-chrome);
 		letter-spacing: 0.05em;
 	}
 	.msg {
@@ -45,7 +44,7 @@
 		opacity: 0.8;
 	}
 	a {
-		color: inherit;
+		color: var(--scan-hot);
 		opacity: 0.7;
 	}
 	a:hover {

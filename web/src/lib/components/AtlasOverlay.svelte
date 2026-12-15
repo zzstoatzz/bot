@@ -425,7 +425,7 @@
 		};
 		const drawSet = (clusters: Cluster[], alpha: number, size: number, max: number) => {
 			if (alpha <= 0.02) return;
-			ctx.font = `${size}px "Saira Condensed", sans-serif`;
+			ctx.font = `${size}px ui-monospace, monospace`;
 			ctx.textAlign = 'center';
 			ctx.textBaseline = 'middle';
 			ctx.fillStyle = `rgba(214, 210, 201, ${0.82 * alpha})`;
@@ -437,7 +437,7 @@
 				const [x, y] = dataToScreen(cl.x, cl.y);
 				if (x < 28 || x > W - 28 || y < (W < 760 ? 94 : 56) || y > H - 140) continue;
 				const maxChars = W < 760 ? 22 : 36;
-				const raw = cl.label.toUpperCase();
+				const raw = cl.label;
 				const text = raw.length > maxChars ? `${raw.slice(0, maxChars - 1)}…` : raw;
 				const tw = ctx.measureText(text).width;
 				if (!canPlace(x, y, tw, size + 4)) continue;
@@ -455,7 +455,7 @@
 		const vb = visibleBounds();
 		const maxLabels = W < 760 ? 20 : 48;
 		let drawn = 0;
-		ctx.font = `${W < 760 ? 10 : 11}px "Inter", system-ui, sans-serif`;
+		ctx.font = `${W < 760 ? 10 : 11}px ui-monospace, monospace`;
 		ctx.textAlign = 'center';
 		ctx.textBaseline = 'bottom';
 		ctx.fillStyle = `rgba(214, 210, 201, ${alpha})`;
@@ -506,19 +506,8 @@
 		ctx.save();
 		ctx.scale(dpr, dpr);
 		ctx.clearRect(0, 0, W, H);
-		const bg = ctx.createRadialGradient(W * 0.52, H * 0.48, 0, W * 0.52, H * 0.48, Math.max(W, H) * 0.7);
-		bg.addColorStop(0, 'rgba(19, 29, 34, 0.96)');
-		bg.addColorStop(0.46, 'rgba(7, 11, 18, 0.98)');
-		bg.addColorStop(1, 'rgba(2, 4, 8, 1)');
-		ctx.fillStyle = bg;
+		ctx.fillStyle = '#000';
 		ctx.fillRect(0, 0, W, H);
-		ctx.strokeStyle = 'rgba(126, 192, 212, 0.035)';
-		for (let y = 0; y < H; y += 4) {
-			ctx.beginPath();
-			ctx.moveTo(0, y);
-			ctx.lineTo(W, y);
-			ctx.stroke();
-		}
 		const haloSet = view.zoom < 1.9 ? atlas.clusters_coarse : atlas.clusters_fine;
 		drawHalos(ctx, haloSet, view.zoom < 1.9 ? 0.065 : 0.045, view.zoom < 1.9 ? 4.4 : 3.2);
 		drawConnections(ctx);
@@ -811,9 +800,8 @@
 		position: fixed;
 		inset: 0;
 		z-index: 70;
-		background: #020408;
+		background: #000;
 		color: var(--text);
-		animation: bloom 180ms ease-out;
 		overflow: hidden;
 		overscroll-behavior: none;
 	}
@@ -848,8 +836,7 @@
 
 	.chrome {
 		font-family: var(--font-chrome);
-		text-transform: uppercase;
-		letter-spacing: 0.16em;
+
 		color: var(--scan-hot);
 		font-size: 11px;
 	}
@@ -862,7 +849,7 @@
 
 	.close {
 		padding: 7px 10px;
-		border: 1px solid rgba(224, 144, 96, 0.36);
+		border: 0;
 		background: rgba(7, 9, 15, 0.74);
 		color: var(--scan-hot);
 		cursor: pointer;
@@ -1000,15 +987,14 @@
 			rgba(4, 7, 12, 0.55);
 		color: var(--scan-hot);
 		text-decoration: none;
-		text-transform: uppercase;
-		letter-spacing: 0.09em;
+
 		font-family: var(--font-chrome);
 		font-size: 10px;
 	}
 
 	.source-link small {
 		color: var(--text-dim);
-		font-family: var(--font-ui);
+		font-family: var(--font-content);
 		font-size: 10px;
 		letter-spacing: 0;
 		text-transform: none;
@@ -1045,7 +1031,7 @@
 		color: var(--scan-mid);
 		font: inherit;
 		font-size: 10px;
-		text-transform: uppercase;
+
 		cursor: pointer;
 	}
 
@@ -1060,7 +1046,7 @@
 
 		.chrome {
 			font-size: 10px;
-			letter-spacing: 0.13em;
+
 		}
 
 		.meta {
@@ -1073,7 +1059,7 @@
 
 		.close {
 			min-width: 44px;
-			min-height: 36px;
+			min-height: 44px;
 			padding: 6px 9px;
 		}
 
@@ -1115,17 +1101,6 @@
 
 		.link-row {
 			grid-template-columns: 1fr 1fr;
-		}
-	}
-
-	@keyframes bloom {
-		from {
-			opacity: 0;
-			transform: scale(0.985);
-		}
-		to {
-			opacity: 1;
-			transform: scale(1);
 		}
 	}
 </style>

@@ -68,12 +68,12 @@
 	.tool-usage .quiet-button { min-height: 44px; padding: 8px 10px; font: 17px var(--font-chrome); text-transform: none; letter-spacing: 0; background: transparent; box-shadow: none; border: 1px solid transparent; color: var(--scan-hot); border-radius: 4px; }
 	.tool-usage .quiet-button:hover { background: #89c9d30c; border-color: var(--line-mid); }
 	.search { display: block; margin: 20px 0 12px; }
-	.tool-usage .search input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 10px 12px; font: 18px var(--font-chrome); color: var(--text); background: #08131b88; border: 1px solid var(--line-mid); border-radius: 4px; }
+	.tool-usage .search input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 10px 12px; font: 16px var(--font-content); color: var(--text); background: #08131b88; border: 1px solid var(--line-mid); border-radius: 4px; }
 	.search input::placeholder { color: var(--text-mid); opacity: 1; }
 	.inventory { max-height: 540px; overflow-y: auto; scrollbar-color: #45606c #09131b; }
 	.tool-list, .trace-list { list-style: none; margin: 0; padding: 0; }
 	.tool-list > li { border-bottom: 1px solid #354b554d; }
-	.tool-usage .tool-row { width: 100%; display: flex; gap: 14px; align-items: center; text-align: left; min-height: 50px; padding: 10px 8px; font: 19px/1.4 var(--font-chrome); letter-spacing: 0; text-transform: none; color: var(--text); background: transparent; border: 0; box-shadow: none; border-radius: 4px; }
+	.tool-usage .tool-row { width: 100%; display: flex; gap: 14px; align-items: center; text-align: left; min-height: 50px; padding: 10px 8px; font: 15px/1.45 var(--font-content); letter-spacing: 0; text-transform: none; color: var(--text); background: transparent; border: 0; box-shadow: none; border-radius: 4px; }
 	.tool-usage .tool-row:hover { background: #88c9d309; color: var(--scan-hot); }
 	.tool-usage .active > .tool-row { color: var(--hud-hot); background: #efb47c09; }
 	.tool-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }

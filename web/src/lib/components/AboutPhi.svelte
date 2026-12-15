@@ -134,11 +134,6 @@
 </main>
 
 <style>
-	@font-face {
-		font-family: Chicago;
-		src: url('../fonts/chicago.woff2') format('woff2');
-		font-display: swap;
-	}
 	main {
 		position: absolute;
 		inset: 0;

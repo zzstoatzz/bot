@@ -1,8 +1,4 @@
 <script lang="ts">
-	import '@fontsource/oxanium/latin-600.css';
-	import '@fontsource/oxanium/latin-500.css';
-	import '@fontsource/chakra-petch/latin-400.css';
-	import '@fontsource/chakra-petch/latin-500.css';
 	import '../app.css';
 	import { page } from '$app/state';
 	import Hud from '$lib/components/Hud.svelte';

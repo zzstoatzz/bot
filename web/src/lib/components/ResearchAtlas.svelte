@@ -22,7 +22,7 @@
 		onExplore: (cluster?: number) => void;
 	} = $props();
 
-	let questionList: HTMLElement;
+	let showQuestions = $state(false);
 	const questionId = $derived(page.url.searchParams.get('question'));
 	const current = $derived(
 		questionId
@@ -73,21 +73,6 @@
 			: undefined,
 	);
 
-	$effect(() => {
-		const id = selected?.id;
-		if (
-			!id ||
-			!questionList ||
-			questionList.scrollWidth <= questionList.clientWidth
-		)
-			return;
-		const link = questionList.querySelector<HTMLElement>(
-			'[aria-current="page"]',
-		);
-		if (link)
-			questionList.scrollLeft = link.offsetLeft - questionList.offsetLeft;
-	});
-
 	function source(uri: string) {
 		const match = /^at:\/\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(uri);
 		if (!match) return;
@@ -114,10 +99,16 @@
 </script>
 
 <div class="research">
-	<h1>Phi’s research</h1>
+	<h1>Research</h1>
+	{#if docket?.candidates.length}
+		<button class="question-toggle" aria-expanded={showQuestions} aria-controls="questions"
+			onclick={() => showQuestions = !showQuestions}>
+			{showQuestions ? 'Hide questions' : 'Browse questions'} ({docket.candidates.length})
+		</button>
+	{/if}
 	<div class="spread">
 		<nav
-			bind:this={questionList}
+			id="questions" class:collapsed={!showQuestions && docket?.candidates.length}
 			class="questions"
 			aria-label="Current questions"
 		>
@@ -125,6 +116,7 @@
 			{#each docket?.candidates ?? [] as item (item.id)}
 				<a
 					href={'/research?question=' + encodeURIComponent(item.id)}
+					onclick={() => showQuestions = false}
 					data-sveltekit-noscroll
 					aria-current={selected?.id === item.id ? 'page' : undefined}
 					>{item.title}</a
@@ -244,6 +236,7 @@
 </div>
 
 <style>
+	.question-toggle { display: none; text-decoration: underline; text-underline-offset: 5px; }
 	.research {
 		margin-bottom: 36px;
 		padding-bottom: 28px;
@@ -253,42 +246,46 @@
 		margin-bottom: 18px;
 		font: 500 clamp(28px, 4vw, 44px)/1.1 var(--font-chrome);
 		color: var(--text);
-		letter-spacing: -.035em;
+		letter-spacing: normal;
 		text-transform: none;
 	}
 	.spread {
+		margin-top: 18px;
 		display: grid;
 		grid-template-columns: minmax(190px, 1fr) minmax(0, 2fr);
 		align-items: start;
-		gap: 26px;
+		gap: 20px 46px;
 	}
 	.questions h2,
 	.research h3 {
-		font: 500 20px var(--font-chrome);
+		font: 400 18px var(--font-chrome);
 		text-transform: none;
-		letter-spacing: -.035em;
+		letter-spacing: normal;
 	}
 	.questions a {
 		display: block;
-		padding: 12px 10px;
+		padding: 15px 0;
+		color: var(--text-dim);
+		overflow-wrap: anywhere;
 		min-height: 44px;
-		border-bottom: 1px solid #31414a;
+		border-bottom: 1px solid var(--line-dim);
 		line-height: 1.35;
 	}
 	.questions a[aria-current] {
-		border-radius: 2px; background: #6bd4ff1a;
-		box-shadow:inset 0 1px 0 #b9ffff42;
+		text-decoration: underline;
 		color: var(--scan-hot);
 	}
 	article h2 {
-		font: 500 clamp(24px, 3vw, 34px)/1.15 var(--font-chrome);
+		font: 500 clamp(19px, 2vw, 23px)/1.38 var(--font-mono);
+		margin: 10px 0 18px;
 		text-transform: none;
-		letter-spacing: -.035em;
+		letter-spacing: normal;
 		overflow-wrap: anywhere;
 	}
 	.research a.permalink {
 		color: var(--text);
 	}
+	article { min-width: 0; overflow-wrap: anywhere; }
 	article p,
 	article h3 {
 		margin: 10px 0;
@@ -302,9 +299,9 @@
 	summary {
 		min-height: 44px;
 		align-content: center;
-		color: #a4d9df;
+		color: var(--scan-hot);
 		cursor: pointer;
-		border-top: 1px solid #31414a;
+		border-top: 1px solid var(--line-dim);
 	}
 	ul {
 		padding: 0;
@@ -329,25 +326,11 @@
 	}
 	@media (max-width: 720px) {
 		.spread {
+		margin-top: 18px;
 			grid-template-columns: minmax(0, 1fr);
 			gap: 18px;
 		}
-		.questions {
-			display: flex;
-			overflow: auto;
-			gap: 6px;
-			align-items: stretch;
-			scroll-snap-type: x proximity;
-		}
-		.questions h2 {
-			position: absolute;
-			clip-path: inset(50%);
-		}
-		.questions a {
-			flex: 0 0 180px;
-			scroll-snap-align: start;
-			border: 1px solid #31414a;
-			font-size: 13px;
-		}
+		.questions.collapsed { display: none; }
+		.question-toggle { display: block; margin-bottom: 8px; }
 	}
 </style>

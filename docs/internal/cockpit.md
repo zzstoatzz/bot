@@ -4,18 +4,21 @@
 > everything else, but not part of phi's advertised interface; expect
 > rough edges and no stability promises.
 
-the sveltekit app in `web/` (svelte 5, adapter-static), served by the
-fastapi process at [phi.zzstoatzz.io](https://phi.zzstoatzz.io). pure
-SPA: `ssr`/`prerender` disabled globally, unknown routes fall back to
-`index.html` server-side and a styled `+error.svelte` client-side.
+The SvelteKit app in `web/` uses Svelte 5 and adapter-static. At
+[phi.zzstoatzz.io](https://phi.zzstoatzz.io), the phi-web Worker serves the
+public page routes and static assets. FastAPI still serves the API and a
+bundled fallback, including root URLs with query strings. After pushing to
+both remotes, `just deploy-web` publishes only the frontend.
 
 ## surfaces
 
 | route | what |
 |---|---|
-| `/` | recent published activity, current goals, stored-memory lookup, and a separate atlas overlay. Published activity is explicitly distinguished from unrecorded encounters. The typeahead palette opens a person’s logbook and original sources, including web evidence and non-Bluesky AT records. Long citation lists collapse; missing sources and unavailable replacement history are explicit. |
+| `/` | Tap the orb or scroll to explore writing, memory and tools. The memory view loads the published atlas preview on demand and refreshes when visible and every five minutes. |
+| `/research` | Current questions, atlas, published activity, goals from Phi’s resolved PDS, memory lookup and source logbooks. |
+| `/diagnostic` | How Phi reads and which sources feed her context. |
 | `/architecture` | reviewed component manifest and AST-derived source inventory; see [architecture map](../architecture-map.md) |
-| `/docket` | daily promotion candidates from the docket flow |
+| `/docket` | legacy research link |
 | `/capabilities` | searchable skills and native tools from `/api/skills` and `/api/abilities`, with a compact index and a selected-detail pane. Phones show one view at a time; returning restores list position and focus. Partial reads and failures are explicit; MCP inventory is discovered separately during runs |
 | `/market` | current season, holdings, season-limited net worth, past-season results, and dated trades. Inspect the line chart directly by pointer, touch, or arrow keys. Missing quotes stay missing; historical buys do not fabricate current holdings. Reads the bot’s `/api/chicken/*` proxy. |
 | `/operator` | **operator override editor** — atproto OAuth login, write your `io.zzstoatzz.phi.override` record, see the live state phi obeys. see [../safety.md](../safety.md). A “Work with Phi” section links to Bluesky messages and explains private requests, workflow receipts, and the difference between completion and deployment. Private receipts are not exposed by this public page. Current context (including working-guidance presence), tool use and public-check diagnostics follow the controls, with section links for mobile navigation. The September 8 voice capture is collapsed historical evidence. The **prompt cache** readout (`/api/cache`): one stacked bar per recent run — tokens read from cache / written at a premium / paid in full — plus collapse flags. public read, no auth |
@@ -30,10 +33,9 @@ starting context of a real run. Refresh failures leave the previous snapshot
 visible with an explicit failure message. The operator form keeps its own
 account-ownership rules regardless of the displayed usage data.
 
-The shared HUD and reading panels use the Metroid Prime-inspired amber/cyan
-palette, Saira Condensed chrome, Inter content, and JetBrains Mono references.
-Selected navigation has dark text on an amber surface; form controls have
-visible focus and touch targets. Operator diagnostics use the same palette.
+Pages share the homepage’s Chicago headings, monospace text, mint links
+and black field. The navigation orb renders a still frame. On phones the
+page links move to the bottom edge.
 
 ## UI references
 
@@ -51,9 +53,11 @@ Before reshaping a surface, inspect the existing implementations:
   context around it. Pensieve’s `src/public/style.css` is another reference for
   restrained controls and full-width mobile detail.
 
-The Mind atlas preview samples at most 600 real projected points and shares the
-full atlas’s record-kind colors. It opens the existing atlas, not a second graph
-implementation. Suggestions are a compact list; their full text remains in the
+Home and Research draw up to 600 real projected positions from
+`/api/atlas/preview`. The record and group totals describe the published
+atlas. The type counts and bar describe only the sample. Selecting a type
+highlights its dots. Opening the full map explicitly loads `/api/atlas`.
+Suggestions are a compact list; their full text remains in the
 logbook. Account browsing still loads only when opened and displays 12 at a time.
 
 ## oauth notes
