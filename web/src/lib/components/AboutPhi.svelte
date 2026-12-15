@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getActivity, getCapabilities, PHI_HANDLE } from '$lib/api';
 	import { latestPost } from '$lib/public-post';
+	import MemorySummary from './MemorySummary.svelte';
 	import Orb from './Orb.svelte';
 
 	let viewport: HTMLElement;
@@ -95,10 +96,9 @@
 		</div>
 		<section id="detail" aria-live="polite">
 			{#if view === 'memory'}
-				<p>A reply can remind Phi of an earlier conversation. She can look up who
-					she spoke to, what she wrote and which sources she checked.</p>
-				<p>Her notebook is private. She also saves links and annotations in
-					<a href={'https://semble.so/profile/' + PHI_HANDLE}>her public Semble library</a>.</p>
+				<p>Phi keeps private notes and a <a href={'https://semble.so/profile/' + PHI_HANDLE}>public library</a>.
+					Nearby dots represent related memories.</p>
+				<MemorySummary />
 				<a class="more" href="/diagnostic">Explore her sources</a>
 			{:else if view === 'tools'}
 				{#await tools}

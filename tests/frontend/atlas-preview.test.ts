@@ -1,3 +1,4 @@
+import { sampleKinds } from "../../web/src/lib/atlas-sample";
 import { expect, test } from 'bun:test';
 import {
 	atlasFetchState,
@@ -80,4 +81,14 @@ test('preview boundary errors remain errors for loading/error UI', () => {
 	expect(() =>
 		parseAtlasPreview({ point_count: 1, group_count: 1, dots: 'loading' }),
 	).toThrow('Invalid atlas preview dots');
+});
+
+test('the legend partitions only sampled points and keeps rare kinds selectable', () => {
+	const dots = ['post', 'observation', 'note', 'post', 'blog', 'interaction', 'note', 'observation', 'post']
+		.map(kind => [0, 0, kind] as const);
+	const groups = sampleKinds(dots);
+	expect(groups.map(g => g.count)).toEqual([3, 2, 2, 2]);
+	expect(groups.at(-1)?.kinds).toEqual(['blog', 'interaction']);
+	expect(sampleKinds([])).toEqual([]);
+	expect(sampleKinds(dots.slice(0, 5))).toHaveLength(4);
 });

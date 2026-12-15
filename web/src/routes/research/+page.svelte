@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from "$app/state";
+	import { replaceState } from "$app/navigation";
 	import '$lib/reading.css';
 	import { onMount } from 'svelte';
 	import ResearchAtlas from '$lib/components/ResearchAtlas.svelte';
@@ -93,6 +95,7 @@
 
 	onMount(() => {
 		void refresh();
+		if (location.hash === '#atlas') void openAtlas();
 		const tick = setInterval(() => (now = Date.now()), 30_000);
 		const onVisible = () => {
 			if (document.visibilityState !== 'visible') return;
@@ -255,7 +258,11 @@
 	{#await import('$lib/components/AtlasOverlay.svelte') then { default: AtlasOverlay }}
 		<AtlasOverlay {atlas}
 			questions={atlas.record_cid && atlas.record_cid === docket?.atlas_record_cid ? docket.candidates : []}
-			initialCluster={atlas.record_cid && atlas.record_cid === preview?.record_cid ? focusCluster : undefined} onClose={() => (atlasState = 'closed')} />
+			initialCluster={atlas.record_cid && atlas.record_cid === preview?.record_cid ? focusCluster : undefined} onClose={() => {
+				atlasState = 'closed';
+				if (page.state.fromMemory) history.back();
+				else if (location.hash === "#atlas") replaceState(page.url.pathname + page.url.search, {});
+			}} />
 	{/await}
 {/if}
 
