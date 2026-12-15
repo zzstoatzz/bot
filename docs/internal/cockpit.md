@@ -15,12 +15,12 @@ both remotes, `just deploy-web` publishes only the frontend.
 | route | what |
 |---|---|
 | `/` | Tap the orb or scroll to explore writing, memory and tools. The memory view loads the published atlas preview on demand and refreshes when visible and every five minutes. |
-| `/research` | Current questions, atlas, published activity, goals from Phi’s resolved PDS, memory lookup and source logbooks. |
-| `/diagnostic` | How Phi reads and which sources feed her context. |
-| `/architecture` | reviewed component manifest and AST-derived source inventory; see [architecture map](../architecture-map.md) |
+| `/research` | Questions distinguish indexed citations from nearby public records. Only a count of sampled memories is rendered. Atlas, published activity and goals from Phi’s resolved PDS follow. |
+| `/diagnostic` | Recent public saves, recorded tool counts and registered context inputs. |
+| `/architecture` | process health, configuration, AST-derived release inventory and reviewed connections; see [architecture map](../architecture-map.md) |
 | `/docket` | redirect to `/research` preserving the question query |
 | `/capabilities` | searchable skills and native tools from `/api/skills` and `/api/abilities`, with a compact index and a selected-detail pane. Phones show one view at a time; returning restores list position and focus. Partial reads and failures are explicit; MCP inventory is discovered separately during runs |
-| `/market` | current season, holdings, season-limited net worth, past-season results, and dated trades. Inspect the line chart directly by pointer, touch, or arrow keys. Missing quotes stay missing; historical buys do not fabricate current holdings. Reads the bot’s `/api/chicken/*` proxy. |
+| `/market` | linked from the corresponding public goal by record key. current season, holdings, season-limited net worth, past-season results, and dated trades. Inspect the line chart directly by pointer, touch, or arrow keys. Missing quotes stay missing; historical buys do not fabricate current holdings. Reads the bot’s `/api/chicken/*` proxy. |
 | `/operator` | **operator override editor** — atproto OAuth login, write your `io.zzstoatzz.phi.override` record, see the live state phi obeys. see [../safety.md](../safety.md). A “Work with Phi” section links to Bluesky messages and explains private requests, workflow receipts, and the difference between completion and deployment. Private receipts are not exposed by this public page. Current context (including working-guidance presence), tool use and public-check diagnostics follow the controls, with section links for mobile navigation. The September 8 voice capture is collapsed historical evidence. The **prompt cache** readout (`/api/cache`): one stacked bar per recent run — tokens read from cache / written at a premium / paid in full — plus collapse flags. requires a context ticket |
 
 `OverrideBanner` renders cockpit-wide when the operator's override is

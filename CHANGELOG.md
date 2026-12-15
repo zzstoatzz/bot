@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-15 — show what the public data establishes
+
+Research separates citations from related records and links Top Chicken from
+its goal. Sources shows public saves and tool counts independently. System
+separates process health from release configuration and reviewed connections.
+The frontend uses the existing public endpoints.
+
 ## 2026-12-15 — keep images on quote posts
 
 Phi found that a post combining a quote and an image lost both in the
