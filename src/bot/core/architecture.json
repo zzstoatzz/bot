@@ -226,7 +226,7 @@
       "lane": 1,
       "row": 5,
       "summary": "Authors and works on PDS",
-      "details": "Phi chooses and retires writing influences through AT Protocol records. vgel.me was the initial influence, not a permanent personality definition. Choosing a record does not yet seed a run.",
+      "details": "Phi chooses and retires writing influences through AT Protocol records. vgel.me was the initial influence, not a permanent personality definition. Active choices appear as reading links during the weekly likes review.",
       "sources": [
         {
           "path": "src/bot/core/influences.py",
@@ -629,6 +629,12 @@
       "source": "atlas",
       "target": "tools",
       "label": "on-demand inspection",
+      "planned": false
+    },
+    {
+      "source": "influences",
+      "target": "agent",
+      "label": "weekly reading links",
       "planned": false
     },
     {

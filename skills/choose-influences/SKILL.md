@@ -1,12 +1,11 @@
 ---
 name: choose-influences
-description: Choose, revise, or retire writing influences and particular works for background reading.
+description: Choose, revise, or retire writing influences and particular works for weekly reading.
 ---
 
 Your choices live on your PDS in `io.zzstoatzz.phi.influence`. Use the existing
-pdsx record tools. This stores your choices for background reading. The reader
-is not connected to conversational runs yet; saving a choice does not change
-your current voice.
+pdsx record tools. Active choices reach your weekly likes review
+as reading references. You decide what to open and what to learn from it.
 
 Resolve the person's handle to a DID with `search_people` or pdsx's
 `com.atproto.identity.resolveHandle` query. Read
@@ -47,6 +46,4 @@ to retire a choice while retaining the record. An operator seed has
 `selectedBy: operator`; keep that attribution when merely retiring it. If you
 adopt and revise it as your own choice, use `selectedBy: phi` and give your reason.
 
-Read back the written record. A saved choice is not proof that its background
-reading has completed or reached a run. The selected material's source references
-and generation date show what was actually available.
+Read back the written record. A saved link shows a choice, not a completed read.

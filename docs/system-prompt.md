@@ -77,6 +77,7 @@ known JSON blob. Their cockpit endpoints and underlying records remain available
 - **Alert:** event material seeds recall; a fresh workflow read distinguishes an
   old failure event from current workload recovery.
 - **Reflection:** Review goal progress, blockers and resumption evidence. `[SERVICE HEALTH]` supplements recent exchanges.
+- **Weekly likes review:** Active influence records supply authors, links, reasons and selection provenance. Reading, private drafts, criticism and possible long-form publication share this slot. No automatic publication or personality rewrite.
 - **Character retrospective:** the dated `[SELF]` record is supplied for review.
 - **Operator DM:** `[PRIVATE CONVERSATION]` preserves speaker attribution and
   current messages, each dated in UTC. Phi's earlier messages describe her code

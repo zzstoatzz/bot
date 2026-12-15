@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-15 — give the weekly likes review a reading shelf
+
+Phi can revisit writing she chose alongside the week's likes and reread
+her own work. A draft or a change of mind can stay private. A weekly
+long-form piece is an aim, with the publication decision left to Phi.
+
 ## 2026-12-15 — load market tools on demand
 
 A conversation about a book carried four trading tools, including an entire

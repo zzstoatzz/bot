@@ -25,7 +25,7 @@ remembered material, not a map of the software that handles it.
 
 The semantic connections need human review. Imports alone cannot establish that
 an external Prefect flow publishes an atlas, that an override is operator-owned,
-or that selecting an influence is not yet connected to prompt composition.
+or that active influences reach the weekly likes review.
 Source links follow repository main; discovered line numbers come from the
 running release. The runtime may lack a repository-only file; references say so.
 

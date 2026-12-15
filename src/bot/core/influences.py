@@ -1,5 +1,7 @@
 """Phi-owned influence choices; separate from personality and operator likes."""
 
+import json
+import logging
 from datetime import datetime
 from typing import Literal
 
@@ -7,6 +9,9 @@ import httpx
 from atproto import AtUri
 from atproto_client import models
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
+
+from bot.core import identity
+from bot.core.atproto_client import BotClient
 
 COLLECTION = "io.zzstoatzz.phi.influence"
 
@@ -80,3 +85,29 @@ async def read_influences(
         if cursor in seen:
             raise ValueError("influence pagination repeated its cursor")
         seen.add(cursor)
+
+
+async def reading_shelf(client: BotClient) -> str:
+    """Active reading choices, with provenance. Fetching the works is Phi's choice."""
+    try:
+        await client.authenticate()
+        assert client.client.me is not None
+        did = client.client.me.did
+        async with httpx.AsyncClient(timeout=10) as http:
+            choices = await read_influences(http, await identity.pds_for(did), did)
+    except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "Influences unavailable: %s", type(exc).__name__
+        )
+        return "[INFLUENCES unavailable]"
+    active = [
+        {
+            "by": choice.value.selected_by,
+            "author": choice.value.actor_did,
+            "why": choice.value.reason,
+            "works": [str(url) for url in choice.value.works],
+        }
+        for choice in choices
+        if choice.value.active
+    ]
+    return "[INFLUENCES] " + json.dumps(active, ensure_ascii=False)

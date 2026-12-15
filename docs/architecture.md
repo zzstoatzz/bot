@@ -27,7 +27,7 @@ in `.agents/skills/`, with a `.claude/skills` discovery symlink for Claude Code.
 | Failed automatic recovery | Private MCP event from the Prefect alerts server | Recheck Pollz and send a private report if it is still down |
 | Pull review | Explicit review trigger | Read and review the identified patch |
 | Chicken scout/precheck | External Prefect schedules/control triggers | Assess the current play-money market and act within trade restrictions |
-| Publication curation / likes review | External weekly triggers | Read and curate material Phi wants to retain or recommend |
+| Publication curation / likes review | External weekly triggers | Curate recommendations / revisit likes and chosen works for writing practice |
 | Editorial | External daily trigger | Research developments, preserve sources and update Coral context |
 | Character retrospective | External monthly trigger | Review the stored SELF account; keeping it unchanged is valid |
 | Extraction | Daily reflection processing | Extract observations from unprocessed exchanges |
@@ -118,8 +118,7 @@ into every conversation. Phi alone authors and maintains her Semble library.
 
 Coral discovers patterns of attention and consumes Phi's factual editorial
 context. Phi's articles and public source library remain distinct from that
-feedback channel. Influence records identify chosen reading; a background reader
-is not connected to conversational runs.
+feedback channel. The weekly likes review includes active influence links and who selected them. Phi chooses what to read. The proposed background reader remains separate.
 
 The TypeSafe client in `services/typesafe.py` selects relevant market heuristics
 against a current snapshot. `core/chicken_strategy.py` owns those questions and

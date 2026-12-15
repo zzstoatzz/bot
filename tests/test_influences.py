@@ -2,11 +2,14 @@
 
 import json
 from pathlib import Path
+from unittest.mock import AsyncMock, Mock
 
 import httpx
 import pytest
 from pydantic import ValidationError
 
+from bot import agent as agent_module
+from bot.core import influences
 from bot.core.influences import COLLECTION, Influence, read_influences
 
 OWNER = "did:plc:phi"
@@ -82,3 +85,50 @@ def test_lexicon_and_reader_require_the_same_fields():
     lexicon = json.loads(Path("lexicons/io/zzstoatzz/phi/influence.json").read_text())
     required = lexicon["defs"]["main"]["record"]["required"]
     assert set(required) == set(Influence.model_json_schema()["required"])
+
+
+@pytest.mark.parametrize("failed", [False, True])
+async def test_weekly_review_links_only_active_choices_and_survives_outage(
+    monkeypatch, failed
+):
+    client = Mock()
+    client.authenticate = AsyncMock()
+    client.client.me.did = OWNER
+    monkeypatch.setattr(agent_module, "bot_client", client)
+    monkeypatch.setattr(
+        influences.identity, "pds_for", AsyncMock(return_value="https://pds.test")
+    )
+    choices = [
+        influences.InfluenceVersion(
+            uri=f"at://{OWNER}/{COLLECTION}/{key}",
+            cid=key,
+            value=Influence.model_validate(
+                dict(
+                    value(active), selectedBy=who, works=[f"https://example.org/{key}"]
+                )
+            ),
+        )
+        for key, who, active in [
+            ("mine", "phi", True),
+            ("seed", "operator", True),
+            ("retired", "phi", False),
+        ]
+    ]
+    read = AsyncMock(return_value=choices, side_effect=OSError if failed else None)
+    monkeypatch.setattr(influences, "read_influences", read)
+    phi = agent_module.PhiAgent.__new__(agent_module.PhiAgent)
+    phi.memory = None
+    run = AsyncMock(return_value="done")
+    monkeypatch.setattr(phi, "_run_agent", run)
+    assert await phi.process_likes_review() == "done"
+    prompt = run.call_args.kwargs["prompt"]
+    assert "get_own_likes" in prompt
+    assert read.call_args.args[1:] == ("https://pds.test", OWNER)
+    if failed:
+        assert "[INFLUENCES unavailable]" in prompt
+    else:
+        shelf = json.loads(prompt.split("[INFLUENCES] ")[1])
+        assert [(r["by"], r["works"]) for r in shelf] == [
+            ("phi", ["https://example.org/mine"]),
+            ("operator", ["https://example.org/seed"]),
+        ]
