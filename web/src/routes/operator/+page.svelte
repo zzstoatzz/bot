@@ -1,7 +1,6 @@
 <script lang="ts">
 	import '$lib/reading.css';
 	import { onMount } from 'svelte';
-	import { Agent } from '@atproto/api';
 	import type { OAuthSession } from '@atproto/oauth-client-browser';
 	import { initOAuth, OVERRIDE_COLLECTION } from '$lib/operator/oauth';
 	import { fetchOverride, OPERATOR_DID, type Override } from '$lib/operator/override';
@@ -25,24 +24,26 @@
 	const isOperator = $derived(session?.did === OPERATOR_DID);
 
 	onMount(async () => {
-		live = await fetchOverride();
+		const statusRead = fetchOverride().then(record => { live = record; });
 		// NEVER throw out of init: a failed OAuth init degrades to signed-out.
 		try {
 			oauth = await initOAuth();
 			const result = await oauth.init(); // parses OAuth return params
 			if (result?.session) {
 				session = result.session;
+				if (isOperator) await statusRead;
 				await loadOwn();
 			}
 		} catch (err) {
 			console.error('oauth init failed; continuing signed out:', err);
 		}
+		await statusRead;
 		loaded = true;
 	});
 
 	async function loadOwn() {
 		if (!session) return;
-		const own = await fetchOverride(session.did);
+		const own = isOperator ? live : await fetchOverride(session.did);
 		if (own) {
 			active = own.active;
 			message = own.message;
@@ -72,7 +73,10 @@
 		saving = true;
 		status = '';
 		try {
-			const agent = new Agent(session);
+			const signer = session;
+			const { Agent } = await import('@atproto/api');
+			if (session !== signer) return;
+			const agent = new Agent(signer);
 			await agent.com.atproto.repo.putRecord({
 				repo: session.did,
 				collection: OVERRIDE_COLLECTION,

@@ -5,11 +5,11 @@
 	let override = $state<Override | null>(null);
 
 	onMount(() => {
-		void fetchOverride().then(value => override = value);
-		// keep it roughly as fresh as the bot's own 60s TTL
-		const timer = setInterval(async () => {
-			override = await fetchOverride();
-		}, 60_000);
+		async function refresh() {
+			if (!document.hidden) override = await fetchOverride();
+		}
+		void refresh();
+		const timer = setInterval(refresh, 60_000);
 		return () => clearInterval(timer);
 	});
 </script>

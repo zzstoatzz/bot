@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { whileVisible } from '$lib/reads';
 	import { getEtiquette, type EtiquetteBoard } from '$lib/etiquette';
 	let data = $state<EtiquetteBoard | null>(null);
 	let error = $state('');
@@ -11,14 +11,10 @@
 		catch (e) { error = e instanceof Error ? e.message : 'Etiquette unavailable'; }
 		finally { loading = false; }
 	}
-	onMount(() => {
-		void refresh();
-		const timer = setInterval(() => { if (!document.hidden) void refresh(); }, 60_000);
-		return () => clearInterval(timer);
-	});
+
 	const judged = $derived(data ? (data.counts.allow ?? 0) + (data.counts.warn ?? 0) + (data.counts.block ?? 0) : 0);
 </script>
-<section class="etiquette">
+<section use:whileVisible={{ read: refresh }} class="etiquette">
 	<header><h2>Public etiquette</h2><button onclick={refresh} disabled={loading}>{loading ? 'Checking…' : 'Refresh'}</button></header>
 	<p>Public drafts are checked before publication. These counts record the classifier’s decisions, not a measure of writing quality. Private thinking and memory keep their own form.</p>
 	{#if error}<p role="alert">{error}. {data ? 'Showing the last successful read.' : ''}</p>{/if}

@@ -1,3 +1,4 @@
+import { sharedRead } from '../reads';
 // public, unauthenticated read of the operator's override record — used by
 // the cockpit banner and the /operator page. DID doc -> PDS -> getRecord,
 // no appview. mirrors bot/core/override.py.
@@ -34,7 +35,13 @@ export async function resolvePds(did: string): Promise<string | null> {
 	}
 }
 
-export async function fetchOverride(did: string = OPERATOR_DID): Promise<Override | null> {
+const readOperator = sharedRead(() => readOverride(OPERATOR_DID).catch(() => null), 0);
+
+export function fetchOverride(did: string = OPERATOR_DID) {
+	return did === OPERATOR_DID ? readOperator() : readOverride(did);
+}
+
+async function readOverride(did: string): Promise<Override | null> {
 	const pds = await resolvePds(did);
 	if (!pds) return null;
 	const params = new URLSearchParams({

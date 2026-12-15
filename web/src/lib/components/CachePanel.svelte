@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { whileVisible } from '$lib/reads';
 	// prompt cache instrument.
 	//
 	// the question this answers is "is the caching strategy in agent.py worth
@@ -31,20 +32,11 @@
 		inFlight = false;
 	}
 	onMount(() => {
-		void load();
 		const clock = setInterval(() => {
 			now = Date.now();
 		}, 10_000);
-		const refreshVisible = () => {
-			if (document.visibilityState === 'visible') void load();
-		};
-		const poll = setInterval(refreshVisible, 60_000);
-		document.addEventListener('visibilitychange', refreshVisible);
-		return () => {
-			clearInterval(clock);
-			clearInterval(poll);
-			document.removeEventListener('visibilitychange', refreshVisible);
-		};
+		return () => clearInterval(clock);
+
 	});
 
 	const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -75,7 +67,7 @@
 	const runKey = (r: CacheRun) => `${r.started_at}:${r.label}`;
 </script>
 
-<section class="cache">
+<section use:whileVisible={{ read: load }} class="cache">
 	<h2>prompt cache</h2>
 
 	{#if !loaded}

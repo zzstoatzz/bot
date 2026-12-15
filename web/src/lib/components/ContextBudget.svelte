@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { whileVisible } from '$lib/reads';
 	// context window: one number and one shape.
 	//
 	// the number is how much of the model's window the next run occupies
@@ -43,20 +44,11 @@
 		inFlight = false;
 	}
 	onMount(() => {
-		void load();
 		const clock = setInterval(() => {
 			now = Date.now();
 		}, 10_000);
-		const refreshVisible = () => {
-			if (document.visibilityState === 'visible') void load();
-		};
-		const poll = setInterval(refreshVisible, 60_000);
-		document.addEventListener('visibilitychange', refreshVisible);
-		return () => {
-			clearInterval(clock);
-			clearInterval(poll);
-			document.removeEventListener('visibilitychange', refreshVisible);
-		};
+		return () => clearInterval(clock);
+
 	});
 
 	const num = (n: number) => n.toLocaleString('en-US');
@@ -144,7 +136,7 @@
 	const unseen = $derived(recent ? Math.max(recent.first_mean - prompt, 0) : 0);
 </script>
 
-<section class="ctx">
+<section use:whileVisible={{ read: load }} class="ctx">
 	<div class="head">
 		<h2>Context window</h2>
 		<button

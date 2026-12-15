@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { whileVisible } from '$lib/reads';
 	import { getToolUsage, type ToolUsage } from '$lib/tool-usage';
 
 	let data = $state<ToolUsage | null>(null);
@@ -20,14 +20,10 @@
 		catch (cause) { error = cause instanceof Error ? cause.message : 'Tool usage unavailable'; }
 		finally { loading = false; }
 	}
-	onMount(() => {
-		void refresh();
-		const timer = setInterval(() => { if (!document.hidden) void refresh(); }, 60000);
-		return () => clearInterval(timer);
-	});
+
 </script>
 
-<section class="tool-usage" id="tool-use" aria-labelledby="tool-use-title">
+<section use:whileVisible={{ read: refresh }} class="tool-usage" id="tool-use" aria-labelledby="tool-use-title">
 	<header class="usage-heading">
 		<div><h2 id="tool-use-title">Tool use</h2>{#if data}<p class="observation">{number.format(total)} {total === 1 ? 'call' : 'calls'}{#if data.since}{' since '}<time datetime={data.since} title={new Date(data.since).toLocaleString()}>{date.format(new Date(data.since))}</time>{/if}</p>{/if}</div>
 		<button class="quiet-button" onclick={refresh} disabled={loading} aria-label="Refresh tool usage">{loading ? 'Refreshing…' : 'Refresh'}</button>
