@@ -10,15 +10,16 @@
 
 	let { children }: Props = $props();
 
+	let navHeight = $state(0);
 	const scene = $derived(page.url.pathname === '/' && !page.url.searchParams.has('question'));
 </script>
 
-<div class="cockpit">
+<div class="cockpit" style:--nav-height={navHeight ? navHeight + 'px' : undefined}>
 	<div class="viewport">
 		{@render children?.()}
 	</div>
 	{#if !scene}
 		<OverrideBanner />
-		<Hud />
+		<Hud bind:navHeight />
 	{/if}
 </div>

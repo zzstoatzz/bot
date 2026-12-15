@@ -8,8 +8,8 @@
 		{@const tools = group.members.filter(m => m.kind === 'tool').length}
 		<button class="group" onclick={() => choose(group.title)}
 			aria-label={group.title + ', ' + tools + ' tools, ' + (group.members.length - tools) + ' skills'}>
-			<span>{group.title}</span>
-			<small>{group.summary}</small>
+			<span>{group.title.toLowerCase()}</span>
+			<small>{group.summary[0].toLowerCase() + group.summary.slice(1)}</small>
 			<span class="marks" aria-hidden="true">
 				{#each group.members as _, index}<i class:skill={index >= tools}></i>{/each}
 			</span>
@@ -19,7 +19,7 @@
 </div>
 
 <style>
-	.map { margin: 20px 0; }
+	.map { margin: 20px 0; container-type: inline-size; }
 	.group {
 		width: 100%;
 		display: grid;
@@ -29,18 +29,24 @@
 		min-height: 58px;
 		padding: 12px 0;
 		text-align: left;
+		overflow-wrap: anywhere;
 		color: var(--text);
 		border-bottom: 1px solid var(--line-dim);
 	}
 	.group:is(:hover, :focus-visible) { color: var(--scan-hot); }
 	.group:is(:hover, :focus-visible) i { box-shadow: 0 0 7px currentColor; }
-	small { font-size: 13px; color: var(--text-dim); }
+	small { font-size: 14px; color: var(--text-dim); }
 	.marks { display: flex; gap: 5px; flex-wrap: wrap; }
 	i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; color: var(--scan-hot); }
 	.skill { background: transparent; color: #c8b0ff; border: 1px solid currentColor; }
 	.total { text-align: right; color: var(--text-mid); }
 	@media (max-width: 760px) {
-		.group { grid-template-columns: 12ch 1fr 3ch; gap: 5px 10px; }
+		.group { grid-template-columns: minmax(0, 42%) minmax(0, 1fr) auto; gap: 5px 10px; }
 		small { grid-row: 2; grid-column: 1/-1; }
+	}
+	@container (max-width: 17rem) {
+		.group { grid-template-columns: minmax(0, 1fr) auto; }
+		.marks { grid-row: 3; grid-column: 1/-1; margin-block: 5px; }
+		.total { grid-row: 1; grid-column: 2; }
 	}
 </style>

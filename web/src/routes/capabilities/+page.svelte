@@ -103,11 +103,11 @@
 <main use:whileVisible={{read: load, interval: 300_000}} bind:this={surface} class="capabilities" class:inspecting>
 	<header class="heading">
 		<div>
-			<h1>Capabilities</h1>
-			<p>Choose a group or search by name or purpose.</p>
+			<h1>capabilities</h1>
+			<p>choose a group or search by name or purpose.</p>
 		</div>
 		<button class="refresh" onclick={() => load(true)} disabled={refreshing}
-			>{refreshing ? 'Reading…' : 'Refresh'}</button
+			>{refreshing ? 'reading…' : 'refresh'}</button
 		>
 	</header>
 	{#if failures.length}<p class="failure" role="alert">
@@ -115,13 +115,13 @@
 		</p>{/if}
 	<div class="index-controls">
 		<label>
-			<input aria-label="Search capabilities" type="search" placeholder={current ? 'Search ' + current.title : 'Name or purpose'} bind:this={search} bind:value={query} oninput={()=>{ inspecting=false;selected=''; }}/>
+			<input aria-label="search capabilities" type="search" placeholder={current ? 'search ' + current.title.toLowerCase() : 'name or purpose'} bind:this={search} bind:value={query} oninput={()=>{ inspecting=false;selected=''; }}/>
 		</label>
 		<div class="filters">
 			{#each (['all','tool','skill'] as const) as filter}
 				<button class:chosen={kind===filter} aria-pressed={kind===filter}
 					onclick={()=>{kind=filter;inspecting=false;selected='';}}>
-					{filter==='all'?'All':filter==='tool'?'Tools':'Skills'}
+					{filter==='all'?'all':filter==='tool'?'tools':'skills'}
 					{#if filter!=='all'}<span>{(current?.members ?? entries).filter(e=>e.kind===filter).length}</span>{/if}
 				</button>
 			{/each}
@@ -129,24 +129,24 @@
 	</div>
 	{#if browsing && mapped.length}
 		<CapabilityMap groups={mapped} {choose}/>
-		<p class="legend"><span>● tool</span>　<b>○ skill</b>　 Remote MCP tools are discovered during runs.</p>
+		<p class="legend"><span>● tool</span>　<b>○ skill</b>　 remote MCP tools are discovered during runs.</p>
 	{:else}
 		{#if !browsing}
 			<div class="scope">
-				<button onclick={()=>choose('')}>‹ All groups</button>
-				<span role="status">{current?.title ?? 'Search results'} · {visible.length}</span>
+				<button onclick={()=>choose('')}>‹ all groups</button>
+				<span role="status">{current?.title.toLowerCase() ?? 'search results'} · {visible.length}</span>
 			</div>
 		{/if}
 	<div class="workbench">
 		<nav class="index" aria-label="Capability index">
 			<div class="index-list">
 				{#if loading && !entries.length}<p class="empty" role="status">
-						Reading the inventory…
+						reading the inventory…
 					</p>{/if}
 				{#each ['skill', 'tool'] as group}
 					{@const members = visible.filter((entry) => entry.kind === group)}
 					{#if members.length}<h2 class:skill={group === 'skill'}>
-							{group === 'skill' ? 'Skills' : 'Native tools'}
+							{group === 'skill' ? 'skills' : 'native tools'}
 							<span>{members.length}</span>
 						</h2>
 						{#each members as entry (entry.kind + entry.name)}<button
@@ -166,19 +166,19 @@
 				{/each}
 				{#if !loading && !visible.length}<p class="empty">
 						{failures.length && !entries.length
-							? 'Inventory unavailable. Use Refresh to retry.'
-							: entries.length ? 'No matches.' : 'No capabilities listed.'}
+							? 'Inventory unavailable. use Refresh to retry.'
+							: entries.length ? 'no matches.' : 'no capabilities listed.'}
 					</p>{/if}
 			</div>
-			<p class="index-note">Remote MCP tools are discovered during runs.</p>
+			<p class="index-note">remote MCP tools are discovered during runs.</p>
 		</nav>
 		<article class="inspector" class:skill={active?.kind === 'skill'}>
-			<button class="back" onclick={back}>‹ Results</button>
+			<button class="back" onclick={back}>‹ results</button>
 			{#if active}
 				<p class="kind">
 					{active.kind === 'skill'
-						? 'Skill · loaded when needed'
-						: 'Native tool'}
+						? 'skill · loaded when needed'
+						: 'native tool'}
 				</p>
 				<h2 bind:this={detailHeading} tabindex="-1">
 					{active.name.replaceAll('_', ' ').replaceAll('-', ' ')}
@@ -192,22 +192,22 @@
 						<span aria-hidden="true">◇</span> Requires Nate’s authorization
 					</p>{/if}
 				<div class="technical">
-					<span>Identifier</span><code>{active.name}</code
-					>{#if active.resources.length}<span>Resources</span
+					<span>identifier</span><code>{active.name}</code
+					>{#if active.resources.length}<span>resources</span
 						>{#each active.resources as resource}<code>{resource}</code
 							>{/each}{/if}
 				</div>
 				<p class="inspector-note">
 					{active.kind === 'skill'
-						? 'A skill supplies instructions and supporting material. Phi chooses when to load it.'
+						? 'a skill supplies instructions and supporting material. Phi chooses when to load it.'
 						: 'Listed in this release. Permission and availability checks still apply when called.'}
 				</p>
 			{:else}<p class="empty">
 					{loading
-						? 'Reading the inventory…'
+						? 'reading the inventory…'
 						: entries.length
-							? 'Try a different name or purpose.'
-							: 'The inventory is unavailable.'}
+							? 'try a different name or purpose.'
+							: 'the inventory is unavailable.'}
 				</p>{/if}
 		</article>
 	</div>
@@ -228,6 +228,7 @@
 	}
 	.heading {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: center;
 		gap: 20px;

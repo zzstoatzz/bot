@@ -32,8 +32,8 @@
 	--sheen: none;
 	--chrome-top: calc(74px + env(safe-area-inset-top));
 	--chrome-bottom: 24px;
-	--font-chrome: Chicago, monospace;
-	--font-content: var(--font-mono);
+	--font-chrome: var(--font-content);
+	--font-content: system-ui, sans-serif;
 	--font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
 }
 
@@ -48,7 +48,7 @@ body {
 	background: var(--bg-void);
 	color: var(--text);
 	font-family: var(--font-content);
-	font-size: 15px;
+	font-size: 1rem;
 	line-height: 1.5;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
@@ -100,7 +100,9 @@ a:hover {
 
 	:root {
 		--chrome-top: calc(58px + env(safe-area-inset-top));
-		--chrome-bottom: calc(51px + env(safe-area-inset-bottom));
+	}
+	.cockpit {
+		--chrome-bottom: var(--nav-height, calc(51px + env(safe-area-inset-bottom)));
 	}
 }
 
@@ -115,7 +117,7 @@ button {
 button:disabled { cursor: default; opacity: .6; }
 button:hover:not(:disabled) { color: white; }
 button.active { color: var(--scan-hot); }
-button, a, summary { -webkit-tap-highlight-color: transparent; }
+button, a, summary { -webkit-tap-highlight-color: #a2e5da33; }
 input, select, textarea { font: 16px var(--font-mono); }
 summary { cursor: pointer; }
 
@@ -181,12 +183,12 @@ summary { cursor: pointer; }
 /* ---------- focus ring ---------- */
 
 *:focus-visible {
-	outline: 1px solid var(--hud-mid);
-	outline-offset: 2px;
+	outline: 2px solid var(--scan-hot);
+	outline-offset: 4px;
 }
 
 .viewport :is(.architecture-page, .capabilities, .reading-page, .discovery) h1 {
-	font: 400 clamp(24px, 3vw, 30px)/1.25 var(--font-chrome);
+	font: 550 clamp(1.5rem, 3vw, 1.875rem)/1.25 var(--font-chrome);
 	letter-spacing: normal;
 	color: var(--text);
 	margin: 0;
@@ -217,4 +219,20 @@ summary { cursor: pointer; }
 	.viewport :is(.capabilities, .architecture-page, .reading-page) {
 		padding: calc(var(--chrome-top) + 18px) 20px calc(var(--chrome-bottom) + 30px);
 	}
+}
+
+.viewport p a, .viewport li a, .viewport .more, .viewport .route-link {
+	text-decoration-line: underline;
+	text-underline-offset: .2em;
+}
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		animation: none !important;
+		transition: none !important;
+		scroll-behavior: auto !important;
+	}
+}
+@media (forced-colors: active) {
+	:focus-visible { outline-color: Highlight; }
+	button[aria-pressed=true], a[aria-current] { text-decoration: underline; }
 }

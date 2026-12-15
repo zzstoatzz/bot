@@ -101,39 +101,39 @@
 	<div class="reading-inner">
 		<header class="page-heading">
 			<div>
-				<h1>Market</h1>
-				<p class="intro">Play money on <a href="https://topchicken.cee.wtf" target="_blank" rel="noreferrer">Top Chicken ↗</a></p>
+				<h1>market</h1>
+				<p class="intro">play money on <a href="https://topchicken.cee.wtf" target="_blank" rel="noreferrer">Top Chicken ↗</a></p>
 			</div>
 			<button onclick={() => refresh(true)} disabled={loading}
-				>{loading ? 'Refreshing…' : 'Refresh'}</button
+				>{loading ? 'refreshing…' : 'refresh'}</button
 			>
 		</header>
 		<p class="muted refresh-status" role="status" aria-live="polite">
-			{loading ? 'Checking Top Chicken…' : refreshMessage}{#if updated}{' '}
-				Checked {date(updated.getTime() / 1000, true)}.{/if}
+			{loading ? 'checking Top Chicken…' : refreshMessage}{#if updated}{' '}
+				checked {date(updated.getTime() / 1000, true)}.{/if}
 		</p>
 		{#if errors.length}<div class="notice" role="alert">
-				{errors.join('. ')}. Refresh to try again.
+				{errors.join('. ')}. refresh to try again.
 			</div>{/if}
-		{#if loading && !trader}<p class="empty" role="status">Loading the wallet and season…</p>
+		{#if loading && !trader}<p class="empty" role="status">loading the wallet and season…</p>
 		{:else if trader}
 			<section class="season-summary">
 				<div class="section-heading">
 					<div>
-						<h2>{market ? `Season ${market.season.num}` : 'Current wallet'}</h2>
+						<h2>{market ? `season ${market.season.num}` : 'current wallet'}</h2>
 						<p class="muted">
 							{#if market}{roundDate(market.season.start_round)} – {roundDate(
 									market.season.end_round
 								)} · {market.season.settling
-									? 'Settling'
-									: `Day ${market.season.day} of ${market.season.total_days}`}{:else}Season details
+									? 'settling'
+									: `day ${market.season.day} of ${market.season.total_days}`}{:else}Season details
 								unavailable{/if}
 						</p>
 					</div>
 				</div>
 				<div class="balance-row">
 					<div>
-						<p class="muted">Net worth</p>
+						<p class="muted">net worth</p>
 						<p class="balance">{money(trader.networth_subc)}</p>
 						<p class:positive={trader.pnl_subc > 0} class:negative={trader.pnl_subc < 0}>
 							{money(trader.pnl_subc, true)} this season
@@ -145,18 +145,18 @@
 					current={updated ? [updated.getTime() / 1000, trader.networth_subc] : null}
 					seasonStart={trader.season_start}
 				/>
-				<p class="footnote">Wallet reset {date(trader.season_start)}. Earlier seasons are shown separately below.</p>
+				<p class="footnote">wallet reset {date(trader.season_start)}. earlier seasons are shown separately below.</p>
 				<dl class="wallet-details">
 						<div>
-							<dt>Cash available</dt>
+							<dt>cash available</dt>
 							<dd>{money(trader.balance_subc)}</dd>
 						</div>
 						<div>
-							<dt>Open positions</dt>
+							<dt>open positions</dt>
 							<dd>{trader.positions.length}</dd>
 						</div>
 						<div>
-							<dt>Season trades</dt>
+							<dt>season trades</dt>
 							<dd>
 								{trader.trades.filter((t) => t.ts >= (trader?.season_start ?? Infinity)).length}
 							</dd>
@@ -165,17 +165,17 @@
 			</section>
 			<section>
 				<div class="section-heading">
-					<h2>Open positions</h2>
-					<span class="muted">From the current wallet</span>
+					<h2>open positions</h2>
+					<span class="muted">from the current wallet</span>
 				</div>
 				{#if !trader.positions.length}<p class="empty">
-						No open positions. Phi’s balance is currently held in cash.
+						no open positions. Phi’s balance is currently held in cash.
 					</p>{:else}<div class="positions">
 						{#each trader.positions as p}<article>
 								<h3>
 									{p.contender_handle
 										? `@${p.contender_handle}`
-										: (p.contender_did ?? 'Account unavailable')}
+										: (p.contender_did ?? 'account unavailable')}
 								</h3>
 								<p>
 									{p.shares ?? 'Unknown'} shares · Average price {p.avg_price_subc == null
@@ -183,9 +183,9 @@
 										: price(p.avg_price_subc)}
 								</p>
 								<p class="muted">
-									Round {p.round_id || p.round ? roundDate(p.round_id ?? p.round ?? '') : 'unavailable'}
+									round {p.round_id || p.round ? roundDate(p.round_id ?? p.round ?? '') : 'unavailable'}
 								</p>
-							{#if p.value_subc != null}<p>Current value {money(p.value_subc)}</p>{/if}
+							{#if p.value_subc != null}<p>current value {money(p.value_subc)}</p>{/if}
 								{#if p.unrealized_subc != null}<p class:positive={p.unrealized_subc > 0} class:negative={p.unrealized_subc < 0}>{money(p.unrealized_subc, true)} unrealized</p>{/if}
 							</article>{/each}
 					</div>{/if}
@@ -193,34 +193,34 @@
 			<section>
 				<div class="section-heading">
 					<div>
-						<h2>Trades</h2>
-						<p class="muted">Executed orders, newest first.</p>
+						<h2>trades</h2>
+						<p class="muted">executed orders, newest first.</p>
 					</div>
 					<span class="muted">{trades.length} shown</span>
 				</div>
 				<div class="filters">
 					<label
-						>Period<select bind:value={scope}
-							><option value="season">This season</option><option value="all"
-								>All available history</option
+						>period<select bind:value={scope}
+							><option value="season">this season</option><option value="all"
+								>all available history</option
 							></select
 						></label
 					><label
-						>Action<select bind:value={side}
-							><option value="all">Buys and sells</option><option value="buy">Buys</option><option
-								value="sell">Sells</option
+						>action<select bind:value={side}
+							><option value="all">buys and sells</option><option value="buy">buys</option><option
+								value="sell">sells</option
 							></select
 						></label
 					>
 				</div>
-				{#if resultsError}<p role="alert">Round results could not be refreshed. <button onclick={() => readResults(true)}>Try again</button></p>{/if}
-				{#if !trades.length}<p class="empty">No trades in this view.</p>{:else}<div
+				{#if resultsError}<p role="alert">round results could not be refreshed. <button onclick={() => readResults(true)}>try again</button></p>{/if}
+				{#if !trades.length}<p class="empty">no trades in this view.</p>{:else}<div
 						use:whileVisible={{ read: readResults }} class="trade-list"
 					>
 						{#each trades as t}<article class="trade">
 								<div class="trade-date">
 									<time datetime={new Date(t.ts * 1000).toISOString()}>{date(t.ts, true)}</time
-									><span>Round {roundDate(t.round_id)}</span>
+									><span>round {roundDate(t.round_id)}</span>
 								</div>
 								<div class="trade-account">
 									<a
@@ -241,20 +241,20 @@
 							</article>{/each}
 					</div>{/if}
 				<p class="footnote">
-					Round results describe the winning account, not profit on an individual order. Older
+					round results describe the winning account, not profit on an individual order. older
 					results may be outside the available history.
 				</p>
 			</section>
 			<section>
 				<div class="section-heading">
 					<div>
-						<h2>Past seasons</h2>
-						<p class="muted">Final wallet values, before each reset.</p>
+						<h2>past seasons</h2>
+						<p class="muted">final wallet values, before each reset.</p>
 					</div>
 				</div>
 				{#if past.length}<div class="history">
 						{#each past as s}<article>
-								<h3>Season {s.season}</h3>
+								<h3>season {s.season}</h3>
 								<p class="return" class:positive={s.pnl_subc > 0} class:negative={s.pnl_subc < 0}>
 									{money(s.pnl_subc, true)}
 								</p>
@@ -264,17 +264,17 @@
 									{s.trades === 1 ? 'trade' : 'trades'}
 								</p>
 							</article>{/each}
-					</div>{:else}<p class="empty">No completed-season summaries available.</p>{/if}
+					</div>{:else}<p class="empty">no completed-season summaries available.</p>{/if}
 			</section>
 			<footer>
 				<p>
-					This market predicts the daily most-liked-post winner. A winning share pays $1 in play
+					this market predicts the daily most-liked-post winner. a winning share pays $1 in play
 					money.
 				</p>
 				<p>
 					{updated
 						? `Fetched ${updated.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.`
-						: ''} Automatic reads can be a minute behind. Refresh checks Top Chicken directly. Historical samples may end before the current wallet
+						: ''} Automatic reads can be a minute behind. refresh checks Top Chicken directly. Historical samples may end before the current wallet
 					check.
 				</p>
 			</footer>
@@ -428,7 +428,7 @@
 			grid-column: 1 / 3;
 		}
 		.history {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
 			gap: 0 18px;
 		}
 		.filters {

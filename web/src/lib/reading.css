@@ -4,7 +4,7 @@
 	overflow-y: auto;
 	overscroll-behavior-y: contain;
 	color: var(--text);
-	font: 14px/1.65 var(--font-content);
+	font: 1rem/1.6 var(--font-content);
 	padding: calc(var(--chrome-top) + 30px) 32px 74px;
 }
 .reading-page .reading-inner {
@@ -13,6 +13,7 @@
 }
 .reading-page .page-heading {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 20px;
@@ -39,7 +40,7 @@
 	font-size: 40px;
 }
 .reading-page h2 {
-	font: 20px/1.4 var(--font-chrome);
+	font: 550 1.25rem/1.4 var(--font-chrome);
 }
 .reading-page h3 {
 	font-size: 18px;
@@ -144,7 +145,7 @@
 		font-size: 34px;
 	}
 	.reading-page h2 {
-		font: 20px/1.4 var(--font-chrome);
+		font: 550 1.25rem/1.4 var(--font-chrome);
 	}
 	.reading-page .section-heading {
 		flex-wrap: wrap;

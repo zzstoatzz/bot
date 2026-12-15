@@ -111,27 +111,27 @@
 		onclick={() => {
 			view = 'season';
 			selected = null;
-		}}>Season</button
+		}}>season</button
 	>
 	<button
 		class:active={view === 'history'}
 		onclick={() => {
 			view = 'history';
 			selected = null;
-		}}>Recorded days</button
+		}}>recorded days</button
 	>
 </div>
 {#if chart && point}
 	<div class="plot-readout">
 		<strong>{money(point[1])}</strong><span class="point-label"
-			>{current && point === current ? 'Current wallet' : 'Historical observation'}</span
+			>{current && point === current ? 'current wallet' : 'Historical observation'}</span
 		><time datetime={new Date(point[0] * 1000).toISOString()}>{date(point[0], true)}</time>
 	</div>
 	<div
 		class="plot"
 		role="slider"
 		tabindex="0"
-		aria-label="Season net worth timeline"
+		aria-label="season net worth timeline"
 		aria-orientation="horizontal"
 		aria-valuemin="0"
 		aria-valuemax={samples.length - 1}
@@ -197,21 +197,21 @@
 		></span>
 		{#each chart.gaps as gap}{#if gap.end - gap.start > 85}<span
 					class="gap-label"
-					style:left={`${(gap.start + gap.end) / 14}%`}>No observations</span
+					style:left={`${(gap.start + gap.end) / 14}%`}>no observations</span
 				>{/if}{/each}
 		<span class="plot-ceiling">{money(chart.high)}</span>
 	</div>
 	<div class="plot-axis">
-		<span>{date(chart.first[0])}</span><span>Drag to inspect</span><span>{date(chart.last[0])}</span
+		<span>{date(chart.first[0])}</span><span>drag to inspect</span><span>{date(chart.last[0])}</span
 		>
 	</div>
 	<p class="plot-note">
-		Gaps mark missing observations. The dashed line marks the $1,000 starting balance. Use arrow keys to inspect.
+		Gaps mark missing observations. the dashed line marks the $1,000 starting balance. use arrow keys to inspect.
 	</p>
-{:else}<p class="plot-note">No net-worth observations since this wallet reset.</p>{/if}
+{:else}<p class="plot-note">no net-worth observations since this wallet reset.</p>{/if}
 
 {#if series.length}<p class="plot-note">
-		Recorded history ends {date(series[series.length - 1][0], true)}. {#if current}Wallet checked {date(
+		recorded history ends {date(series[series.length - 1][0], true)}. {#if current}Wallet checked {date(
 				current[0],
 				true
 			)}.{/if}

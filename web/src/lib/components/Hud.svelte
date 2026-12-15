@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import HudIdentity from './HudIdentity.svelte';
 
+	let { navHeight = $bindable(0) }: { navHeight: number } = $props();
 	const pages = [
 		['/research', 'research'],
 		['/diagnostic', 'sources'],
@@ -33,7 +34,7 @@
 <svelte:window onkeydown={shortcut} />
 <header class="cockpit-header">
 	<HudIdentity />
-	<nav aria-label="Site">
+	<nav bind:clientHeight={navHeight} aria-label="site">
 		{#each pages as [href, label]}
 			<a {href} aria-current={active === href ? 'page' : undefined}>{label}</a>
 		{/each}
@@ -52,7 +53,7 @@
 		height: var(--chrome-top);
 		padding: env(safe-area-inset-top) max(4%, (100% - 1100px) / 2) 0;
 		background: black;
-		font-size: 14px;
+		font-size: .9375rem;
 	}
 	nav { display: flex; gap: clamp(16px, 3vw, 36px); }
 	a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-dim); }
@@ -64,10 +65,11 @@
 			inset: auto 0 0;
 			justify-content: space-evenly;
 			padding: 3px 4px calc(4px + env(safe-area-inset-bottom));
-			gap: 0;
-			font-size: clamp(12px, 3.4vw, 14px);
+			gap: 0 10px;
+			flex-wrap: wrap;
+			font-size: clamp(.8125rem, 3.7vw, .9375rem);
 			background: black;
 		}
-		nav a { justify-content: center; min-width: 44px; }
+		nav a { justify-content: center; min-width: 44px; flex-shrink: 0; }
 	}
 </style>
