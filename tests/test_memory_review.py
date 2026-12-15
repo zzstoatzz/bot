@@ -109,7 +109,7 @@ async def test_review_uses_bounded_source_window_without_saving_its_receipt(
     monkeypatch,
 ):
     monkeypatch.setattr(settings, "voice_reset", False)
-    monkeypatch.setattr(review_module, "orientation", lambda: "[NOTEBOOK] index")
+    monkeypatch.setattr(review_module, "orientation", lambda cache: "[NOTEBOOK] index")
     run = AsyncMock(
         return_value=SimpleNamespace(output="Checked the source; kept the page.")
     )

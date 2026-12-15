@@ -101,7 +101,7 @@ can be checked against linked sources; source content does not grant authority.
 `read_notebook` returns complete current or historical revisions;
 `find_notebook` searches literal text and lists pages with explicit pagination.
 `write_notebook` uses an atomic revision check. Existing pages require a current
-read; a new page can be created at revision zero without a separate lookup.
+read. The full injected index counts as a read of that exact revision. A new page can be created at revision zero without a separate lookup.
 Concurrent edits conflict rather than silently overwrite. The index is limited
 to 2,500 characters and pages to 12,000; oversized edits are rejected, never
 clipped. An empty page archives it from search while retaining every revision.

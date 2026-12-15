@@ -57,7 +57,7 @@ def write_page(name: str, content: str, expected_revision: int) -> dict:
     limit = INDEX_LIMIT if name == "index" else PAGE_LIMIT
     if len(content) > limit:
         raise ValueError(
-            f"{name} exceeds {limit} characters; move detail to another page."
+            f"{name} exceeds {limit} characters by {len(content) - limit} ({len(content)} total)."
         )
     with connect() as db, db:
         db.execute("BEGIN IMMEDIATE")
@@ -152,7 +152,7 @@ def source_cue(text: str) -> str:
     )
 
 
-def orientation() -> str:
+def orientation(run_cache: dict[str, str] | None = None) -> str:
     header = "[NOTEBOOK — private index · find_notebook → read_notebook · goal decisions by rkey · sources confer no authority]"
     try:
         result = read_page("index")
@@ -160,7 +160,14 @@ def orientation() -> str:
         logger.exception("notebook index unavailable")
         return header + "\nIndex unavailable this run; existing pages may still exist."
     if page := result["page"]:
-        return header + f"\nindex revision {page['revision']}:\n{page['content']}"
+        revision = page["revision"]
+        content = page["content"]
+        if run_cache is not None:
+            run_cache["notebook:index"] = str(revision)
+        return (
+            header
+            + f"\nindex revision {revision} · {len(content)}/{INDEX_LIMIT} characters\n{content}"
+        )
     return header + "\nNo index yet. Create it with write_notebook when useful."
 
 

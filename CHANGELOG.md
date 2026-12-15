@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-15 — make notebook revision easier
+
+The full index already appears in context. It now counts as a read for that
+revision and shows space used. Overlong edits report the exact excess.
+Concurrent changes still conflict and private runs still cannot write.
+
 ## 2026-12-15 — distinguish goals, practices and paused work
 
 Research now reads past retired records, omits them from current work and

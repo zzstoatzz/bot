@@ -176,3 +176,17 @@ def test_goal_decision_survives_a_new_index_and_a_correction():
     assert [(p["name"], p["revision"]) for p in matches] == [(page, 2)]
     assert "declined" in matches[0]["excerpt"]
     assert "weekly" in notebook.read_page(page, 1)["page"]["content"]
+
+
+async def test_injected_index_is_a_revision_scoped_read(tools):
+    ctx = SimpleNamespace(deps=PhiDeps(author_handle="alice"))
+    notebook.write_page("index", "🌊", 0)
+    assert "1/2500" in notebook.orientation(ctx.deps.run_cache)
+    write = tools["write_notebook"]
+    assert "exceeds 2500 characters by 2" in await write(ctx, "index", "x" * 2502, 1)
+    assert '"status": "ok"' in await write(ctx, "index", "new", 1)
+    other = SimpleNamespace(deps=PhiDeps(author_handle="alice"))
+    notebook.orientation(other.deps.run_cache)
+    notebook.write_page("index", "concurrent", 2)
+    assert '"status": "conflict"' in await write(other, "index", "stale", 2)
+    assert "Read this page" in await write(other, "other", "wrong page", 2)

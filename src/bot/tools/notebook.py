@@ -76,16 +76,14 @@ def register(agent):
             int,
             Field(
                 ge=0,
-                description="Current revision from read_notebook; 0 for a missing page",
+                description="Current revision from the injected index or read_notebook; 0 for a missing page",
             ),
         ],
     ) -> str:
         """Create a private working page or revise one after reading its current version.
 
-        Your index is injected each run (2,500 characters); other pages are read
-        on demand (12,000 characters each). Keep links to evidence and related
-        pages where useful. Describe what changed or remains open in your own
-        words. Past revisions survive; an empty body archives a page from search.
+        The injected index counts as a read. Other pages hold 12,000 characters.
+        Past revisions survive. An empty body archives a page from search.
         Conflicts require reading the new version and reconciling your edit.
         A new page can be created with expected_revision=0 without a prior read.
         """
