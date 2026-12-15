@@ -88,7 +88,7 @@
 			<span style:color={group.color}>{group.count} {group.label}</span>
 		{:else}No sampled points here{/each}
 	{:else}
-		Explore {preview.dots.length} sample points by touch or hover
+		Tap or hover · {preview.dots.length} sampled points
 	{/if}
 </div>
 

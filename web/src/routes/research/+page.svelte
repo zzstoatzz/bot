@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { whileVisible } from '$lib/reads';
 	import { page } from "$app/state";
 	import { replaceState } from "$app/navigation";
 	import '$lib/reading.css';
@@ -53,40 +54,25 @@
 			states[source] = 'error';
 		}
 	}
-	async function refresh() {
+	async function refreshActivity(force = false) {
 		if (refreshing) return;
 		refreshing = true;
-		await Promise.all([
-			read(
-				'activity',
-				getActivity,
-				(r) =>
-					(activity = r.toSorted(
-						(a, b) => Date.parse(b.time) - Date.parse(a.time),
-					)),
-			),
-			read('goals', getGoals, (r) => (goals = r)),
-			read('atlas', getAtlasPreview, (r) => (preview = r)),
-			read('docket', getResearch, (r) => (docket = r)),
-		]);
-		loadedAt = Date.now();
-		now = loadedAt;
+		await read('activity', () => getActivity(force), rows => {
+			activity = rows.toSorted((a, b) => Date.parse(b.time) - Date.parse(a.time));
+			now = loadedAt = Date.now();
+		});
 		refreshing = false;
 	}
+	const readGoals = () => read('goals', getGoals, rows => goals = rows);
+	const readPreview = () => read('atlas', getAtlasPreview, data => preview = data);
+	const readQuestions = () => read('docket', getResearch, data => docket = data);
 	onMount(() => {
-		void refresh();
-		if (location.hash === '#atlas') void viewer.open();
+		if (location.hash === '#atlas') {
+			void viewer.open();
+			void readPreview();
+		}
 		const tick = setInterval(() => (now = Date.now()), 30_000);
-		const onVisible = () => {
-			if (document.visibilityState !== 'visible') return;
-			now = Date.now();
-			if (loadedAt && now - loadedAt > STALE_AFTER_MS) void refresh();
-		};
-		document.addEventListener('visibilitychange', onVisible);
-		return () => {
-			clearInterval(tick);
-			document.removeEventListener('visibilitychange', onVisible);
-		};
+		return () => clearInterval(tick);
 	});
 
 	function kind(item: ActivityItem) {
@@ -108,15 +94,16 @@
 <svelte:head><title>Phi · Research</title></svelte:head>
 <main class="reading-page mind">
 	<div class="reading-inner">
-		<ResearchAtlas {preview} {docket} atlasStatus={states.atlas} docketStatus={states.docket}
+		<ResearchAtlas {readQuestions} {readPreview} {preview} {docket} atlasStatus={states.atlas} docketStatus={states.docket}
 			onExplore={cluster => viewer.open(cluster)} />
 
+		{#if states.docket !== 'loading'}
 		<div class="mind-layout">
 			<div class="main-column">
-				<section class="latest" aria-labelledby="latest-heading">
+				<section use:whileVisible={{read: refreshActivity}} class="latest" aria-labelledby="latest-heading">
 					<div class="section-top">
 						<h2 id="latest-heading">Latest from Phi</h2>
-						<button class="quiet" onclick={refresh} disabled={refreshing}
+						<button class="quiet" onclick={() => refreshActivity(true)} disabled={refreshing}
 							>{refreshing
 								? 'Updating…'
 								: loadedAt
@@ -133,7 +120,7 @@
 					{:else if states.activity === 'error'}
 						<p class="notice" role="alert">
 							Activity could not be loaded.
-							<button class="quiet" onclick={refresh}>Try again</button>
+							<button class="quiet" onclick={() => refreshActivity(true)}>Try again</button>
 						</p>
 					{:else if !latest}
 						<p class="empty">Phi has not published anything yet.</p>
@@ -182,12 +169,13 @@
 					{/if}
 				</section>
 
-				<section aria-labelledby="goals-heading">
+				{#if states.activity !== 'loading'}
+				<section use:whileVisible={{read: readGoals}} aria-labelledby="goals-heading">
 					<h2 id="goals-heading">Working toward</h2>
 					{#if states.goals === 'loading'}
 						<p class="empty" role="status">Loading goals…</p>
 					{:else if states.goals === 'error'}
-						<p class="notice">Goals could not be loaded.</p>
+						<p class="notice">Goals could not be loaded. <button class="quiet" onclick={readGoals}>Retry</button></p>
 					{:else if !goals.length}
 						<p class="empty">Phi has no active goals.</p>
 					{:else}
@@ -216,6 +204,7 @@
 						</div>
 					{/if}
 				</section>
+				{/if}
 			</div>
 
             <aside>
@@ -227,6 +216,7 @@
                 </section>
 			</aside>
 		</div>
+		{/if}
 	</div>
 </main>
 {#if logbook.value}

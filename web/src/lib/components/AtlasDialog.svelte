@@ -37,17 +37,25 @@
 			const [data, component] = await Promise.all([getAtlas(signal), import('./AtlasOverlay.svelte')]);
 			if (signal.aborted) return;
 			failed = atlasFetchState(data) === 'failed';
-			if (!data) {
-				return;
-			}
+			if (!data) return;
 			atlas = data;
 			Overlay = component.default;
 			ready = true;
-			if (docket === undefined && data.record_cid && data.record_cid !== related?.atlas_record_cid) {
-				void getResearch().then(result => { if (!signal.aborted) related = result; }).catch(() => {});
-			}
 		} catch {
 			if (!signal.aborted) failed = true;
+		}
+	}
+
+	let readingQuestions = false;
+	async function inspectCluster() {
+		if (readingQuestions || docket || !atlas?.record_cid || related?.atlas_record_cid === atlas.record_cid) return;
+		readingQuestions = true;
+		try {
+			related = await getResearch();
+		} catch {
+			related = null;
+		} finally {
+			readingQuestions = false;
 		}
 	}
 
@@ -63,7 +71,7 @@
 
 <dialog bind:this={dialog} aria-label="Memory atlas" oncancel={e => { e.preventDefault(); close(); }}>
 	{#if ready && Overlay && atlas}
-		<Overlay {atlas}
+		<Overlay {atlas} {inspectCluster}
 			questions={atlas.record_cid && atlas.record_cid === questions?.atlas_record_cid ? questions.candidates : []}
 			initialCluster={atlas.record_cid && atlas.record_cid === preview?.record_cid ? cluster : undefined}
 			onClose={close} />

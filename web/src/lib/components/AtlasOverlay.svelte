@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { Atlas, DocketCandidate } from '$lib/types';
 	import { atlasPalette as palette } from '$lib/atlas-palette';
 
@@ -7,10 +7,11 @@
 		atlas: Atlas;
 		initialCluster?: number;
 		questions?: DocketCandidate[];
+		inspectCluster: () => void;
 		onClose: () => void;
 	}
 
-	let { atlas, initialCluster, questions = [], onClose }: Props = $props();
+	let { atlas, initialCluster, questions = [], inspectCluster, onClose }: Props = $props();
 
 	type Point = Atlas['points'][number];
 	type Cluster = Atlas['clusters_coarse'][number];
@@ -38,6 +39,9 @@
 	let view = $state({ zoom: 1, panX: 0, panY: 0 });
 	let hover = $state<Point | null>(null);
 	let selected = $state<Point | null>(null);
+	$effect(() => {
+		if (selected?.cluster_fine != null) untrack(() => void inspectCluster());
+	});
 	let dragging = false;
 	let dragStart = { x: 0, y: 0, panX: 0, panY: 0 };
 	let pinchStart: {

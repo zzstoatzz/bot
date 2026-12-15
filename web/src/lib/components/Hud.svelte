@@ -19,6 +19,7 @@
 			e.ctrlKey ||
 			e.shiftKey ||
 			e.defaultPrevented ||
+			document.querySelector('dialog[open]') ||
 			(e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable]'))
 		)
 			return;

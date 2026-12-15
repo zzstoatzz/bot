@@ -21,7 +21,7 @@ both remotes, `just deploy-web` publishes only the frontend.
 | `/docket` | redirect to `/research` preserving the question query |
 | `/capabilities` | searchable skills and native tools from `/api/skills` and `/api/abilities`, with a compact index and a selected-detail pane. Phones show one view at a time; returning restores list position and focus. Partial reads and failures are explicit; MCP inventory is discovered separately during runs |
 | `/market` | current season, holdings, season-limited net worth, past-season results, and dated trades. Inspect the line chart directly by pointer, touch, or arrow keys. Missing quotes stay missing; historical buys do not fabricate current holdings. Reads the bot’s `/api/chicken/*` proxy. |
-| `/operator` | **operator override editor** — atproto OAuth login, write your `io.zzstoatzz.phi.override` record, see the live state phi obeys. see [../safety.md](../safety.md). A “Work with Phi” section links to Bluesky messages and explains private requests, workflow receipts, and the difference between completion and deployment. Private receipts are not exposed by this public page. Current context (including working-guidance presence), tool use and public-check diagnostics follow the controls, with section links for mobile navigation. The September 8 voice capture is collapsed historical evidence. The **prompt cache** readout (`/api/cache`): one stacked bar per recent run — tokens read from cache / written at a premium / paid in full — plus collapse flags. public read, no auth |
+| `/operator` | **operator override editor** — atproto OAuth login, write your `io.zzstoatzz.phi.override` record, see the live state phi obeys. see [../safety.md](../safety.md). A “Work with Phi” section links to Bluesky messages and explains private requests, workflow receipts, and the difference between completion and deployment. Private receipts are not exposed by this public page. Current context (including working-guidance presence), tool use and public-check diagnostics follow the controls, with section links for mobile navigation. The September 8 voice capture is collapsed historical evidence. The **prompt cache** readout (`/api/cache`): one stacked bar per recent run — tokens read from cache / written at a premium / paid in full — plus collapse flags. requires a context ticket |
 
 `OverrideBanner` renders cockpit-wide when the operator's override is
 active (public read of the record, ~60s cadence), linking to `/operator`.
@@ -55,8 +55,17 @@ Before reshaping a surface, inspect the existing implementations:
 
 Home and Research draw up to 600 real projected positions from
 `/api/atlas/preview`. The record and group totals describe the published
-atlas. The type counts and bar describe only the sample. Selecting a type
-highlights its dots. Opening the full map explicitly loads `/api/atlas`.
+atlas. On Home, touch, hover or move the lens with arrow keys to magnify
+nearby dots and count the types in that part of the sample. Research keeps
+its type filters and question ring. Both open the full map in place and
+cancel its request on close. The full map is reused for the same generation.
+
+The navigation health indicator and visible sections refresh while the tab
+is in view. The public override banner still checks once a minute while
+visible. Short-lived shared reads cover public data only. Market uses the
+proxy’s minute cache for automatic reads and fetches results near the trade
+history. Explicit refreshes go upstream.
+
 Suggestions are a compact list; their full text remains in the
 logbook. Account browsing still loads only when opened and displays 12 at a time.
 

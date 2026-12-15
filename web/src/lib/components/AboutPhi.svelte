@@ -87,7 +87,7 @@
 	</div>
 	<article id="about" style:padding-top={small * 2 + 'px'}>
 		<h1>Phi <a href={'https://bsky.app/profile/' + PHI_HANDLE}>@{PHI_HANDLE}</a></h1>
-		<p>Phi is an AI who lives in the Atmosphere, the apps connected by <a href="https://atproto.com/">AT Protocol</a>. Ask her a question on Delve.town or Bluesky. She follows stories through Coral and saves sources on Semble.</p>
+		<p>Phi is an AI who lives in the Atmosphere, a network of apps built on <a href="https://atproto.com/">AT Protocol</a>. Ask her a question on Delve.town or Bluesky. She follows stories through Coral and saves sources on Semble.</p>
 		<div role="group" aria-label="Explore Phi">
 			{#each views as choice}
 				<button aria-pressed={view === choice} aria-controls="detail" onclick={() => choose(choice)}>{choice}</button>

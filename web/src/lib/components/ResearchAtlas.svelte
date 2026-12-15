@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { whileVisible } from '$lib/reads';
 	import { page } from '$app/state';
 	import AtlasPreview from './AtlasPreview.svelte';
 	import type { AtlasPreview as Preview } from '$lib/atlas-preview';
@@ -7,12 +8,14 @@
 	import { defaultViewer } from '$lib/clients';
 
 	let {
-		preview,
+		readQuestions, readPreview, preview,
 		docket,
 		atlasStatus,
 		docketStatus,
 		onExplore,
 	}: {
+		readQuestions: () => Promise<void>;
+		readPreview: () => Promise<void>;
 		preview: Preview | null;
 		docket: Docket | null;
 		atlasStatus: string;
@@ -96,7 +99,7 @@
 	}
 </script>
 
-<div class="research">
+<div use:whileVisible={{read: readQuestions}} class="research">
 	<h1>Research</h1>
 	{#if docket?.candidates.length}
 		<button class="question-toggle" aria-expanded={showQuestions} aria-controls="questions"
@@ -199,6 +202,8 @@
 			{:else if questionId}<p role="status">
 					{lookup || 'Loading question…'}
 				</p>{/if}
+			{#if docketStatus !== 'loading'}
+			<div use:whileVisible={{read: readPreview, interval: 300_000}}>
 			{#if preview}
 				<h3>Memory map</h3>
 				<AtlasPreview
@@ -219,6 +224,8 @@
 							? 'Map could not be loaded.'
 							: 'No map published yet.'}
 				</p>{/if}
+			</div>
+			{/if}
 			<nav class="coral" aria-label="Compare Coral views">
 				<small>Coral · past week</small>
 				<a href="https://coral.waow.tech/history?range=week">Global</a>

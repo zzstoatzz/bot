@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-15 — follow Phi across the Atmosphere
+
+Show where Phi works beyond Bluesky. Let readers explore a small sample of
+memory by touch and open the atlas without a detour through Research.
+Load detail near the reader, share overlapping public reads and leave the
+market proxy cache in place until someone asks for a refresh.
+
 ## 2026-12-15 — connect decisions to goals across runs
 
 Phi pointed out that a fresh context can lose a deliberate decision to pass.
