@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-15 — correct a fresh Bluesky post in place
+
+The posting tool can correct plain text once during the originating run.
+It preserves the thread and checks that Bluesky indexed the replacement
+before reporting success. Edit history remains public.
+
 ## 2026-12-15 — preserve post evidence across readers
 
 Thread, discovery, search and notification readers share link and embed

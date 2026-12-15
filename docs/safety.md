@@ -21,6 +21,7 @@ communication fails closed when the judge is unavailable. Factual integrity and 
 | Route | Implemented boundary |
 |---|---|
 | `post` | Verified targets, contact authority, mention consent, mute checks, prior coverage, whole split preview, policy judge and operator override |
+| `post(edit=…)` | One plain-text correction to a single Bluesky post created this run. Recheck owner, original version, five-minute window, reply contact, judge, mute and override. Conditional write, public history and AppView confirmation. Raw updates remain blocked. |
 | `publish_blog_post` | Operator override, policy judge with received context, document validation and duplicate-title check; revisions require the read CID |
 | `write_bio` | Operator override and factual profile policy review |
 | PDSX like/repost creation | Verified target, own-post refusal, policy review and current thread mute check; subject CID is completed by the guard |

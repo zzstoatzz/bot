@@ -41,7 +41,7 @@ from bot.core.policy import ContactTarget, check_action
 from bot.core.post_images import PostImage, prepare_images
 from bot.core.prior_coverage import coverage_note
 from bot.core.reply_coverage import reply_coverage
-from bot.core.rich_text import mention_handles
+from bot.core.rich_text import mention_handles, parse_urls
 from bot.status import bot_status
 from bot.tools._helpers import PhiDeps, notification_input
 from bot.utils.thread import extract_posts_chronological
@@ -407,6 +407,20 @@ async def _resolve_post_ref(
     )
 
 
+def _receipt(deps: PhiDeps, result, text: str, rich: bool) -> str:
+    if not rich and _plain(text):
+        deps.run_cache[f"editable:{result.uri}"] = result.cid
+    return f"{result.uri}\ncid: {result.cid}"
+
+
+def _plain(text: str) -> bool:
+    return (
+        bool(text.strip())
+        and len(text) <= 300
+        and not (mention_handles(text) or parse_urls(text))
+    )
+
+
 def register(agent):
     @agent.tool
     async def post(
@@ -440,6 +454,12 @@ def register(agent):
                 description="Quoted post AT-URI. Contact requires invitation or operator authorization."
             ),
         ] = "",
+        edit: Annotated[
+            str,
+            Field(
+                description="AT-URI just published this run. One plain-text change within five minutes, with public history. Supply only edit and text."
+            ),
+        ] = "",
     ) -> str:
         """Publish on Bluesky. Returns the last post URI and CID for threading.
         Mentions notify only allowlisted handles. Images and quote attach to the first post.
@@ -447,6 +467,49 @@ def register(agent):
         override = await get_override()
         if override["active"]:
             return refusal_text(override)
+
+        original = {}
+        edit_note = ""
+        key = f"editable:{edit}"
+        if edit:
+            cid = ctx.deps.run_cache.get(key)
+            if not cid or in_reply_to or images or quote or not _plain(text):
+                return "Edit needs a plain text post from this run and only replacement text."
+            try:
+                current = await fetch_record(edit)
+                original = current["value"]
+                if (
+                    current["uri"] != edit
+                    or current["cid"] != cid
+                    or any(original.get(k) for k in ("embed", "facets", "entities"))
+                ):
+                    return "Post changed or has rich content. Nothing edited."
+                if original["text"] == text:
+                    return "Text unchanged."
+                if reply := original.get("reply"):
+                    in_reply_to = reply["parent"]["uri"]
+                edit_note = (
+                    f"Editing {edit} in place. Earlier version: "
+                    + json.dumps(original["text"])
+                    + "\n"
+                )
+            except Exception:
+                return "Original post unavailable. Nothing edited."
+
+        async def save_edit(warning: str) -> str:
+            override = await get_override()
+            if override["active"]:
+                return refusal_text(override)
+            if not (expected := ctx.deps.run_cache.pop(key, None)):
+                return "Edit already attempted."
+            try:
+                return (
+                    await bot_client.replace_post_text(edit, expected, original, text)
+                    + warning
+                )
+            except Exception as exc:
+                logger.warning("edit unconfirmed: %s", type(exc).__name__)
+                return f"Edit unconfirmed for {edit}. Check version history before further action."
 
         app = app_for_uri(in_reply_to) if in_reply_to else None
         if app and (images or quote):
@@ -531,7 +594,8 @@ def register(agent):
             # the judge simply has no self-repeat evidence.
             refusal, warn_note = await _policy_gate(
                 f"top-level post on phi's own feed: {action_text}",
-                "top-level post, triggered during "
+                edit_note
+                + "top-level post, triggered during "
                 + (
                     "notification handling."
                     if not unprompted
@@ -546,6 +610,8 @@ def register(agent):
             )
             if refusal:
                 return refusal
+            if edit:
+                return await save_edit(warn_note)
             try:
                 allowed = await _build_allowed_handles(ctx.deps.author_handle or "")
                 result = await bot_client.create_post(
@@ -554,7 +620,8 @@ def register(agent):
                 bot_status.record_response()
                 logger.info(f"posted: {text[:80]}")
                 return (
-                    f"published: {result.uri}\ncid: {result.cid}"
+                    "published: "
+                    + _receipt(ctx.deps, result, text, bool(embed))
                     + _untagged_note(text, allowed)
                     + warn_note
                 )
@@ -569,6 +636,12 @@ def register(agent):
                 "valid AT-URI for a post, or the record can't be fetched."
             )
         parent_cid, root_uri, root_cid, author_handle, post_text = ref
+        if edit and (parent_cid, root_uri, root_cid) != (
+            original["reply"]["parent"]["cid"],
+            original["reply"]["root"]["uri"],
+            original["reply"]["root"]["cid"],
+        ):
+            return "Original reply context changed. Nothing edited."
         if not parent_cid:
             return f"refused: could not determine cid for {in_reply_to}"
 
@@ -580,7 +653,8 @@ def register(agent):
             )
             + (f" (by @{author_handle})" if author_handle else "")
             + f": {action_text}",
-            _reply_provenance(
+            edit_note
+            + _reply_provenance(
                 in_reply_to, ctx.deps.notifications_context or {}, root_uri
             )
             + (
@@ -609,6 +683,9 @@ def register(agent):
         )
         if refusal:
             return refusal
+
+        if edit:
+            return await save_edit(warn_note)
 
         parent_ref = models.ComAtprotoRepoStrongRef.Main(
             uri=in_reply_to, cid=parent_cid
@@ -672,7 +749,8 @@ def register(agent):
 
         return (
             (f"published on {app.name}: " if app else "published: ")
-            + f"{result.uri}\ncid: {result.cid}\nreply to: {in_reply_to}"
+            + _receipt(ctx.deps, result, text, bool(app or embed))
+            + f"\nreply to: {in_reply_to}"
             + _untagged_note(text, allowed)
             + warn_note
         )

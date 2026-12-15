@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -350,6 +351,51 @@ class BotClient:
         return self.client.app.bsky.feed.get_post_thread(
             params={"uri": uri, "depth": depth}
         )
+
+    async def replace_post_text(
+        self, uri: str, cid: str, original: dict, text: str
+    ) -> str:
+        """Commit against the reviewed version and confirm indexing before reporting success."""
+        await self.authenticate()
+        me = self.client.me
+        if not me or not uri.startswith(f"at://{me.did}/app.bsky.feed.post/"):
+            return "Only your own posts can be edited."
+        await self.require_unmuted_thread(uri, newly_created=True)
+        view = await self.get_posts([uri])
+        post = next((p for p in view.posts if p.uri == uri and p.cid == cid), None)
+        if (
+            not post
+            or getattr(post, "edited_at", None)
+            or getattr(post, "editedAt", None)
+        ):
+            return "Original version no longer available for editing."
+        now = datetime.now(UTC)
+        if now >= datetime.fromisoformat(post.indexed_at) + timedelta(minutes=5):
+            return "Edit window closed."
+        if (created := post.author.created_at) and now < datetime.fromisoformat(
+            created
+        ) + timedelta(days=7):
+            return "Account too new for editing."
+        result = await asyncio.to_thread(
+            self.client.com.atproto.repo.put_record,
+            {
+                "repo": me.did,
+                "collection": "app.bsky.feed.post",
+                "rkey": uri.rsplit("/", 1)[-1],
+                "record": {**original, "text": text},
+                "swap_record": cid,
+            },
+        )
+        record_local_write(uri)
+        for _ in range(15):
+            await asyncio.sleep(1)
+            posts = await self.get_posts([uri])
+            if any(
+                p.uri == uri and p.cid == result.cid and p.record.text == text
+                for p in posts.posts
+            ):
+                return f"edited: {uri}\ncid: {result.cid}"
+        return f"Edit unconfirmed by Bluesky for {uri}. Check version history before further action."
 
     async def get_posts(self, uris: list[str]):
         """Get multiple posts by URIs"""
