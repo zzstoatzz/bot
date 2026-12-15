@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { whileVisible } from '$lib/reads';
 	import '$lib/reading.css';
 	import CapabilityMap from '$lib/components/CapabilityMap.svelte';
 	import { groupCapabilities } from '$lib/capabilities';
-	import { onMount, tick } from 'svelte';
+	import { tick } from 'svelte';
 	import { getCapabilities, getSkills } from '$lib/api';
 	import type { Capability, Skill } from '$lib/types';
 	let caps = $state<Capability[]>([]);
@@ -53,11 +54,11 @@
 		else surface?.querySelector<HTMLButtonElement>('.group')?.focus({ preventScroll: true });
 	}
 	let refreshing = $state(false);
-	async function load() {
+	async function load(force = false) {
 		if (refreshing) return;
 		refreshing = true;
 		const errors = [];
-		const [tools, guidance] = await Promise.allSettled([getCapabilities(), getSkills()]);
+		const [tools, guidance] = await Promise.allSettled([getCapabilities(force), getSkills(force)]);
 		if (tools.status === 'fulfilled') caps = tools.value;
 		else errors.push('Tools could not be refreshed.');
 		if (guidance.status === 'fulfilled') skills = guidance.value;
@@ -95,28 +96,17 @@
 		surface?.scrollTo({ top: listScroll });
 		lastButton?.focus({ preventScroll: true });
 	}
-	onMount(() => {
-		const refresh = () => {
-			if (!document.hidden) void load();
-		};
-		refresh();
-		const timer = setInterval(refresh, 300_000);
-		document.addEventListener('visibilitychange', refresh);
-		return () => {
-			clearInterval(timer);
-			document.removeEventListener('visibilitychange', refresh);
-		};
-	});
+
 </script>
 
 <svelte:head><title>Phi · Capabilities</title></svelte:head>
-<main bind:this={surface} class="capabilities" class:inspecting>
+<main use:whileVisible={{read: load, interval: 300_000}} bind:this={surface} class="capabilities" class:inspecting>
 	<header class="heading">
 		<div>
 			<h1>Capabilities</h1>
 			<p>Choose a group or search by name or purpose.</p>
 		</div>
-		<button class="refresh" onclick={load} disabled={refreshing}
+		<button class="refresh" onclick={() => load(true)} disabled={refreshing}
 			>{refreshing ? 'Reading…' : 'Refresh'}</button
 		>
 	</header>

@@ -1,11 +1,10 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { whileVisible } from '$lib/reads';
 	import Orb from './Orb.svelte';
 	import { getHealth } from '$lib/api';
 	import type { HealthInfo } from '$lib/types';
 
 	let health = $state<HealthInfo | null>(null);
-	let healthTimer: ReturnType<typeof setInterval> | null = null;
 
 	async function pollHealth() {
 		try {
@@ -14,15 +13,6 @@
 			health = null;
 		}
 	}
-
-	onMount(() => {
-		pollHealth();
-		healthTimer = setInterval(pollHealth, 15_000);
-	});
-
-	onDestroy(() => {
-		if (healthTimer) clearInterval(healthTimer);
-	});
 
 	const status = $derived.by(() => {
 		if (!health) return { color: 'var(--text-dim)', label: 'status unavailable' };
@@ -37,7 +27,7 @@
 <a href="/" aria-label="Phi home">
 	<div class="mark"><Orb /></div>
 	<strong>Phi</strong>
-	<span><i style:color={status.color}></i>{status.label}</span>
+	<span use:whileVisible={{ read: pollHealth, interval: 15_000 }}><i style:color={status.color}></i>{status.label}</span>
 </a>
 
 <style>

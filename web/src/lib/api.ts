@@ -1,3 +1,4 @@
+import { sharedRead } from './reads';
 // Typed API client surface. Three backends:
 //   1. phi's own bot endpoints (relative URLs: /api/activity, /health)
 //   2. phi's PDS records (public, no auth) via the account’s DID document
@@ -108,11 +109,11 @@ export async function getMentionConsent(): Promise<string[]> {
 
 // --- bot endpoints (relative URLs; same-origin in prod, vite-proxied in dev) ---
 
-export async function getActivity(): Promise<ActivityItem[]> {
+export const getActivity = sharedRead(async (): Promise<ActivityItem[]> => {
 	const res = await fetch('/api/activity');
 	if (!res.ok) throw new Error(`activity: ${res.status}`);
 	return await res.json();
-}
+}, 30_000);
 
 export async function getHealth(): Promise<HealthInfo> {
 	const res = await fetch('/health');
@@ -120,28 +121,28 @@ export async function getHealth(): Promise<HealthInfo> {
 	return await res.json();
 }
 
-export async function getCapabilities(): Promise<Capability[]> {
+export const getCapabilities = sharedRead(async (): Promise<Capability[]> => {
 	const res = await fetch('/api/abilities', { signal: AbortSignal.timeout(20_000) });
 	if (!res.ok) throw new Error(`abilities: ${res.status}`);
 	return parseCapabilities(await res.json());
-}
+}, 300_000);
 
-export async function getSkills(): Promise<Skill[]> {
+export const getSkills = sharedRead(async (): Promise<Skill[]> => {
 	const res = await fetch('/api/skills', { signal: AbortSignal.timeout(20_000) });
 	if (!res.ok) throw new Error(`skills: ${res.status}`);
 	return parseSkills(await res.json());
-}
+}, 300_000);
 
 // phi's daily promotion docket — 5-15 work-item candidates emitted by the
 // `docket` Prefect flow after each atlas. The bot endpoint caches by PDS
 // record CID so a hot endpoint reuses the parsed JSON. Returns null when
 // no docket has been written yet (page renders an empty state).
-export async function getResearch(): Promise<Docket | null> {
+export const getResearch = sharedRead(async (): Promise<Docket | null> => {
 	const res = await fetch('/api/research');
 	if (res.status === 404) return null;
 	if (!res.ok) throw new Error(`research: ${res.status}`);
 	return await res.json();
-}
+}, 60_000);
 
 export async function getAtlas(signal?: AbortSignal): Promise<Atlas | null> {
 	const res = await fetch('/api/atlas', { signal });
@@ -150,12 +151,12 @@ export async function getAtlas(signal?: AbortSignal): Promise<Atlas | null> {
 	return await res.json();
 }
 
-export async function getAtlasPreview(): Promise<AtlasPreview | null> {
+export const getAtlasPreview = sharedRead(async (): Promise<AtlasPreview | null> => {
 	const res = await fetch('/api/atlas/preview');
 	if (res.status === 404) return null;
 	if (!res.ok) throw new Error(`atlas preview: ${res.status}`);
 	return parseAtlasPreview(await res.json());
-}
+}, 300_000);
 
 export async function getUserView(handle: string): Promise<UserView | null> {
 	try {
