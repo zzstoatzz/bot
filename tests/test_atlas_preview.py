@@ -98,6 +98,7 @@ def test_reading_page_has_text_before_scripts(path):
     assert "2026-12-13T04:33:25Z" in text
     assert "%sveltekit.body%" in text
     if path == "/":
+        assert '<noscript><main id="boot-note">' in text
         assert 'href="/diagnostic"' in text
     else:
         assert "How Phi discovers people" in text

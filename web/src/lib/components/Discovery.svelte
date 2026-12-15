@@ -1,16 +1,7 @@
 <script lang="ts">
-	import Lagoon from './Lagoon.svelte';
-	import { page } from '$app/state';
 	import { channels, sourceNames, linkedChannels } from '$lib/discovery';
 
 	import { onMount } from 'svelte';
-	let { home = false } = $props();
-	let panel: HTMLElement;
-	let reading: HTMLDivElement;
-
-	$effect(() => {
-		if (home) panel.scrollTop = page.url.hash === '#reading' ? reading.offsetTop : 0;
-	});
 
 	type MapData = { checked_at: string | null; sources: Record<string, string> };
 	let data = $state<MapData | null>(null);
@@ -88,17 +79,8 @@
 	</button>
 {/snippet}
 
-<main class="discovery" bind:this={panel}>
-	{#if home}
-		<section class="lagoon">
-			<Lagoon />
-			<div class="caption">
-				<h1>Phi</h1>
-				<a href="#reading">How Phi reads <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="m2 2 7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a>
-			</div>
-		</section>
-	{/if}
-	<div class="surface" id="reading" bind:this={reading}>
+<main class="discovery">
+	<div class="surface" id="reading">
 		<div class="heading">
 			<h2>How Phi reads</h2>
 			<p>Choose a source or destination to follow a possible path.</p>
@@ -163,13 +145,7 @@
 		position: absolute; inset: 0; overflow: auto; scrollbar-width: none;
 		background: #030710; font-family: system-ui, sans-serif;
 	}
-	.lagoon { position: relative; container-type: size; height: 100%; min-height: 490px; }
-	.caption {
-		position: absolute; z-index: 2; inset: auto 0 5%; text-align: center;
-	}
-	h1, h2, p { margin: 0; font-weight: 400; }
-	h1 { font: 300 clamp(40px, 7cqh, 72px)/1.2 system-ui, sans-serif; letter-spacing: -.055em; }
-	.caption a { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: #ccdfed; }
+	h2, p { margin: 0; font-weight: 400; }
 	.surface { width: min(980px, 92%); margin: auto; min-height: 100%; padding: calc(var(--chrome-top) + 24px) 0 52px; }
 	.heading { text-align: center; }
 	.heading h2 { font-size: clamp(26px, 3vw, 40px); letter-spacing: -.04em; }

@@ -101,7 +101,7 @@
 </script>
 
 <canvas class:ready bind:this={canvas} aria-hidden="true"></canvas>
-<button aria-label="Hold to charge Phi" title="Hold to charge"
+<button aria-label="Hold to charge Phi"
 	onpointerdown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); hold(true); }}
 	onpointermove={aim} onpointerleave={() => { x = y = 0; }}
 	onlostpointercapture={() => hold(false)}

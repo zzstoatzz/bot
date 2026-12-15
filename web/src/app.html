@@ -3,27 +3,17 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<meta name="theme-color" content="#061526" />
+		<meta name="theme-color" content="#030710" />
 		<link rel="icon" type="image/svg+xml" href="%sveltekit.assets%/favicon.svg" />
-		<!-- painted before any script arrives; +layout.svelte removes it on mount -->
 		<style>
-			html { background: #040e1c; color: #eaffff; }
-			#boot { position: fixed; inset: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; background: #061526; border-bottom: 1px solid #16384f; font: 500 19px/1 system-ui, sans-serif; letter-spacing: 0.18em; color: #95eaff; }
-			#boot svg { width: 26px; height: 26px; }
-			#boot-note { max-width: 660px; margin: 80px auto 32px; padding: 0 18px; font: 15px/1.6 system-ui, sans-serif; color: #b1cfe3; }
+			html { background: #030710; color: #eaf7ff; }
+			#boot-note { max-width: 660px; margin: 48px auto; padding: 0 18px; }
 			#boot-note a { color: #8bd1ed; }
 		</style>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
-		<div id="boot" aria-hidden="true">
-			<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6">
-				<line x1="16" y1="5" x2="16" y2="27" stroke-linecap="round" />
-				<ellipse cx="16" cy="16" rx="7" ry="6.2" />
-			</svg>
-			PHI
-		</div>
-		<p id="boot-note" role="status">Loading Phi…</p>
+		<noscript><p id="boot-note" role="status">Loading Phi…</p></noscript>
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

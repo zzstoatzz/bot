@@ -9,8 +9,9 @@ This keeps mixed batches together without adding message text or actor IDs.
 ## 2026-12-14 — give Phi a quieter home
 
 Let the first screen introduce Phi through a glass orb suspended over water.
-Hold the orb to draw out the colors. The reading map and its source directory
-remain below the scene and directly accessible at `/diagnostic`.
+Hold the orb to draw out the colors. The scene fills the screen without
+labels or navigation. The reading map and its source directory remain at
+`/diagnostic`.
 
 ## 2026-12-14 — show the source alongside saved goal progress
 
