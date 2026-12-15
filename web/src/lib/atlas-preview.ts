@@ -1,4 +1,7 @@
+import type { Atlas } from './types';
+
 export interface AtlasPreview {
+	index?: Atlas;
 	record_cid?: string;
 	centers?: Record<string, readonly [number, number]>;
 	generated_at: string | null;

@@ -1,22 +1,39 @@
 <script lang="ts">
-	import { onDestroy, onMount, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack, tick } from 'svelte';
 	import type { Atlas, DocketCandidate } from '$lib/types';
-	import { atlasPalette as palette } from '$lib/atlas-palette';
+	import { largest, labelsWithin, tint } from '$lib/atlas-map';
+	import { atlasPalette } from '$lib/atlas-palette';
 
 	interface Props {
 		atlas: Atlas;
 		initialCluster?: number;
+		initialRegion?: number;
+		full: boolean;
+		loading: boolean;
+		failed: boolean;
+		loadRecords: () => Promise<void>;
 		questions?: DocketCandidate[];
 		inspectCluster: () => void;
 		onClose: () => void;
 	}
 
-	let { atlas, initialCluster, questions = [], inspectCluster, onClose }: Props = $props();
+	let {
+		atlas,
+		full,
+		loading,
+		failed,
+		loadRecords,
+		initialRegion,
+		initialCluster,
+		questions = [],
+		inspectCluster,
+		onClose
+	}: Props = $props();
 
 	type Point = Atlas['points'][number];
 	type Cluster = Atlas['clusters_coarse'][number];
 	type Bounds = { minX: number; maxX: number; minY: number; maxY: number; cx: number; cy: number };
-	type Palette = { core: string; mid: string; edge: string };
+
 	type PointLink = { href: string; label: string; note: string };
 
 	function dated(value?: string): string {
@@ -26,19 +43,26 @@
 	}
 
 	function relationship(status?: string): string {
-		return ({ raw: 'no nearby public anchor', promoted: 'public material in cluster', summarized: 'summary in cluster', connected: 'explicit public connection' })[status ?? ''] ?? '';
+		return (
+			{
+				raw: 'no nearby public anchor',
+				promoted: 'public material in cluster',
+				summarized: 'summary in cluster',
+				connected: 'explicit public connection'
+			}[status ?? ''] ?? ''
+		);
 	}
 
 	let canvas: HTMLCanvasElement;
 	let W = 0;
 	let H = 0;
 	let dpr = 1;
-	let frameRequested = false;
+	let frame = 0;
 	let bounds: Bounds | null = null;
 	let scale = 1;
 	let view = $state({ zoom: 1, panX: 0, panY: 0 });
-	let hover = $state<Point | null>(null);
-	let selected = $state<Point | null>(null);
+
+	let selected = $state.raw<Point | null>(null);
 	$effect(() => {
 		if (selected?.cluster_fine != null) untrack(() => void inspectCluster());
 	});
@@ -54,14 +78,14 @@
 	let ro: ResizeObserver | null = null;
 	const activePointers = new Map<number, { x: number; y: number }>();
 
-	const minZoom = 0.72;
-	const maxZoom = 18;
+	const minZoom = 1;
+	const maxZoom = 180;
 
-	const atlasById = $derived.by(() => new Map(atlas.points.map((p) => [p.id, p])));
-
-	function color(kind: string | undefined): Palette {
-		return palette[kind ?? 'other'] ?? palette.other;
-	}
+	const atlasById = $derived.by(() => {
+		const byId = new Map<string, Point>();
+		for (const point of atlas.points) if (point.id) byId.set(point.id, point);
+		return byId;
+	});
 
 	function pointKind(kind: string | undefined): string {
 		return (kind ?? 'point').replaceAll('-', ' ');
@@ -101,9 +125,10 @@
 				const source = parseAtUri(uri);
 				if (source?.collection && source.rkey) {
 					links.push({
-						href: source.collection === 'app.bsky.feed.post'
-							? `https://bsky.app/profile/${source.authority}/post/${source.rkey}`
-							: recordViewer(uri),
+						href:
+							source.collection === 'app.bsky.feed.post'
+								? `https://bsky.app/profile/${source.authority}/post/${source.rkey}`
+								: recordViewer(uri),
 						label: source.collection === 'app.bsky.feed.post' ? 'source post' : 'source record',
 						note: 'stored evidence'
 					});
@@ -140,56 +165,37 @@
 				note: parsed?.collection ?? 'AT Protocol record'
 			});
 		}
-		return links.filter((link, index, arr) => arr.findIndex((other) => other.href === link.href) === index);
+		return links.filter(
+			(link, index, arr) => arr.findIndex((other) => other.href === link.href) === index
+		);
 	}
 
 	function pointFingerprint(p: Point): string {
 		const r = refs(p);
-		if (typeof r.tpuf_namespace === 'string' && typeof r.tpuf_id === 'string') return `${r.tpuf_namespace} · ${r.tpuf_id}`;
+		if (typeof r.tpuf_namespace === 'string' && typeof r.tpuf_id === 'string')
+			return `${r.tpuf_namespace} · ${r.tpuf_id}`;
 		if (typeof r.collection === 'string') return r.collection;
 		if (typeof r.observation_count === 'number') return `${r.observation_count} observations`;
 		return p.id ?? 'atlas point';
 	}
 
-	function dominantKind(kindCounts: Record<string, number> | undefined): string {
-		let best = 'other';
-		let count = -1;
-		for (const [kind, n] of Object.entries(kindCounts ?? {})) {
-			if (n > count) {
-				best = kind;
-				count = n;
-			}
-		}
-		return best;
-	}
-
-	function rgba(hex: string, alpha: number): string {
-		const h = hex.replace('#', '');
-		const r = parseInt(h.slice(0, 2), 16);
-		const g = parseInt(h.slice(2, 4), 16);
-		const b = parseInt(h.slice(4, 6), 16);
-		return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-	}
-
-	function numericPoints(): Point[] {
-		return atlas.points.filter((p) => typeof p.x === 'number' && typeof p.y === 'number');
-	}
-
 	function computeBounds(): Bounds | null {
-		const pts = numericPoints();
-		if (pts.length === 0) return null;
+		const pts = [...atlas.clusters_coarse, ...atlas.clusters_fine, ...(atlas.points ?? [])];
+		if (!pts.length) return null;
 		let minX = Infinity;
 		let maxX = -Infinity;
 		let minY = Infinity;
 		let maxY = -Infinity;
 		for (const p of pts) {
-			const x = p.x as number;
-			const y = p.y as number;
+			if (!placed(p)) continue;
+			const x = p.x;
+			const y = p.y;
 			minX = Math.min(minX, x);
 			maxX = Math.max(maxX, x);
 			minY = Math.min(minY, y);
 			maxY = Math.max(maxY, y);
 		}
+		if (!Number.isFinite(minX)) return null;
 		const dx = Math.max(0.001, maxX - minX);
 		const dy = Math.max(0.001, maxY - minY);
 		minX -= dx * 0.08;
@@ -201,13 +207,7 @@
 
 	function updateScale() {
 		if (!bounds) return;
-		const sidePad = W < 760 ? 18 : 76;
-		const topPad = W < 760 ? 78 : 74;
-		const bottomPad = W < 760 ? 112 : 92;
-		scale = Math.min(
-			(W - sidePad * 2) / (bounds.maxX - bounds.minX),
-			(H - topPad - bottomPad) / (bounds.maxY - bounds.minY)
-		);
+		scale = Math.max(0.01, Math.min(W / (bounds.maxX - bounds.minX), H / (bounds.maxY - bounds.minY)));
 	}
 
 	function dataToScreen(x: number, y: number): [number, number] {
@@ -227,319 +227,222 @@
 	}
 
 	function scheduleFrame() {
-		if (!frameRequested) {
-			frameRequested = true;
-			requestAnimationFrame(draw);
-		}
+		if (!frame) frame = requestAnimationFrame(draw);
 	}
 
-	function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, max = 44) {
-		const out = text.length > max ? `${text.slice(0, max - 1)}…` : text;
-		ctx.lineWidth = 3;
-		ctx.strokeStyle = 'rgba(2, 4, 8, 0.84)';
-		ctx.strokeText(out, x, y);
-		ctx.fillText(out, x, y);
+	function placed<T extends { x?: number; y?: number }>(p: T): p is T & { x: number; y: number } {
+		return Number.isFinite(p.x) && Number.isFinite(p.y);
 	}
 
-	function drawHalos(ctx: CanvasRenderingContext2D, clusters: Cluster[], alpha: number, radiusScale: number) {
-		for (const cl of clusters) {
-			if (typeof cl.x !== 'number' || typeof cl.y !== 'number') continue;
-			const [x, y] = dataToScreen(cl.x, cl.y);
-			const radius = Math.max(18, Math.min(140, Math.sqrt(cl.count ?? 1) * radiusScale * view.zoom));
-			if (x + radius < 0 || x - radius > W || y + radius < 0 || y - radius > H) continue;
-			const c = color(dominantKind(cl.kind_counts));
-			const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
-			grad.addColorStop(0, rgba(c.core, alpha * 1.7));
-			grad.addColorStop(0.42, rgba(c.mid, alpha));
-			grad.addColorStop(1, rgba(c.edge, 0));
-			ctx.fillStyle = grad;
-			ctx.beginPath();
-			ctx.arc(x, y, radius, 0, Math.PI * 2);
-			ctx.fill();
-			if (view.zoom < 1.8 && (cl.count ?? 0) > 55) {
-				ctx.strokeStyle = rgba(c.core, alpha * 0.48);
-				ctx.lineWidth = 0.55;
-				ctx.beginPath();
-				ctx.ellipse(x, y, radius * 0.82, radius * 0.36, -0.18, 0, Math.PI * 2);
-				ctx.stroke();
-			}
-		}
-	}
-
-	function visibleBounds() {
-		const [x1, y1] = screenToData(-40, H + 40);
-		const [x2, y2] = screenToData(W + 40, -40);
-		return {
-			minX: Math.min(x1, x2),
-			maxX: Math.max(x1, x2),
-			minY: Math.min(y1, y2),
-			maxY: Math.max(y1, y2)
-		};
-	}
-
-	function drawConnections(ctx: CanvasRenderingContext2D) {
-		if (view.zoom < 2.4) return;
-		const pts = numericPoints();
-		const vb = visibleBounds();
-		const byCluster = new Map<number, Point[]>();
-		for (const p of pts) {
-			if ((p.x as number) < vb.minX || (p.x as number) > vb.maxX || (p.y as number) < vb.minY || (p.y as number) > vb.maxY) continue;
-			const cluster = p.cluster_fine ?? -1;
-			const arr = byCluster.get(cluster) ?? [];
-			if (arr.length < 22) arr.push(p);
-			byCluster.set(cluster, arr);
-		}
-		ctx.lineWidth = 0.5;
-		ctx.globalAlpha = Math.min(0.24, (view.zoom - 2.4) / 8);
-		for (const pts of byCluster.values()) {
-			for (let i = 1; i < pts.length; i++) {
-				const a = pts[i - 1];
-				const b = pts[i];
-				const [x1, y1] = dataToScreen(a.x as number, a.y as number);
-				const [x2, y2] = dataToScreen(b.x as number, b.y as number);
-				ctx.strokeStyle = rgba(color(a.kind).mid, 0.65);
-				ctx.beginPath();
-				ctx.moveTo(x1, y1);
-				ctx.lineTo(x2, y2);
-				ctx.stroke();
-			}
-		}
-		ctx.globalAlpha = 1;
-	}
-
-	function pointRadius(p: Point): number {
-		const promoted = p.promotion_status === 'promoted';
-		const base = view.zoom < 2 ? 1.05 : Math.min(4.6, 1.15 + view.zoom * 0.3);
-		if (p.kind === 'handle-engaged') return base * (promoted ? 2.05 : 1.72);
-		if (p.kind === 'goal') return base * 2.1;
-		if (p.kind === 'summary' || p.kind === 'blog') return base * 1.55;
-		return promoted ? base * 1.4 : base;
-	}
-
-	function polygon(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, sides: number, rotation = 0) {
-		ctx.beginPath();
-		for (let i = 0; i < sides; i++) {
-			const a = rotation + (Math.PI * 2 * i) / sides;
-			const px = x + Math.cos(a) * r;
-			const py = y + Math.sin(a) * r;
-			if (i === 0) ctx.moveTo(px, py);
-			else ctx.lineTo(px, py);
-		}
-		ctx.closePath();
-	}
-
-	function drawGlyph(ctx: CanvasRenderingContext2D, p: Point, x: number, y: number) {
-		const c = color(p.kind);
-		const promoted = p.promotion_status === 'promoted';
-		const r = pointRadius(p);
-		const hot = promoted || p.kind === 'goal';
-		ctx.globalAlpha = hot ? 0.95 : 0.58;
-		ctx.fillStyle = hot ? c.core : c.mid;
-		ctx.strokeStyle = hot ? rgba(c.core, 0.95) : rgba(c.mid, 0.72);
-		ctx.lineWidth = Math.max(0.75, Math.min(1.4, r * 0.24));
-		if (view.zoom < 1.35 && p.kind !== 'handle-engaged' && p.kind !== 'goal') {
-			ctx.fillRect(x - r, y - r, r * 2, r * 2);
-			return;
-		}
-		switch (p.kind) {
-			case 'observation':
-				polygon(ctx, x, y, r * 1.15, 4, Math.PI / 4);
-				ctx.fill();
-				break;
-			case 'interaction':
-				ctx.beginPath();
-				ctx.arc(x, y, r * 1.2, 0, Math.PI * 2);
-				ctx.stroke();
-				ctx.beginPath();
-				ctx.arc(x, y, r * 0.42, 0, Math.PI * 2);
-				ctx.fill();
-				break;
-			case 'summary':
-				polygon(ctx, x, y, r * 1.18, 6, Math.PI / 6);
-				ctx.fill();
-				break;
-			case 'episodic':
-				polygon(ctx, x, y + r * 0.08, r * 1.25, 3, -Math.PI / 2);
-				ctx.fill();
-				break;
-			case 'post':
-				ctx.beginPath();
-				ctx.moveTo(x - r * 1.35, y + r * 0.35);
-				ctx.lineTo(x + r * 1.15, y - r * 0.55);
-				ctx.lineTo(x + r * 0.45, y + r * 0.72);
-				ctx.closePath();
-				ctx.fill();
-				break;
-			case 'blog':
-			case 'note':
-				ctx.fillRect(x - r * 1.05, y - r * 0.75, r * 2.1, r * 1.5);
-				if (p.kind === 'blog') ctx.strokeRect(x - r * 1.05, y - r * 0.75, r * 2.1, r * 1.5);
-				break;
-			case 'url':
-				ctx.beginPath();
-				ctx.moveTo(x - r * 1.25, y);
-				ctx.lineTo(x + r * 1.25, y);
-				ctx.moveTo(x, y - r * 1.25);
-				ctx.lineTo(x, y + r * 1.25);
-				ctx.stroke();
-				break;
-			case 'handle-engaged':
-				ctx.beginPath();
-				ctx.arc(x, y, r * 1.1, 0, Math.PI * 2);
-				ctx.stroke();
-				ctx.beginPath();
-				ctx.arc(x, y, r * 0.62, 0, Math.PI * 2);
-				ctx.fill();
-				break;
-			case 'goal':
-				polygon(ctx, x, y, r * 1.2, 6, Math.PI / 6);
-				ctx.fill();
-				ctx.stroke();
-				break;
-			default:
-				ctx.beginPath();
-				ctx.arc(x, y, r, 0, Math.PI * 2);
-				ctx.fill();
-		}
-	}
-
-	function drawPoints(ctx: CanvasRenderingContext2D) {
-		const vb = visibleBounds();
+	let region = $state.raw<Cluster>();
+	let topic = $state.raw<Cluster>();
+	let panel: HTMLElement;
+	let limit = $state(20);
+	let query = $state('');
+	const regions = $derived(largest(atlas.clusters_coarse));
+	const topics = $derived(largest(atlas.clusters_fine));
+	const children = $derived(topics.filter((t) => t.parent_coarse === region?.id));
+	const nearby = $derived.by(() => {
+		const center = topic;
+		if (!center || !placed(center)) return [];
+		const distance = (c: Cluster) => (placed(c) ? Math.hypot(c.x - center.x, c.y - center.y) : Infinity);
+		return children
+			.filter((c) => c.id !== center.id && placed(c))
+			.sort((a, b) => distance(a) - distance(b))
+			.slice(0, 3);
+	});
+	const records = $derived(
+		full
+			? atlas.points.filter((p) =>
+					topic ? p.cluster_fine === topic.id : !region || p.cluster_coarse === region.id
+				)
+			: []
+	);
+	const matches = $derived(
+		records.filter((p) => !query || p.label?.toLowerCase().includes(query.toLowerCase()))
+	);
+	const grid = $derived.by(() => {
+		const buckets = new Map<string, Point[]>();
 		for (const p of atlas.points) {
-			if (typeof p.x !== 'number' || typeof p.y !== 'number') continue;
-			if (p.x < vb.minX || p.x > vb.maxX || p.y < vb.minY || p.y > vb.maxY) continue;
-			const [x, y] = dataToScreen(p.x, p.y);
-			drawGlyph(ctx, p, x, y);
+			if (!placed(p)) continue;
+			const key = Math.floor(p.x * 2) + ':' + Math.floor(p.y * 2);
+			if (!buckets.has(key)) buckets.set(key, []);
+			buckets.get(key)!.push(p);
 		}
-		ctx.globalAlpha = 1;
-	}
+		return buckets;
+	});
 
-	function drawClusterLabels(ctx: CanvasRenderingContext2D) {
-		const coarseAlpha = Math.max(0, 1 - Math.max(0, view.zoom - 1.55) / 0.8);
-		const fineStart = W < 760 ? 2.35 : 1.55;
-		const fineAlpha = Math.min(1, Math.max(0, (view.zoom - fineStart) / 0.8)) * Math.max(0, 1 - Math.max(0, view.zoom - 5) / 1.2);
-		const placed: { x: number; y: number; w: number; h: number }[] = [];
-		const canPlace = (x: number, y: number, w: number, h: number) => {
-			const box = { x: x - w / 2, y: y - h / 2, w, h };
-			for (const p of placed) {
-				if (box.x < p.x + p.w + 12 && box.x + box.w + 12 > p.x && box.y < p.y + p.h + 8 && box.y + box.h + 8 > p.y) return false;
-			}
-			placed.push(box);
-			return true;
-		};
-		const drawSet = (clusters: Cluster[], alpha: number, size: number, max: number) => {
-			if (alpha <= 0.02) return;
-			ctx.font = `${size}px ui-monospace, monospace`;
-			ctx.textAlign = 'center';
-			ctx.textBaseline = 'middle';
-			ctx.fillStyle = `rgba(214, 210, 201, ${0.82 * alpha})`;
-			const sorted = [...clusters].sort((a, b) => (b.count ?? 0) - (a.count ?? 0));
-			let drawn = 0;
-			for (const cl of sorted) {
-				if (drawn >= max) break;
-				if (!cl.label || typeof cl.x !== 'number' || typeof cl.y !== 'number') continue;
-				const [x, y] = dataToScreen(cl.x, cl.y);
-				if (x < 28 || x > W - 28 || y < (W < 760 ? 94 : 56) || y > H - 140) continue;
-				const maxChars = W < 760 ? 22 : 36;
-				const raw = cl.label;
-				const text = raw.length > maxChars ? `${raw.slice(0, maxChars - 1)}…` : raw;
-				const tw = ctx.measureText(text).width;
-				if (!canPlace(x, y, tw, size + 4)) continue;
-				label(ctx, text, x, y, maxChars);
-				drawn++;
-			}
-		};
-		drawSet(atlas.clusters_coarse, coarseAlpha, W < 760 ? 8 : 13, W < 760 ? 2 : 18);
-		drawSet(atlas.clusters_fine, fineAlpha, W < 760 ? 8 : 11, W < 760 ? 4 : 34);
-	}
-
-	function drawPointLabels(ctx: CanvasRenderingContext2D) {
-		if (view.zoom < 5.2) return;
-		const alpha = Math.min(0.82, (view.zoom - 5.2) / 2);
-		const vb = visibleBounds();
-		const maxLabels = W < 760 ? 20 : 48;
-		let drawn = 0;
-		ctx.font = `${W < 760 ? 10 : 11}px ui-monospace, monospace`;
-		ctx.textAlign = 'center';
-		ctx.textBaseline = 'bottom';
-		ctx.fillStyle = `rgba(214, 210, 201, ${alpha})`;
-		for (const p of atlas.points) {
-			if (drawn >= maxLabels) return;
-			if (!p.label || typeof p.x !== 'number' || typeof p.y !== 'number') continue;
-			if (p.x < vb.minX || p.x > vb.maxX || p.y < vb.minY || p.y > vb.maxY) continue;
-			const [x, y] = dataToScreen(p.x, p.y);
-			label(ctx, p.label, x, y - 8, W < 760 ? 26 : 38);
-			drawn++;
+	type Hit = {
+		x: number;
+		y: number;
+		group?: Cluster;
+		point?: Point;
+		coarse?: boolean;
+		box?: { x: number; y: number; w: number };
+	};
+	const hits: Hit[] = [];
+	function draw() {
+		frame = 0;
+		const ctx = canvas?.getContext('2d');
+		if (!ctx || !bounds || !W || !H) return;
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		ctx.clearRect(0, 0, W, H);
+		hits.length = 0;
+		const z = view.zoom;
+		const detail = full && (z >= 6 || !topics.length);
+		const overview = z < 2 && regions.length > 0;
+		const labels = labelsWithin(W, H);
+		const onMap = (x: number, y: number) => x >= 0 && x <= W && y >= 0 && y <= H;
+		function circle(x: number, y: number, r: number, color: string) {
+			ctx!.fillStyle = color;
+			ctx!.beginPath();
+			ctx!.arc(x, y, r, 0, Math.PI * 2);
+			ctx!.fill();
 		}
-	}
-
-	function drawReticle(ctx: CanvasRenderingContext2D, p: Point) {
-		if (typeof p.x !== 'number' || typeof p.y !== 'number') return;
-		const [x, y] = dataToScreen(p.x, p.y);
-		const r = Math.max(12, pointRadius(p) + 8);
-		ctx.strokeStyle = p === selected ? '#ff9c62' : '#8ed2e0';
-		ctx.lineWidth = 1.2;
-		for (const [sx, sy] of [
-			[-1, -1],
-			[1, -1],
-			[-1, 1],
-			[1, 1]
-		]) {
+		if (!detail) {
+			for (const c of topics) {
+				if (!placed(c)) continue;
+				const [x, y] = dataToScreen(c.x, c.y);
+				if (!onMap(x, y)) continue;
+				const color = tint(c.parent_coarse);
+				const r = Math.min(10, 1 + Math.sqrt(c.count ?? 1) * (overview ? 0.24 : 0.68));
+				circle(x, y, r * 2, color + '11');
+				circle(x, y, r, color + (overview ? '8c' : 'cc'));
+			}
+		} else {
+			const [left, top] = screenToData(0, 0);
+			const [right, bottom] = screenToData(W, H);
+			for (let col = Math.floor(left * 2); col <= Math.floor(right * 2); col++) {
+				for (let row = Math.floor(bottom * 2); row <= Math.floor(top * 2); row++) {
+					const bucket = grid.get(col + ':' + row);
+					if (!bucket) continue;
+					for (const point of bucket) {
+						const [x, y] = dataToScreen(point.x!, point.y!);
+						if (!onMap(x, y)) continue;
+						circle(
+							x,
+							y,
+							Math.min(5, 1.6 + z * 0.07),
+							(atlasPalette[point.kind ?? 'other'] ?? atlasPalette.other).core
+						);
+						hits.push({ x, y, point });
+					}
+				}
+			}
+		}
+		ctx.font = '500 13px system-ui, sans-serif';
+		ctx.textBaseline = 'middle';
+		function caption(hit: Hit, text: string, color: string) {
+			const label = text.length > 32 ? text.slice(0, 30) + '…' : text;
+			const box = labels(hit.x, hit.y, ctx!.measureText(label).width + 16);
+			if (!box) return;
+			hit.box = box;
+			ctx!.fillStyle = '#080b10ed';
+			ctx!.beginPath();
+			ctx!.roundRect(box.x, box.y, box.w, 24, 6);
+			ctx!.fill();
+			ctx!.fillStyle = color;
+			ctx!.fillText(label, box.x + 8, box.y + 12);
+		}
+		if (!detail) {
+			for (const group of overview ? regions : topics) {
+				if (!placed(group)) continue;
+				const [x, y] = dataToScreen(group.x, group.y);
+				if (!onMap(x, y)) continue;
+				const color = tint(overview ? group.id : group.parent_coarse);
+				if (overview) {
+					const r = Math.min(85, 12 + Math.sqrt(group.count ?? 1) * 0.9);
+					const light = ctx.createRadialGradient(x, y, 0, x, y, r);
+					light.addColorStop(0, color + '50');
+					light.addColorStop(1, color + '00');
+					ctx.fillStyle = light;
+					ctx.fillRect(x - r, y - r, r * 2, r * 2);
+					circle(x, y, 5, color);
+				}
+				const hit = { x, y, group, coarse: overview };
+				hits.push(hit);
+				if (group.label) caption(hit, group.label, color);
+			}
+		} else if (z > 18) {
+			for (const h of hits.slice(0, 40)) if (h.point?.label) caption(h, h.point.label, '#e5e8ec');
+		}
+		const active = selected ?? topic ?? region;
+		if (active && placed(active)) {
+			const [x, y] = dataToScreen(active.x, active.y);
 			ctx.beginPath();
-			ctx.moveTo(x + sx * r, y + sy * (r + 7));
-			ctx.lineTo(x + sx * r, y + sy * r);
-			ctx.lineTo(x + sx * (r + 7), y + sy * r);
+			ctx.arc(x, y, 10, 0, Math.PI * 2);
+			ctx.strokeStyle = '#fff';
+			ctx.lineWidth = 1.5;
 			ctx.stroke();
 		}
 	}
 
-	function selectNeighbor(id: string) {
-		const p = atlasById.get(id);
-		if (!p || typeof p.x !== 'number' || typeof p.y !== 'number') return;
-		selected = p;
-		focusDataAtScreen(p.x, p.y, W * 0.52, H * 0.48);
-		view.zoom = Math.max(view.zoom, 4.2);
+	function zoom(factor: number) {
+		view.zoom = Math.min(maxZoom, Math.max(minZoom, view.zoom * factor));
 		scheduleFrame();
 	}
-
-	function draw() {
-		frameRequested = false;
-		if (!canvas) return;
-		const ctx = canvas.getContext('2d');
-		if (!ctx) return;
-		ctx.save();
-		ctx.scale(dpr, dpr);
-		ctx.clearRect(0, 0, W, H);
-		ctx.fillStyle = '#000';
-		ctx.fillRect(0, 0, W, H);
-		const haloSet = view.zoom < 1.9 ? atlas.clusters_coarse : atlas.clusters_fine;
-		drawHalos(ctx, haloSet, view.zoom < 1.9 ? 0.065 : 0.045, view.zoom < 1.9 ? 4.4 : 3.2);
-		drawConnections(ctx);
-		drawPoints(ctx);
-		drawClusterLabels(ctx);
-		drawPointLabels(ctx);
-		if (hover) drawReticle(ctx, hover);
-		if (selected && selected !== hover) drawReticle(ctx, selected);
-		ctx.restore();
+	function position(p: Cluster | Point, level: number) {
+		view.zoom = level;
+		if (placed(p)) focusDataAtScreen(p.x, p.y, W / 2, H / 2);
+		scheduleFrame();
 	}
-
-	function nearest(x: number, y: number): Point | null {
-		let best: Point | null = null;
-		let bestD = Infinity;
-		const coarseTouch = W < 760 ? 24 : 10;
-		const maxD = Math.max(coarseTouch, (W < 760 ? 34 : 18) / Math.max(0.6, view.zoom));
-		for (const p of atlas.points) {
-			if (typeof p.x !== 'number' || typeof p.y !== 'number') continue;
-			const [sx, sy] = dataToScreen(p.x, p.y);
-			const d = Math.hypot(x - sx, y - sy);
-			if (d < bestD && d <= maxD) {
-				best = p;
-				bestD = d;
+	function resetPanel() {
+		query = '';
+		limit = 20;
+		panel.scrollTop = 0;
+		void tick().then(() => panel?.querySelector('h2')?.focus({ preventScroll: true }));
+	}
+	function home() {
+		selected = null;
+		region = topic = undefined;
+		view = { zoom: 1, panX: 0, panY: 0 };
+		resetPanel();
+		scheduleFrame();
+	}
+	function chooseRegion(group: Cluster) {
+		selected = null;
+		topic = undefined;
+		region = group;
+		position(group, 3);
+		resetPanel();
+	}
+	function chooseTopic(group: Cluster) {
+		selected = null;
+		topic = group;
+		region = regions.find((c) => c.id === group.parent_coarse);
+		position(group, 12);
+		resetPanel();
+	}
+	function choosePoint(p: Point) {
+		selected = p;
+		topic = topics.find((c) => c.id === p.cluster_fine);
+		region = regions.find((c) => c.id === p.cluster_coarse);
+		position(p, Math.max(14, view.zoom));
+		resetPanel();
+	}
+	function back() {
+		if (selected && topic) chooseTopic(topic);
+		else if ((selected || topic) && region) chooseRegion(region);
+		else home();
+	}
+	function chooseAt(x: number, y: number) {
+		let best: Hit | undefined;
+		let d = W < 700 ? 24 : 14;
+		for (const hit of hits) {
+			const b = hit.box;
+			if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + 24) {
+				best = hit;
+				break;
+			}
+			const distance = Math.hypot(x - hit.x, y - hit.y);
+			if (distance < d) {
+				best = hit;
+				d = distance;
 			}
 		}
-		return best;
+		if (best?.point) choosePoint(best.point);
+		else if (best?.group) best.coarse ? chooseRegion(best.group) : chooseTopic(best.group);
 	}
-
 	function onWheel(e: WheelEvent) {
 		e.preventDefault();
 		const rect = canvas.getBoundingClientRect();
@@ -611,10 +514,12 @@
 			const mid = pointerMidpoint();
 			const distance = pointerDistance();
 			if (!mid || distance <= 0) return;
-			view.zoom = Math.max(minZoom, Math.min(maxZoom, pinchStart.zoom * (distance / pinchStart.distance)));
+			view.zoom = Math.max(
+				minZoom,
+				Math.min(maxZoom, pinchStart.zoom * (distance / pinchStart.distance))
+			);
 			focusDataAtScreen(pinchStart.focalX, pinchStart.focalY, mid.x, mid.y);
 			moved = true;
-			hover = null;
 			scheduleFrame();
 			return;
 		}
@@ -624,14 +529,8 @@
 			moved = moved || Math.hypot(dx, dy) > 4;
 			view.panX = dragStart.panX + dx / (scale * view.zoom);
 			view.panY = dragStart.panY - dy / (scale * view.zoom);
-			hover = null;
 			scheduleFrame();
 			return;
-		}
-		const p = nearest(e.clientX - rect.left, e.clientY - rect.top);
-		if (p !== hover) {
-			hover = p;
-			scheduleFrame();
 		}
 	}
 
@@ -645,9 +544,10 @@
 		pinchStart = null;
 		dragging = activePointers.size === 1;
 		const rect = canvas.getBoundingClientRect();
-		const p = nearest(e.clientX - rect.left, e.clientY - rect.top);
-		if (!moved && p) selected = p;
+		if (!moved && !dragging && e.type === 'pointerup')
+			chooseAt(e.clientX - rect.left, e.clientY - rect.top);
 		if (dragging) {
+			moved = true;
 			const remaining = [...activePointers.values()][0];
 			dragStart = {
 				x: remaining.x + rect.left,
@@ -659,452 +559,351 @@
 		scheduleFrame();
 	}
 
-	function handleKey(e: KeyboardEvent) {
-		if (e.key === 'Escape') { e.preventDefault(); onClose(); }
-		if (e.key === '0') {
-			view = { zoom: 1, panX: 0, panY: 0 };
-			scheduleFrame();
-		}
-	}
-
 	function resize() {
-		if (!canvas?.parentElement) return;
-		const rect = canvas.parentElement.getBoundingClientRect();
+		const rect = canvas.getBoundingClientRect();
 		W = rect.width;
 		H = rect.height;
 		dpr = Math.min(window.devicePixelRatio || 1, 2);
 		canvas.width = W * dpr;
 		canvas.height = H * dpr;
-		canvas.style.width = `${W}px`;
-		canvas.style.height = `${H}px`;
 		updateScale();
 		scheduleFrame();
+	}
+
+	function handleKey(e: KeyboardEvent) {
+		if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.key === '0') home();
+		if (e.key === '+' || e.key === '=') zoom(2);
+		if (e.key === '-') zoom(0.5);
+		if (e.key === 'Escape' && (selected || region || topic)) {
+			e.preventDefault();
+			back();
+		}
 	}
 
 	onMount(() => {
 		bounds = computeBounds();
 		resize();
-		const cluster = atlas.clusters_fine.find(c => c.id === initialCluster);
-		if (typeof cluster?.x === 'number' && typeof cluster.y === 'number' && scale > 0) {
-			view.zoom = 4.2;
-			focusDataAtScreen(cluster.x, cluster.y, W / 2, H / 2);
-		}
+		const startTopic = topics.find((c) => c.id === initialCluster);
+		const startRegion = regions.find((c) => c.id === initialRegion);
+		if (startTopic) chooseTopic(startTopic);
+		else if (startRegion) chooseRegion(startRegion);
 		ro = new ResizeObserver(resize);
-		if (canvas?.parentElement) ro.observe(canvas.parentElement);
+		ro.observe(canvas);
 		window.addEventListener('keydown', handleKey);
 	});
-
+	$effect(() => {
+		const loaded = full;
+		untrack(() => {
+			if (!canvas) return;
+			bounds = computeBounds();
+			updateScale();
+			const active = topic ?? region;
+			if (loaded && active && placed(active)) focusDataAtScreen(active.x, active.y, W / 2, H / 2);
+			scheduleFrame();
+		});
+	});
 	onDestroy(() => {
 		ro?.disconnect();
-		activePointers.clear();
+		cancelAnimationFrame(frame);
 		window.removeEventListener('keydown', handleKey);
 	});
 </script>
 
 <div class="atlas-shell">
-	<canvas
-		bind:this={canvas}
-		onwheel={onWheel}
-		onpointerdown={onPointerDown}
-		onpointermove={onPointerMove}
-		onpointerup={onPointerUp}
-		onpointercancel={onPointerUp}
-		onpointerleave={() => {
-			if (!dragging && activePointers.size === 0) {
-				hover = null;
-				scheduleFrame();
-			}
-		}}
-	></canvas>
-
-	<header class="atlas-hud">
-		<div>
-			<div class="chrome">semantic atlas</div>
-			<div class="meta mono">
-				{atlas.points.length} points · {atlas.clusters_coarse.length} regions · {atlas.clusters_fine.length} clusters · {view.zoom.toFixed(1)}x
-				<br />Mapped {dated(atlas.generated_at)} · historical encounters retained
-			</div>
-		</div>
-		<button class="close chrome" onclick={onClose}>close<span class="esc-hint"> · esc</span></button>
+	<header>
+		<button aria-label="reset atlas" onclick={home}>memory atlas</button>
+		<button aria-label="zoom out" onclick={() => zoom(0.5)}>−</button>
+		<button aria-label="zoom in" onclick={() => zoom(2)}>+</button>
+		<button class="close" onclick={onClose}>close</button>
 	</header>
-
-	<div class="legend" aria-label="atlas point kinds">
-		{#each Object.entries(palette).filter(([kind]) => kind !== 'other') as [kind, swatch]}
-			<div class="legend-item">
-				<span class={`dot glyph-${kind}`} style={`--dot: ${swatch.core}`}></span>
-				<span>{pointKind(kind)}</span>
-			</div>
-		{/each}
+	<div class="plot">
+		<canvas
+			aria-label="memory map. use the list to browse regions, topics and records."
+			bind:this={canvas}
+			onwheel={onWheel}
+			onpointerdown={onPointerDown}
+			onpointermove={onPointerMove}
+			onpointerup={onPointerUp}
+			onpointercancel={onPointerUp}
+		></canvas>
 	</div>
-
-	{#if hover || selected}
-		{@const p = hover ?? selected}
-		{#if p}
+	<section bind:this={panel} class="panel" aria-label="atlas details">
+		<div class="panel-head">
+			{#if region || topic || selected}
+				<button class="back" onclick={back}
+					>‹ {selected && topic
+						? 'topic'
+						: (topic || selected) && region
+							? 'region'
+							: 'all regions'}</button
+				>
+			{:else}
+				<span>{regions.length} regions · {topics.length} topics</span>
+			{/if}
+			{#if selected}<button onclick={home}>all regions</button>{:else if !full}
+				<button disabled={loading} onclick={loadRecords}
+					>{loading ? 'loading…' : failed ? 'retry' : 'load records'}</button
+				>
+			{:else}<span>{atlas.points.length.toLocaleString()} records</span>{/if}
+		</div>
+		{#if failed}<p role="alert">records unavailable. the topic map is still available.</p>{/if}
+		{#if selected}
+			{@const p = selected}
 			{@const links = pointLinks(p)}
-			{@const neighbors = (p.neighbor_ids as string[] | undefined)?.filter((id) => atlasById.has(id)).slice(0, 5) ?? []}
+			{@const neighbors =
+				(p.neighbor_ids as string[] | undefined)?.filter((id) => atlasById.has(id)).slice(0, 5) ?? []}
 			<div class="readout">
-				<div class="readout-top">
-					<div class="readout-kind chrome">{pointKind(p.kind)}</div>
-					{#if selected === p}
-						<div class="selected-mark chrome">selected</div>
-					{/if}
-				</div>
-				<div class="readout-title">{p.label ?? p.id ?? 'untitled point'}</div>
-				<div class="readout-meta mono">
-					{#if p.promotion_status}{relationship(p.promotion_status)} · {/if}
-					{#if p.cluster_coarse != null}region {p.cluster_coarse}{/if}
-					{#if p.cluster_fine != null} · cluster {p.cluster_fine}{/if}
-				</div>
-				<div class="readout-meta mono">
-					Recorded {dated(p.created_at)}
-					{#if p.updated_at && p.updated_at !== p.created_at}<br />Updated {dated(p.updated_at)}{/if}
-					{#if p.memory_status}<br />Memory status: {p.memory_status}{/if}
-					{#if p.supersedes}<br />Replaces {p.supersedes} · earlier revision retained in memory{/if}
-				</div>
-				<div class="readout-id mono">{pointFingerprint(p)}</div>
-				{#if p.tags?.length}
-					<div class="readout-tags mono">{p.tags.slice(0, 6).join(' · ')}</div>
-				{/if}
-				{#if links.length}
-					<div class="link-row">
-						{#each links as link (link.href)}
-							<a class="source-link" href={link.href} target="_blank" rel="noreferrer">
-								<span>{link.label}</span>
-								<small>{link.note}</small>
-							</a>
-						{/each}
-					</div>
+				<h2 tabindex="-1" style:color={atlasPalette[p.kind ?? 'other']?.core}>{pointKind(p.kind)}</h2>
+				<p class="title">{p.label || p.id || 'untitled record'}</p>
+				{#each links as link}
+					<a href={link.href} target="_blank" rel="noreferrer"
+						>{link.label} ↗ <small>{link.note}</small></a
+					>
 				{:else}
-					<div class="private-note">private memory point · no public entity link</div>
-				{/if}
-				{#each questions.filter(q => q.atlas_cluster_fine === p.cluster_fine) as question (question.id)}
-					<a class="source-link" href={'/research?question=' + encodeURIComponent(question.id)} onclick={onClose}>
-						<small>Question in this cluster</small><span>{question.title}</span>
-					</a>
+					<p>private memory · no public link</p>
+				{/each}
+				{#key p.id}<details>
+						<summary>record details</summary>
+						<p>recorded {dated(p.created_at)}</p>
+						{#if p.updated_at && p.updated_at !== p.created_at}<p>updated {dated(p.updated_at)}</p>{/if}
+						{#if p.memory_status}<p>status · {p.memory_status}</p>{/if}
+						{#if p.supersedes}<p>replaces {p.supersedes} · earlier revision retained</p>{/if}
+						{#if p.promotion_status}<p>{relationship(p.promotion_status)}</p>{/if}
+						<p>{pointFingerprint(p)}</p>
+						{#if p.tags?.length}<p>{p.tags.join(' · ')}</p>{/if}
+					</details>{/key}
+				{#each questions.filter((q) => q.atlas_cluster_fine === p.cluster_fine) as q}
+					<a href={'/research?question=' + encodeURIComponent(q.id)} onclick={onClose}
+						>related question · {q.title}</a
+					>
 				{/each}
 				{#if neighbors.length}
-					<div class="neighbors">
-						<div class="chrome neighbor-label">nearby</div>
-						<div class="neighbor-row">
-							{#each neighbors as id}
-								<button class="neighbor-chip" onclick={() => selectNeighbor(id)}>
-									{atlasById.get(id)?.kind ?? 'point'}
-								</button>
-							{/each}
-						</div>
-					</div>
+					<h3>nearby</h3>
+					{#each neighbors as id}
+						{@const neighbor = atlasById.get(id)!}
+						<button class="item" onclick={() => choosePoint(neighbor)}>
+							<span>{neighbor.label || pointKind(neighbor.kind)}</span>
+						</button>
+					{/each}
 				{/if}
 			</div>
+		{:else}
+			<h2 tabindex="-1">{topic?.label || region?.label || 'all regions'}</h2>
+			{#if !topic && !region}
+				<p>
+					{(atlas.point_count ?? atlas.points.length).toLocaleString()} records · mapped {new Date(
+						atlas.generated_at
+					).toLocaleDateString()}
+				</p>
+			{:else if topic}
+				<p>{topic.count} records · {region?.label ?? 'no parent region'}</p>
+			{:else}
+				<p>{region?.count} records · {children.length} topics</p>
+			{/if}
+			{#if !topic}
+				{#each region ? children : regions as group}
+					<button class="item" onclick={() => (region ? chooseTopic(group) : chooseRegion(group))}>
+						<i style:background={tint(region?.id ?? group.id)}></i>
+						<span>{group.label || 'unnamed group'}</span><small>{group.count?.toLocaleString()}</small>
+					</button>
+				{/each}
+			{/if}
+			{#if full}
+				<h3>records</h3>
+				<input
+					type="search"
+					placeholder="find a record"
+					aria-label="find a record"
+					bind:value={query}
+					oninput={() => (limit = 20)}
+				/>
+				{#each matches.slice(0, limit) as record}
+					<button class="item" onclick={() => choosePoint(record)}>
+						<i style:background={atlasPalette[record.kind ?? 'other']?.core}></i>
+						<span>{record.label || record.id}</span>
+					</button>
+				{:else}<p>no matching records</p>{/each}
+				{#if matches.length > limit}<button onclick={() => (limit += 20)}>more records</button>{/if}
+			{:else if topic && nearby.length}
+				<h3>nearby topics</h3>
+				{#each nearby as group}
+					<button class="item" onclick={() => chooseTopic(group)}>
+						<span>{group.label || 'unnamed topic'}</span><small>{group.count?.toLocaleString()}</small>
+					</button>
+				{/each}
+			{/if}
 		{/if}
-	{/if}
+	</section>
 </div>
 
 <style>
 	.atlas-shell {
-		position: fixed;
+		position: absolute;
 		inset: 0;
-		z-index: 70;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) clamp(320px, 31vw, 460px);
+		grid-template-rows: auto minmax(0, 1fr);
 		background: #000;
 		color: var(--text);
-		overflow: hidden;
-		overscroll-behavior: none;
+		font: 1rem/1.45 var(--font-content);
+		padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+			env(safe-area-inset-left);
 	}
-
+	header,
+	.panel-head {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+	header {
+		grid-column: 1/-1;
+		padding: 5px 14px;
+		border-bottom: 1px solid #22252a;
+	}
+	header button:first-child {
+		margin-right: auto;
+		color: var(--text);
+	}
+	header button:not(:first-child, :last-child) {
+		font-size: 1.35rem;
+	}
+	button,
+	a,
+	summary {
+		min-width: 44px;
+		min-height: 44px;
+		color: var(--scan-hot);
+		font: inherit;
+	}
+	a,
+	summary {
+		display: block;
+		padding: 11px 0;
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+	summary {
+		display: list-item;
+	}
+	.plot {
+		position: relative;
+		min-height: 0;
+		min-width: 0;
+	}
 	canvas {
 		display: block;
 		width: 100%;
 		height: 100%;
-		cursor: grab;
 		touch-action: none;
+		cursor: grab;
 	}
-
 	canvas:active {
 		cursor: grabbing;
 	}
-
-	.atlas-hud {
-		position: absolute;
-		top: 18px;
-		left: 20px;
-		right: 20px;
-		display: flex;
-		align-items: flex-start;
+	.panel {
+		min-width: 0;
+		min-height: 0;
+		overflow: auto;
+		overflow-wrap: anywhere;
+		overscroll-behavior: contain;
+		background: #0b0d11;
+		padding: 0 20px 24px;
+		scroll-padding-block: 58px 12px;
+	}
+	.panel-head {
+		position: sticky;
+		top: 0;
+		background: #0b0d11;
+		z-index: 1;
 		justify-content: space-between;
-		gap: 18px;
-		pointer-events: none;
-	}
-
-	.atlas-hud > * {
-		pointer-events: auto;
-	}
-
-	.chrome {
-		font-family: var(--font-chrome);
-
-		color: var(--scan-hot);
-		font-size: 11px;
-	}
-
-	.meta {
-		margin-top: 4px;
-		color: var(--scan-mid);
-		font-size: 11px;
-	}
-
-	.close {
-		padding: 7px 10px;
-		border: 0;
-		background: rgba(7, 9, 15, 0.74);
-		color: var(--scan-hot);
-		cursor: pointer;
-	}
-
-	.legend,
-	.readout {
-		position: absolute;
-		border: 1px solid rgba(74, 139, 154, 0.28);
-		background: rgba(4, 7, 12, 0.74);
-		backdrop-filter: blur(10px);
-	}
-
-	.legend {
-		left: 20px;
-		bottom: 18px;
-		display: flex;
+		min-height: 48px;
 		flex-wrap: wrap;
-		gap: 8px 12px;
-		max-width: min(620px, calc(100vw - 40px));
-		padding: 10px 12px;
 		color: var(--text-dim);
-		font-size: 10px;
+		font-size: 0.9rem;
 	}
-
-	.legend-item {
+	h2,
+	h3,
+	p {
+		margin: 0 0 0.65rem;
+	}
+	h2 {
+		font-size: 1.18rem;
+		font-weight: 550;
+	}
+	h3 {
+		margin-top: 1rem;
+		font-size: 1rem;
+	}
+	p,
+	small {
+		font-size: 0.9rem;
+		color: var(--text-dim);
+	}
+	.title {
+		white-space: pre-wrap;
+		color: var(--text);
+		font-size: 1rem;
+		line-height: 1.55;
+	}
+	.item {
+		width: 100%;
 		display: flex;
+		gap: 10px;
 		align-items: center;
-		gap: 6px;
-		white-space: nowrap;
+		text-align: left;
+		padding: 10px 0;
+		color: var(--text);
+		border-top: 1px solid #26282c;
 	}
-
-	.dot {
-		position: relative;
+	.item:hover {
+		color: var(--scan-hot);
+	}
+	.item span {
+		flex: 1;
+		min-width: 0;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
+	.item i {
+		flex: none;
 		width: 7px;
 		height: 7px;
 		border-radius: 50%;
-		background: var(--dot);
-		box-shadow: 0 0 10px var(--dot);
 	}
-
-	.glyph-observation {
-		border-radius: 1px;
-		transform: rotate(45deg);
+	.item small {
+		font-variant-numeric: tabular-nums;
 	}
-
-	.glyph-interaction,
-	.glyph-handle-engaged {
+	input {
+		width: 100%;
+		min-width: 0;
+		min-height: 44px;
+		color: inherit;
+		padding: 8px;
 		background: transparent;
-		border: 1px solid var(--dot);
-	}
-
-	.glyph-summary,
-	.glyph-goal {
-		clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-	}
-
-	.glyph-episodic {
-		clip-path: polygon(50% 0, 100% 100%, 0 100%);
-	}
-
-	.glyph-post {
-		clip-path: polygon(0 70%, 100% 20%, 66% 100%);
-	}
-
-	.glyph-note,
-	.glyph-blog {
-		border-radius: 0;
-	}
-
-	.glyph-url {
-		width: 9px;
-		height: 1px;
-		border-radius: 0;
-	}
-
-	.readout {
-		right: 20px;
-		bottom: 18px;
-		width: min(440px, calc(100vw - 40px));
-		padding: 14px 16px;
-	}
-
-	.readout-top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-	}
-
-	.readout-kind {
-		font-size: 9px;
-		color: var(--text-dim);
-	}
-
-	.selected-mark {
-		color: var(--scan-mid);
-		font-size: 8px;
-	}
-
-	.readout-title {
-		margin-top: 6px;
-		font-size: 14px;
-		line-height: 1.45;
-		color: var(--text);
-	}
-
-	.readout-meta,
-	.readout-tags,
-	.readout-id {
-		margin-top: 8px;
-		color: var(--scan-mid);
-		font-size: 10px;
-	}
-
-	.readout-id {
-		color: var(--text-dim);
-		word-break: break-word;
-	}
-
-	.link-row {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
-		gap: 8px;
-		margin-top: 13px;
-	}
-
-	.source-link {
-		display: grid;
-		gap: 2px;
-		padding: 9px 10px;
-		border: 1px solid rgba(224, 144, 96, 0.34);
-		background:
-			linear-gradient(180deg, rgba(224, 144, 96, 0.1), rgba(4, 7, 12, 0.34)),
-			rgba(4, 7, 12, 0.55);
-		color: var(--scan-hot);
-		text-decoration: none;
-
-		font-family: var(--font-chrome);
-		font-size: 10px;
-	}
-
-	.source-link small {
-		color: var(--text-dim);
-		font-family: var(--font-content);
-		font-size: 10px;
-		letter-spacing: 0;
-		text-transform: none;
-	}
-
-	.private-note {
-		margin-top: 12px;
-		padding-left: 10px;
-		border-left: 1px solid rgba(126, 192, 212, 0.42);
-		color: var(--text-dim);
-		font-size: 11px;
-	}
-
-	.neighbors {
-		margin-top: 13px;
-	}
-
-	.neighbor-label {
-		color: var(--text-dim);
-		font-size: 8px;
-	}
-
-	.neighbor-row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		margin-top: 7px;
-	}
-
-	.neighbor-chip {
-		padding: 6px 8px;
-		border: 1px solid rgba(74, 139, 154, 0.28);
-		background: rgba(7, 12, 18, 0.58);
-		color: var(--scan-mid);
+		border: 1px solid #555;
+		margin-bottom: 10px;
 		font: inherit;
-		font-size: 10px;
-
-		cursor: pointer;
 	}
-
-	@media (max-width: 760px) {
-		.atlas-hud {
-			top: max(10px, env(safe-area-inset-top));
-			left: 10px;
-			right: 10px;
-			align-items: center;
-			gap: 10px;
+	@media (max-width: 760px) and (orientation: portrait) {
+		.atlas-shell {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: auto minmax(0, 1fr) 43%;
 		}
-
-		.chrome {
-			font-size: 10px;
-
+		.panel {
+			border-radius: 18px 18px 0 0;
+			padding-inline: 16px;
 		}
-
-		.meta {
-			font-size: 10px;
-			max-width: calc(100vw - 108px);
-			white-space: normal;
-			overflow: hidden;
-			line-height: 1.3;
+	}
+	@media (max-width: 760px) and (orientation: landscape) {
+		.atlas-shell {
+			grid-template-columns: minmax(0, 1fr) 46%;
 		}
-
-		.close {
-			min-width: 44px;
-			min-height: 44px;
-			padding: 6px 9px;
-		}
-
-		.esc-hint {
-			display: none;
-		}
-
-		.legend {
-			left: 10px;
-			right: 10px;
-			bottom: max(10px, env(safe-area-inset-bottom));
-			max-width: none;
-			flex-wrap: nowrap;
-			overflow-x: auto;
-			overflow-y: hidden;
-			padding: 8px 10px;
-			scrollbar-width: none;
-			-webkit-overflow-scrolling: touch;
-		}
-
-		.legend::-webkit-scrollbar {
-			display: none;
-		}
-
-		.readout {
-			left: 10px;
-			right: 10px;
-			bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
-			width: auto;
-			max-height: min(42vh, 310px);
-			overflow: auto;
-			padding: 12px 13px;
-		}
-
-		.readout-title {
-			font-size: 13px;
-			line-height: 1.35;
-		}
-
-		.link-row {
-			grid-template-columns: 1fr 1fr;
+		.panel {
+			padding-inline: 12px;
 		}
 	}
 </style>

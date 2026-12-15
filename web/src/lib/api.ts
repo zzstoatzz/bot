@@ -1,3 +1,4 @@
+import { decodeAtlas } from './atlas-decode';
 import { sharedRead } from './reads';
 // Typed API client surface. Three backends:
 //   1. phi's own bot endpoints (relative URLs: /api/activity, /health)
@@ -148,10 +149,25 @@ export async function getAtlas(signal?: AbortSignal): Promise<Atlas | null> {
 	const res = await fetch('/api/atlas', { signal });
 	if (res.status === 404) return null;
 	if (!res.ok) throw new Error(`atlas: ${res.status}`);
-	return await res.json();
+	return decodeAtlas(res, signal);
 }
 
 export const getAtlasPreview = sharedRead(async (): Promise<AtlasPreview | null> => {
+	try {
+		const response = await fetch('/memory-index');
+		if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+			const index = await response.json();
+			if (index.clusters_coarse?.length && Array.isArray(index.clusters_fine)) {
+				return {
+					index: { ...index, points: [] },
+					record_cid: index.record_cid, generated_at: index.generated_at,
+					point_count: index.point_count, group_count: index.clusters_coarse.length, dots: []
+				};
+			}
+		}
+	} catch {
+		// The bundled FastAPI site can serve the older preview without the edge index.
+	}
 	const res = await fetch('/api/atlas/preview');
 	if (res.status === 404) return null;
 	if (!res.ok) throw new Error(`atlas preview: ${res.status}`);

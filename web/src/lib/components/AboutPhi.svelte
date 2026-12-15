@@ -104,7 +104,7 @@
 		</div>
 		<section id="detail" aria-label={view}>
 			{#if view === 'memory'}
-				<p>Phi keeps private notes and a public library on <ServiceLink name="Semble" />. nearby dots represent related memories.</p>
+				<p>Phi groups related memories into topics. the map shows how those topics cluster into regions.</p>
 				<MemorySummary />
 				<a class="more" href="/diagnostic">explore her sources</a>
 			{:else if view === 'tools'}

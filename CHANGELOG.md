@@ -6,6 +6,14 @@ The first versioned build ran the previous checkout’s script after fetching
 the new Dockerfile. When deployment logic changes, hand off to the checked-out
 script at the selected commit before building.
 
+## 2026-12-15 — browse Phi’s memory by region and topic
+
+The map used to download every record to explore a few groups and could clip
+the selected record at the edge of the screen. Start with a compact index,
+keep details in a scrollable pane and decode records on demand. The memory
+summary now shows the largest regions. Service links use local marks and
+identify the library by its domain, semble.so.
+
 ## 2026-12-15 — trace a run to its source
 
 Phi could read the latest code while an earlier release was running.

@@ -56,12 +56,18 @@ Before reshaping a surface, inspect the existing implementations:
   context around it. Pensieve’s `src/public/style.css` is another reference for
   restrained controls and full-width mobile detail.
 
-Home and Research draw up to 600 real projected positions from
-`/api/atlas/preview`. The record and group totals describe the published
-atlas. On Home, touch, hover or move the lens with arrow keys to magnify
-nearby dots and count the types in that part of the sample. Research keeps
-its type filters and question ring. Both open the full map in place and
-cancel its request on close. The full map is reused for the same generation.
+Home and Research show the three largest regions by record count. The web
+Worker caches the public cluster tables at `/memory-index` for five minutes,
+reusing an edition by CID for a day. On a miss it reads the public atlas
+through the start of the points array and checks the publication timestamp.
+The original preview remains a fallback when the index is unavailable.
+
+Select a region to explore topics or use the list beside the map (below it
+on phones). Zoom reveals topic labels, then individual points after loading
+records. Records decode in a dedicated worker. Closing cancels the download.
+A matching generation can be reopened without another download. Escape
+backs out one level and 0 resets the view. Service marks come from the sites
+linked in `web/src/lib/services.ts` and ship with the frontend.
 
 The navigation health indicator and visible sections refresh while the tab
 is in view. The public override banner still checks once a minute while

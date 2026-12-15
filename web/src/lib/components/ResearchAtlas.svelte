@@ -21,7 +21,7 @@
 		docket: Docket | null;
 		atlasStatus: string;
 		docketStatus: string;
-		onExplore: (cluster?: number) => void;
+		onExplore: (cluster?: number, region?: number) => void;
 	} = $props();
 
 	let showQuestions = $state(false);
@@ -67,11 +67,11 @@
 		current ?? (saved?.candidate.id === questionId ? saved.candidate : null),
 	);
 	const edition = $derived(current ? docket : saved);
-	const center = $derived(
+	const topic = $derived(
 		selected &&
 			preview?.record_cid &&
 			preview.record_cid === edition?.atlas_record_cid
-			? preview.centers?.[selected.atlas_cluster_fine]
+			? selected.atlas_cluster_fine
 			: undefined,
 	);
 
@@ -94,7 +94,7 @@
 	}
 
 	function recordKind(uri: string, fallback: string) {
-		if (uri.includes('/network.cosmik.card/')) return 'Semble card';
+		if (uri.includes('/network.cosmik.card/')) return 'semble.so card';
 		if (uri.includes('/app.greengale.document/')) return 'Blog entry';
 		return fallback;
 	}
@@ -207,17 +207,7 @@
 			<div use:whileVisible={{read: readPreview, interval: 300_000}}>
 			{#if preview}
 				<h3>memory map</h3>
-				<AtlasPreview
-					{preview}
-					{center}
-					onclick={() =>
-						onExplore(center ? selected?.atlas_cluster_fine : undefined)}
-				/>
-				{#if selected}<small
-						>{center
-							? 'the ring marks this question’s cluster.'
-							: 'this question has no matching position on the current map.'}</small
-					>{/if}
+				<AtlasPreview {preview} {topic} onclick={onExplore} />
 			{:else}<p role="status">
 					{atlasStatus === 'loading'
 						? 'loading map…'

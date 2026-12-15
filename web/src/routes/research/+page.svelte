@@ -96,7 +96,7 @@
 <main class="reading-page mind">
 	<div class="reading-inner">
 		<ResearchAtlas {readQuestions} {readPreview} {preview} {docket} atlasStatus={states.atlas} docketStatus={states.docket}
-			onExplore={cluster => viewer.open(cluster)} />
+			onExplore={(topic, region) => viewer.open(topic, region)} />
 
 		{#if states.docket !== 'loading'}
 		<div class="mind-layout">

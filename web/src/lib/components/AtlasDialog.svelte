@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { getAtlas, getResearch } from '$lib/api';
+	import { getAtlas, getAtlasPreview, getResearch } from '$lib/api';
 	import type { Atlas, Docket } from '$lib/types';
 	import { atlasOpenDecision, atlasFetchState, type AtlasPreview } from '$lib/atlas-preview';
-	import MemoryLens from './MemoryLens.svelte';
 
-	let { preview, docket, onClose }: {
+	let {
+		preview,
+		docket,
+		onClose
+	}: {
 		preview: AtlasPreview | null;
 		docket?: Docket | null;
 		onClose?: () => void;
@@ -15,40 +18,72 @@
 	let related = $state.raw<Docket | null>(null);
 	let Overlay = $state.raw<typeof import('./AtlasOverlay.svelte').default>();
 	let request: AbortController | undefined;
+	let region = $state<number>();
+	let full = $state(false);
+	let loading = $state(false);
 	let cluster = $state<number>();
 	let failed = $state(false);
-	let visible = $state(false);
+
 	let ready = $state(false);
 	const questions = $derived(docket ?? related);
 
-	export async function open(initialCluster?: number) {
+	export async function open(initialCluster?: number, initialRegion?: number) {
 		cluster = initialCluster;
+		region = initialRegion;
 		failed = false;
-		visible = true;
+
 		dialog.showModal();
-		if (Overlay && atlasOpenDecision(atlas, preview) === 'reuse') {
-			ready = true;
-			return;
-		}
+		request?.abort();
 		const controller = new AbortController();
 		request = controller;
 		const { signal } = controller;
 		try {
-			const [data, component] = await Promise.all([getAtlas(signal), import('./AtlasOverlay.svelte')]);
+			const [summary, component] = await Promise.all([
+				preview ?? getAtlasPreview().catch(() => null),
+				import('./AtlasOverlay.svelte')
+			]);
 			if (signal.aborted) return;
-			failed = atlasFetchState(data) === 'failed';
-			if (!data) return;
-			atlas = data;
 			Overlay = component.default;
-			ready = true;
+			if (atlasOpenDecision(atlas, summary) !== 'reuse') {
+				atlas = summary?.index ?? null;
+				full = false;
+			}
+			if (!atlas) await loadRecords();
+			if (!signal.aborted) ready = !!atlas;
 		} catch {
 			if (!signal.aborted) failed = true;
 		}
 	}
 
+	async function loadRecords() {
+		if (full || loading || !request) return;
+		const { signal } = request;
+		loading = true;
+		failed = false;
+		try {
+			const data = await getAtlas(signal);
+			if (signal.aborted) return;
+			failed = atlasFetchState(data) === 'failed';
+			if (data) {
+				atlas = data;
+				full = true;
+			}
+		} catch {
+			if (!signal.aborted) failed = true;
+		} finally {
+			if (!signal.aborted) loading = false;
+		}
+	}
+
 	let readingQuestions = false;
 	async function inspectCluster() {
-		if (readingQuestions || docket || !atlas?.record_cid || related?.atlas_record_cid === atlas.record_cid) return;
+		if (
+			readingQuestions ||
+			docket ||
+			!atlas?.record_cid ||
+			related?.atlas_record_cid === atlas.record_cid
+		)
+			return;
 		readingQuestions = true;
 		try {
 			related = await getResearch();
@@ -61,7 +96,7 @@
 
 	function close() {
 		request?.abort();
-		visible = false;
+		loading = false;
 		ready = false;
 		dialog.close();
 		onClose?.();
@@ -69,28 +104,71 @@
 	onDestroy(() => request?.abort());
 </script>
 
-<dialog bind:this={dialog} aria-label="Memory atlas" oncancel={e => { e.preventDefault(); close(); }}>
+<dialog
+	bind:this={dialog}
+	aria-label="Memory atlas"
+	oncancel={(e) => {
+		e.preventDefault();
+		close();
+	}}
+>
 	{#if ready && Overlay && atlas}
-		<Overlay {atlas} {inspectCluster}
-			questions={atlas.record_cid && atlas.record_cid === questions?.atlas_record_cid ? questions.candidates : []}
-			initialCluster={atlas.record_cid && atlas.record_cid === preview?.record_cid ? cluster : undefined}
-			onClose={close} />
+		{#key atlas.generated_at}
+			<Overlay
+				{atlas}
+				{inspectCluster}
+				{full}
+				{loading}
+				{failed}
+				{loadRecords}
+				initialRegion={atlas.generated_at === preview?.generated_at ? region : undefined}
+				questions={atlas.record_cid && atlas.record_cid === questions?.atlas_record_cid
+					? questions.candidates
+					: []}
+				initialCluster={atlas.record_cid && atlas.record_cid === preview?.record_cid
+					? cluster
+					: undefined}
+				onClose={close}
+			/>
+		{/key}
 	{:else}
 		<div class="waiting">
 			<button onclick={close}>close</button>
 			<p role="status">{failed ? 'couldn’t open the full atlas.' : 'opening the full atlas…'}</p>
-			{#if failed}<button onclick={() => open(cluster)}>try again</button>{/if}
-			{#if preview?.dots.length && visible}<MemoryLens {preview} large />{/if}
+			{#if failed}<button onclick={() => open(cluster, region)}>try again</button>{/if}
 		</div>
 	{/if}
 </dialog>
 
 <style>
 	dialog {
-		background: black; color: var(--text); padding: 0; border: none;
-		width: 100%; max-width: none; height: 100%; max-height: none; overscroll-behavior: contain;
+		background: black;
+		color: var(--text);
+		padding: 0;
+		border: none;
+		margin: 0;
+		overflow: hidden;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		max-height: none;
+		overscroll-behavior: contain;
 	}
-	dialog::backdrop { background: black; }
-	.waiting { margin: auto; max-width: 680px; padding: 5dvh 20px; font: 1rem/1.5 var(--font-content); }
-	button { min-height: 44px; color: var(--scan-hot); background: none; border: 0; font: inherit; padding: 0; }
+	dialog::backdrop {
+		background: black;
+	}
+	.waiting {
+		margin: auto;
+		max-width: 680px;
+		padding: 5dvh 20px;
+		font: 1rem/1.5 var(--font-content);
+	}
+	button {
+		min-height: 44px;
+		color: var(--scan-hot);
+		background: none;
+		border: 0;
+		font: inherit;
+		padding: 0;
+	}
 </style>
