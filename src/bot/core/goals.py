@@ -22,7 +22,7 @@ FIELD_CAPS = {
 
 
 async def list_goals(client: BotClient) -> list[dict]:
-    """Only active goals enter the tool and prompt."""
+    """Keep both actionable and paused goals available until retirement."""
     await client.authenticate()
     if not client.client.me:
         return []
@@ -129,7 +129,7 @@ async def update_goal_progress(
     current_state: str,
     next_step: str,
     last_step: str,
-    blocked_by: str = "",
+    blocked_by: str | None = None,
     evidence_uris: list[str] | None = None,
     progress_signal: str | None = None,
 ) -> str | None:
@@ -139,6 +139,9 @@ async def update_goal_progress(
     last step alone does not refresh the date of the saved state.
     """
     existing, cid = await get_goal(client, rkey)
+    blocked_by = (
+        (existing.get("blocked_by") or "") if blocked_by is None else blocked_by.strip()
+    )
     if (
         existing.get("current_state") == current_state
         and existing.get("next_step") == next_step

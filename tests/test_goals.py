@@ -135,3 +135,19 @@ async def test_progress_correction_is_written_once(change):
         is None
     )
     repo.put_record.assert_called_once()
+
+
+async def test_progress_edit_preserves_pause_until_explicitly_cleared():
+    existing = {
+        "title": "trading",
+        "description": "learn from settled rounds",
+        "blocked_by": "until an open round has contenders",
+        "evidence_uris": ["at://example/round/1"],
+    }
+    client = _client_with(existing)
+    repo = client.client.com.atproto.repo
+    await goals.update_goal_progress(client, "g", "corrected result", "wait", "checked")
+    data = repo.put_record.call_args.kwargs["data"]
+    assert data["swap_record"] == "cid"
+    assert data["record"].items() >= existing.items()
+    assert "retired_at" not in data["record"]

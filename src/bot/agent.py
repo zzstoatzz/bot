@@ -1129,9 +1129,10 @@ class PhiAgent:
             name="daily reflection",
             task=(
                 "end of day. post a reflection if you have one, or don't.\n\n"
-                "before posting, if today changed where a goal or interest "
-                "stands — what you did, where it is now, or the next step — "
-                "update one via update_goal_progress."
+                "Review your goals against today's evidence. Use update_goal_progress "
+                "for meaningful changes. Keep the next step concrete, pause work "
+                "that must wait with blocked_by, and clear it when verified. "
+                "If the goal itself needs changing, ask the operator privately."
             ),
             context_blocks=context_blocks,
         )
@@ -1164,9 +1165,11 @@ class PhiAgent:
             logger.warning(f"recent flow mentions fetch failed: {e}")
 
         task = (
-            "You have a moment to follow your own attention: a question, "
-            "a person, something you read, or a next step you want to take. "
-            "Read further where useful. At most one public composition "
+            "Start with your active goals and interests. What can move now, "
+            "given the evidence and your past decisions? If one must wait, "
+            "record what would unblock it and turn to another. If none is ready, "
+            "you can follow a question, read someone or rest. Private progress "
+            "counts. At most one public composition "
             "(a post or thread), or none."
         )
 
@@ -1366,7 +1369,12 @@ class PhiAgent:
         report = await chicken_report(scheduled=True)
         if report is None:
             return "No tradable round and no open positions."
-        return await self._run_scheduled(name=name, task=task, context_blocks=[report])
+        return await self._run_scheduled(
+            name=name,
+            task=task
+            + "\nIf trading is paused, verify the condition for resuming against this report before acting. Clear a resolved blocker via update_goal_progress.",
+            context_blocks=[report],
+        )
 
     async def process_chicken_precheck(self) -> str:
         """Review the market position at the externally scheduled pre-lock wake."""

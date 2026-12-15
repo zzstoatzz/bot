@@ -110,7 +110,9 @@ def _clamp(text: str, cap: int) -> str:
     return text[: cap - 1] + f"… [cut at {cap} chars — rewrite this field tighter]"
 
 
-def format_goals_block(goals: list[dict]) -> str:
+def format_goals_block(
+    goals: list[dict], *, include_paused_progress: bool = False
+) -> str:
     if not goals:
         return ""
     lines = [
@@ -123,16 +125,23 @@ def format_goals_block(goals: list[dict]) -> str:
             "Relative dates inside a saved note refer to when it was recorded.]"
         )
     ]
+    paused = []
     for g in goals:
         rkey = g.get("_rkey", "")
         rkey_part = f"[rkey {rkey}] " if rkey else ""
         kind = g.get("kind", "goal")
-        lines.append(f"- {rkey_part}{g.get('title', 'untitled')} ({kind})")
+        title = f"- {rkey_part}{g.get('title', 'untitled')} ({kind})"
+        blocker = (g.get("blocked_by") or "").strip()
+        recorded = g.get("last_step_at") or g.get("updated_at") or "undated"
+        if blocker:
+            paused.append(f"{title} — paused ({recorded}): {blocker}")
+            if not include_paused_progress:
+                continue
+        lines.append(f"{title} [paused]" if blocker else title)
         if g.get("description"):
             lines.append(f"  why: {g['description']}")
         if g.get("metabolism"):
             lines.append(f"  metabolism: {g['metabolism']}")
-        recorded = g.get("last_step_at") or g.get("updated_at") or "undated"
         if any(g.get(key) for key in (*FIELD_CAPS, "blocked_by", "evidence_uris")):
             lines.append(f"  Saved progress ({recorded})")
         for uri in g.get("evidence_uris") or []:
@@ -149,8 +158,13 @@ def format_goals_block(goals: list[dict]) -> str:
             )
         if last_step := g.get("last_step"):
             lines.append(f"    last step: {_clamp(last_step, FIELD_CAPS['last_step'])}")
-        if g.get("blocked_by"):
-            lines.append(f"    blocked: {g['blocked_by']}")
+        if blocker:
+            lines.append(f"    blocked: {blocker}")
+    if paused and not include_paused_progress:
+        lines.append(
+            "[PAUSED — leave these out of active work until new evidence meets the stated condition. Saved progress via list_goals.]"
+        )
+        lines.extend(paused)
     return "\n".join(lines)
 
 

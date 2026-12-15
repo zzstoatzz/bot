@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-15 — let blocked goals rest
+
+The trading goal kept suggesting an outage report after the market went quiet.
+Use the saved blocker as a pause. Keep the condition for returning in view and
+leave the old plan available on request. Cycles can turn to other goals while
+the existing market checks watch for activity.
+
 ## 2026-12-15 — distinguish delivered events from thread context
 
 Phi described earlier replies as part of a one-event batch. Show the actual

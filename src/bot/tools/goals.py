@@ -18,14 +18,14 @@ FIELD_CAPS = goals.FIELD_CAPS
 def register(agent):
     @agent.tool
     async def list_goals(ctx: RunContext[PhiDeps]) -> str:
-        """List your current goals with rkeys.
+        """Read full goal records including saved progress for paused work.
 
         Use the rkey when proposing an update to an existing goal."""
         try:
             items = await goals.list_goals(bot_client)
         except Exception:
             return "Goal records unavailable."
-        return format_goals_block(items) or "no goals set"
+        return format_goals_block(items, include_paused_progress=True) or "no goals set"
 
     @agent.tool(metadata={"operator_only": True})
     async def propose_goal_change(
@@ -135,11 +135,11 @@ def register(agent):
             ),
         ],
         blocked_by: Annotated[
-            str,
+            str | None,
             Field(
-                description="What prevents progress and what would unblock it. Empty clears the blocker."
+                description="Pause by naming the obstacle and observable condition for resuming. Omit to preserve. Send an empty string to resume after verifying the condition."
             ),
-        ] = "",
+        ] = None,
         evidence_uri: Annotated[
             str,
             Field(
@@ -162,7 +162,7 @@ def register(agent):
 
         Record the latest step, current state, next step, and progress measure.
         You may record or clear a blocker without approval. Name the dependency
-        and what would unblock it. Waiting is a valid next step. Stay within scope.
+        and what would unblock it. Paused work keeps its history. Stay within scope.
         Keep the measure consistent with cited evidence. Changes to title,
         description, metabolism, or kind require propose_goal_change.
 
