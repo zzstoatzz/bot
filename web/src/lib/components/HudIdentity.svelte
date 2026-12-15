@@ -37,7 +37,6 @@
 	<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true">
 		<ellipse cx="20" cy="20" rx="12" ry="10" stroke-width="2.4"/>
 		<path d="M20 2V38" stroke-width="2.4" stroke-linecap="round"/>
-		<circle cx="20" cy="20" r="18" opacity=".52" stroke-dasharray="19 9.27" transform="rotate(15 20 20)"/>
 	</svg>
 	<strong>Phi</strong>
 	<span><i style:color={status.color}></i>{status.label}</span>
@@ -56,33 +55,11 @@
 		min-height: 44px;
 	}
 	svg {
-		width: 35px;
-		color: #8cefff;
-		filter: drop-shadow(0 0 6px #66daff66);
+		width: 30px; color: #dbf6ff;
 	}
-	strong {
-		font: 600 24px var(--font-chrome);
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-	}
-	span {
-		margin-left: 13px;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		gap: 6px;
-		font: 12px var(--font-content);
-		color: #abc6d7;
-	}
-	i {
-		width: 4px;
-		height: 11px;
-		transform: skewX(-22deg);
-		background: currentColor;
-		box-shadow:
-			-6px 0 currentColor,
-			-12px 0 currentColor,
-			0 0 8px currentColor;
-	}
+	strong { font-size: 21px; font-weight: 500; letter-spacing: -.04em; }
+	span { margin-left: 6px; gap: 6px; font-size: 13px; color: #abc6d7; }
+	i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
 	@media (max-width: 930px) and (min-width: 761px) {
 		span {
 			display: none;

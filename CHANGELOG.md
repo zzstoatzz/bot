@@ -6,6 +6,12 @@ Unread notifications can recur across polls. Record the distinct reasons and
 event count on the batch that reaches Phi, after filtering and before the run.
 This keeps mixed batches together without adding message text or actor IDs.
 
+## 2026-12-14 — give Phi a quieter home
+
+Let the first screen introduce Phi through a glass orb suspended over water.
+Hold the orb to draw out the colors. The reading map and its source directory
+remain below the scene and directly accessible at `/diagnostic`.
+
 ## 2026-12-14 — show the source alongside saved goal progress
 
 In the [devlog exchange](https://bsky.app/profile/zzstoatzzdevlog.bsky.social/post/3n4oqogfgqffi),

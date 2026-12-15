@@ -1,8 +1,17 @@
 <script lang="ts">
-	import Visor from './Visor.svelte';
+	import Lagoon from './Lagoon.svelte';
+	import { page } from '$app/state';
 	import { channels, sourceNames, linkedChannels } from '$lib/discovery';
 
 	import { onMount } from 'svelte';
+	let { home = false } = $props();
+	let panel: HTMLElement;
+	let reading: HTMLDivElement;
+
+	$effect(() => {
+		if (home) panel.scrollTop = page.url.hash === '#reading' ? reading.offsetTop : 0;
+	});
+
 	type MapData = { checked_at: string | null; sources: Record<string, string> };
 	let data = $state<MapData | null>(null);
 	let failed = $state(false);
@@ -60,7 +69,7 @@
 		const target = 300 + (y - 300) * 0.37;
 		const start = left ? 0 : 1000;
 		const sign = left ? 1 : -1;
-		return `M${start},${y} H${start+sign*90} L${start+sign*(90+Math.abs(y-target))},${target} H${start+sign*410}`;
+		return `M${start},${y} C${start+sign*290},${y} ${start+sign*240},${target} 500,300`;
 	}
 </script>
 
@@ -79,10 +88,19 @@
 	</button>
 {/snippet}
 
-<main class="discovery">
-	<div class="surface">
+<main class="discovery" bind:this={panel}>
+	{#if home}
+		<section class="lagoon">
+			<Lagoon />
+			<div class="caption">
+				<h1>Phi</h1>
+				<a href="#reading">How Phi reads <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="m2 2 7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a>
+			</div>
+		</section>
+	{/if}
+	<div class="surface" id="reading" bind:this={reading}>
 		<div class="heading">
-			<h1>How Phi reads</h1>
+			<h2>How Phi reads</h2>
 			<p>Choose a source or destination to follow a possible path.</p>
 		</div>
 		<div class="chart">
@@ -101,7 +119,7 @@
 				<h2>Discover</h2>
 				{#each inputs as _,i}{@render channel(i)}{/each}
 			</div>
-			<button class="core" title="How Phi investigates" onclick={()=>selected=6} aria-pressed={selected===6} aria-label="How Phi investigates"><Visor {selected} /></button>
+			<button class="core" title="How Phi investigates" onclick={()=>selected=6} aria-pressed={selected===6} aria-label="How Phi investigates">Φ</button>
 			<div class="stack outgoing" role="group" aria-label="Destinations">
 				<h2>Keep or share</h2>
 				{#each outputs as _,i}{@render channel(i+7)}{/each}
@@ -142,152 +160,33 @@
 
 <style>
 	.discovery {
-		position: absolute;
-		inset: 0;
-		overflow: auto;
-		padding: clamp(98px, 12vh, 146px) 5% 48px;
-		scrollbar-width: thin;
+		position: absolute; inset: 0; overflow: auto; scrollbar-width: none;
+		background: #030710; font-family: system-ui, sans-serif;
 	}
-	.surface {
-		width: min(1060px, 100%);
-		margin: auto;
+	.lagoon { position: relative; container-type: size; height: 100%; min-height: 490px; }
+	.caption {
+		position: absolute; z-index: 2; inset: auto 0 5%; text-align: center;
 	}
-	h1,
-	h2,
-	p {
-		margin: 0;
-		font-weight: 400;
+	h1, h2, p { margin: 0; font-weight: 400; }
+	h1 { font: 300 clamp(40px, 7cqh, 72px)/1.2 system-ui, sans-serif; letter-spacing: -.055em; }
+	.caption a { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: #ccdfed; }
+	.surface { width: min(980px, 92%); margin: auto; min-height: 100%; padding: calc(var(--chrome-top) + 24px) 0 52px; }
+	.heading { text-align: center; }
+	.heading h2 { font-size: clamp(26px, 3vw, 40px); letter-spacing: -.04em; }
+	.heading p { color: #aec1d2; margin-top: 6px; }
+	.chart { position: relative; display: flex; align-items: center; justify-content: space-between;
+		height: clamp(290px, 40vh, 400px); margin: 45px 0 20px; --side: 23%; }
+	.stack { position: relative; width: var(--side); height: 100%; display: grid; align-items: center; }
+	.stack h2 { position: absolute; top: -22px; left: 14px; font-size: 13px; color: #92b6cd; }
+	.channel, .core {
+		background: #030710; border: none; display: flex; align-items: center;
+		color: #afc3d4; font: inherit; letter-spacing: normal; text-transform: none;
 	}
-	.heading {
-		text-align: center;
-	}
-	h1 {
-		font-size: clamp(32px, 3.4vw, 56px);
-		line-height: 1.1;
-		font: 600 clamp(24px, 3vw, 42px)/1.12 var(--font-chrome);
-		text-transform: uppercase;
-		letter-spacing: 0.085em;
-		text-shadow: 0 0 18px #55d5ff80;
-		color: #f1fbff;
-	}
-	.heading p {
-		font-size: 14px;
-		color: #a7c4d8;
-		margin-top: 10px;
-	}
-	.chart {
-		position: relative;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		height: clamp(342px, 47vh, 530px);
-		margin: 34px 0 18px;
-		--side: 21%;
-	}
-	.stack {
-		position: relative;
-		width: var(--side);
-		height: 100%;
-		display: grid;
-		grid-template-rows: repeat(6, 1fr);
-		align-items: center;
-	}
-	.outgoing {
-		grid-template-rows: repeat(3, 1fr);
-	}
-	.stack h2 {
-		position: absolute;
-		top: -17px;
-		left: 12px;
-		font-size: 12px;
-		letter-spacing: 0.04em;
-		color: #92b6cd;
-	}
-	.channel,
-	.core {
-		background: transparent;
-		border: none;
-		padding: 0;
-		display: flex;
-		align-items: center;
-		color: #c2ddec;
-		font: 480 15px var(--font-content);
-		letter-spacing: -0.01em;
-		text-transform: none;
-	}
-	.channel {
-		width: 100%;
-		min-height: 46px;
-		height: min(84%, 54px);
-		position: relative;
-		padding: 0 16px;
-		gap: 13px;
-		background: linear-gradient(95deg, #1b5b7b8c, #0a263db3);
-		clip-path: polygon(
-			0 0,
-			calc(100% - 10px) 0,
-			100% 10px,
-			100% 100%,
-			10px 100%,
-			0 calc(100% - 10px)
-		);
-		font-family: var(--font-chrome);
-		border-block: 1px solid #55bbdf60;
-		border-left: 3px solid #46b9df;
-		transition:
-			background 0.22s,
-			border-color 0.22s;
-	}
-	.channel::after {
-		content: '';
-		position: absolute;
-		right: 4px;
-		width: 5px;
-		height: 5px;
-		box-sizing: border-box;
-		border: 1px solid #71bcda;
-		background: #102339;
-		transform: rotate(45deg);
-	}
-	.outgoing .channel::after {
-		left: 3px;
-		right: auto;
-	}
-	.channel.linked::after {
-		background: #ffdb93;
-		border-color: #fff1c7;
-		box-shadow: 0 0 12px #ffc070;
-	}
-	.channel svg {
-		width: 21px;
-		flex-shrink: 0;
-		color: #88cce3;
-	}
-	.channel.linked,
-	.channel:hover {
-		background: #4acafa0d;
-		color: #eaffff;
-		border-color: #7fe4ff29;
-	}
-	.channel[aria-pressed='true'] {
-		background: linear-gradient(105deg, #99541a95, #3c281ac9);
-		border-color: #ffbb47;
-		color: #ffe4a7;
-		box-shadow: inset 0 0 14px #ffa12533;
-	}
-	.channel:focus-visible {
-		background: #246389;
-	}
-	.channel[aria-pressed='true'] svg {
-		color: #ffce8e;
-	}
-	.wires {
-		position: absolute;
-		inset: 0 var(--side);
-		width: calc(100% - 2 * var(--side));
-		height: 100%;
-		overflow: visible;
-	}
+	.channel { min-height: 44px; padding: 0 14px; gap: 12px; }
+	.channel svg { width: 19px; flex: none; }
+	.channel.linked, .channel:hover, .core:hover { color: #83e9ff; }
+	.channel[aria-pressed=true] { color: white; font-weight: 600; }
+	.wires { position: absolute; left: var(--side); width: calc(100% - 2 * var(--side)); height: 100%; }
 	.wires path {
 		vector-effect: non-scaling-stroke;
 		stroke: #76cee960;
@@ -318,28 +217,12 @@
 		left: 50%;
 		top: 50%;
 		transform: translate(-50%, -50%);
-		width: min(44%, clamp(350px, 49vh, 560px));
-		border-radius: 50%;
-		transition: filter 0.3s;
-	}
-	.core:hover,
-	.core[aria-pressed='true'] {
-		filter: brightness(1.2);
+		width: min(15%,110px); aspect-ratio: 1; border-radius: 50%; padding: 0;
+		justify-content: center; font-size: clamp(26px,4vw,50px); font-weight: 300;
+		box-shadow: 0 0 48px #66dbff33, inset 0 0 20px #83ceff55;
 	}
 	.detail {
-		background: var(--glass);
-		border: 1px solid #99dcf73b;
-		box-shadow: var(--sheen);
-		backdrop-filter: blur(22px);
-		border-block: 2px solid #62bce9ad;
-		clip-path: polygon(
-			0 0,
-			calc(100% - 26px) 0,
-			100% 26px,
-			100% 100%,
-			26px 100%,
-			0 calc(100% - 26px)
-		);
+		border-block: 1px solid var(--line-dim);
 		padding: 24px 30px;
 		display: grid;
 		grid-template-columns: 1fr 2fr auto;
@@ -358,7 +241,7 @@
 	.subject h2 {
 		font-size: 23px;
 		line-height: 1.18;
-		font-family: var(--font-chrome);
+
 	}
 	.detail p,
 	.registry p {
@@ -414,7 +297,7 @@
 	}
 	.bindings {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
 		gap: 0 30px;
 		margin: 18px 0 24px;
 	}
@@ -423,7 +306,7 @@
 		justify-content: space-between;
 		border-bottom: 1px solid var(--line-dim);
 		padding: 10px 0;
-		gap: 10px;
+		gap: 10px; overflow-wrap: anywhere;
 	}
 	.more {
 		display: flex;
@@ -436,7 +319,7 @@
 			min-width: 96px;
 		}
 		.detail .more a {
-			min-height: 32px;
+			min-height: 44px;
 		}
 	}
 	.bindings .related strong {
@@ -465,8 +348,7 @@
 	}
 	@media (max-width: 760px) {
 		.discovery {
-			bottom: var(--chrome-bottom);
-			padding: calc(var(--chrome-top) + 20px) 14px 20px;
+			bottom: calc(66px + env(safe-area-inset-bottom));
 		}
 		.heading p {
 			font-size: 13px;
@@ -474,7 +356,7 @@
 			max-width: 29ch;
 		}
 		.chart {
-			--side: 29%;
+			--side: 33%;
 			height: clamp(278px, 34vh, 340px);
 			margin: 34px 0 8px;
 		}
@@ -496,7 +378,7 @@
 			white-space: nowrap;
 		}
 		.core {
-			width: 47%;
+			width: 17%;
 		}
 		.detail {
 			display: block;

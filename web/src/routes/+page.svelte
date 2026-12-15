@@ -7,5 +7,5 @@
 {#if page.url.searchParams.has('question')}
 	<Research />
 {:else}
-	<Discovery />
+	<Discovery home />
 {/if}
