@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-15 — join deep replies to the visible thread
+
+Phi counted a sentence three times in a thread where she had posted it twice.
+The deep reply lookup repeated its parent chain. Join the two views at the
+shared post and preserve missing-reply markers for branches still unseen.
+
 ## 2026-12-15 — remove sample answers from tool descriptions
 
 The private reporting tool carried a sample incident DM into ordinary

@@ -287,7 +287,7 @@ def _loaded_replies(node) -> list:
     return sorted(replies, key=lambda r: _field(_field(r, "post"), "indexed_at", ""))
 
 
-def render_thread(thread_node, *, indent: str = "  ") -> str:
+def render_thread(thread_node, *, indent: str = "  ", branch=None) -> str:
     """A thread as phi reads it: the parent chain, then each reply nested under
     the post it answers, with a marker wherever replies exist but weren't loaded.
 
@@ -296,7 +296,19 @@ def render_thread(thread_node, *, indent: str = "  ") -> str:
     read-thread skill's output, so a thread looks the same however phi got it.
     """
     if not thread_node or not _field(thread_node, "post"):
-        return "No previous messages in this thread."
+        return (
+            render_thread(branch) if branch else "No previous messages in this thread."
+        )
+
+    # The second fetch points up through parents. Follow those edges down only where the root view stops.
+    continuation = {}
+    child = branch
+    while (parent := _field(child, "parent")) and _field(parent, "post"):
+        uri = _field(_field(parent, "post"), "uri")
+        if not uri or uri in continuation:
+            break
+        continuation[uri] = child
+        child = parent
 
     ancestors = []
     parent = _field(thread_node, "parent")
@@ -305,11 +317,22 @@ def render_thread(thread_node, *, indent: str = "  ") -> str:
         parent = _field(parent, "parent")
     lines = [post_line(_field(a, "post")) for a in reversed(ancestors)]
 
+    branch_uri = _field(_field(branch, "post"), "uri")
+    reached = False
+
     def walk(node, depth: int) -> None:
+        nonlocal reached
         pad = indent * depth
         post = _field(node, "post")
+        reached |= _field(post, "uri") == branch_uri
         lines.append(pad + post_line(post).replace("\n", "\n" + pad))
         replies = _loaded_replies(node)
+        if extra := continuation.pop(_field(post, "uri"), None):
+            target = _field(_field(extra, "post"), "uri")
+            if target and all(
+                _field(_field(r, "post"), "uri") != target for r in replies
+            ):
+                replies.append(extra)
         for reply in replies:
             walk(reply, depth + 1)
         if (missing := _field(post, "reply_count", 0) - len(replies)) > 0:
@@ -319,6 +342,8 @@ def render_thread(thread_node, *, indent: str = "  ") -> str:
             )
 
     walk(thread_node, 0)
+    if branch_uri and not reached:
+        lines.extend(["", "[Separate branch]", render_thread(branch)])
     return "\n".join(lines)
 
 
@@ -371,11 +396,7 @@ async def fetch_thread_context(view, root_uri: str, post_uri: str):
     own post in bufo.uk's thread and never saw it (2026-10-20).
     """
     root = (await view.get_thread(root_uri, depth=100)).thread
-    context = render_thread(root)
+    branch = None
     if post_uri != root_uri and not thread_has(root, post_uri):
         branch = (await view.get_thread(post_uri, depth=6)).thread
-        context += (
-            "\n\nthe branch down to this post, below where the view above stops:\n"
-            + render_thread(branch)
-        )
-    return context, root
+    return render_thread(root, branch=branch), root

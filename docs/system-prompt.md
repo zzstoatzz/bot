@@ -67,7 +67,7 @@ known JSON blob. Their cockpit endpoints and underlying records remain available
 
 ## Path context
 
-- **Notifications:** unfamiliar-author lookups and available post images accompany
+- **Notifications:** Deep branches join the root view by post URI. Only missing descendants extend the visible tree. unfamiliar-author lookups and available post images accompany
   the task. Separate received-event entries and reply-target references preserve
   multiple people engaging with one post.
 - **Cycle, people, reflection:** `[RECENT CONVERSATIONS]` contains both sides of the

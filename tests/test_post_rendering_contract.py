@@ -167,3 +167,34 @@ async def test_a_reply_below_the_root_fetch_still_reaches_phi():
     assert calls == [POSTS[0][0], deep_uri]
     assert root_node is root
     assert f"@devlog.test [{deep_uri}]: fix your post" in context
+    assert context.count(f"[{POSTS[0][0]}] (") == 1
+    assert "1 more reply below" in context
+
+
+@pytest.mark.parametrize("make", [_json, _view])
+def test_deep_thread_joins_by_uri_even_when_two_posts_say_the_same_thing(make):
+    root, middle, leaf = POSTS
+    sibling = make(
+        "at://did:plc:s/app.bsky.feed.post/s", "s.test", "different branch", 0
+    )
+    tree = {
+        "post": make(*root),
+        "replies": [{"post": make(*middle)}, {"post": sibling}],
+    }
+    branch = {
+        "post": make(leaf[0], leaf[1], middle[2], 0),
+        "parent": {"post": make(*middle), "parent": {"post": make(*root)}},
+    }
+    rendered = render_thread(tree, branch=branch)
+    assert rendered.count(root[2]) == 1
+    assert rendered.count(middle[2]) == 2
+    assert "different branch" in rendered
+    assert "more reply" not in rendered
+    assert f"    @{leaf[1]} [{leaf[0]}]" in rendered
+    assert "replies" not in tree["replies"][0]
+
+
+def test_detached_branch_survives_without_a_fabricated_parent():
+    text = render_thread({"post": _json(*POSTS[0])}, branch={"post": _json(*POSTS[2])})
+    assert POSTS[0][2] in text and POSTS[2][2] in text
+    assert "[Separate branch]" in text
