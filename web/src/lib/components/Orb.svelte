@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import fragment from './lagoon.frag?raw';
+	import fragment from './orb.frag?raw';
 
 	let canvas: HTMLCanvasElement;
 	let ready = $state(false);

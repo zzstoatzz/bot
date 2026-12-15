@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import Lagoon from '$lib/components/Lagoon.svelte';
+	import Orb from '$lib/components/Orb.svelte';
 	import Research from './research/+page.svelte';
 </script>
 
@@ -11,7 +11,7 @@
 {#if page.url.searchParams.has('question')}
 	<Research />
 {:else}
-	<main><Lagoon /></main>
+	<main><Orb /></main>
 {/if}
 
 <style>
