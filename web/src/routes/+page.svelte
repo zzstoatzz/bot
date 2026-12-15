@@ -1,7 +1,15 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import Orb from '$lib/components/Orb.svelte';
+	import AboutPhi from '$lib/components/AboutPhi.svelte';
 	import Research from './research/+page.svelte';
+
+	let about: ReturnType<typeof AboutPhi> | undefined;
+	export const snapshot = {
+		capture: () => about?.capture() ?? null,
+		restore: (view: ReturnType<NonNullable<typeof about>['capture']>) => {
+			if (view) about?.restore(view);
+		},
+	};
 </script>
 
 <svelte:head>
@@ -11,9 +19,5 @@
 {#if page.url.searchParams.has('question')}
 	<Research />
 {:else}
-	<main><Orb /></main>
+	<AboutPhi bind:this={about} />
 {/if}
-
-<style>
-	main { position: absolute; inset: 0; container-type: size; background: #030710; }
-</style>

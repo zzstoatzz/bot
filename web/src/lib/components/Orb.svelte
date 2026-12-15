@@ -2,12 +2,15 @@
 	import { onMount } from 'svelte';
 	import fragment from './orb.frag?raw';
 
+	let { expanded, toggle }: { expanded: boolean; toggle: () => void } = $props();
+	let started = 0;
 	let canvas: HTMLCanvasElement;
 	let ready = $state(false);
 	let held = false;
 	let redraw = () => {};
 
 	function hold(value: boolean) {
+		if (held === value) return;
 		held = value;
 		redraw();
 	}
@@ -101,8 +104,12 @@
 </script>
 
 <canvas class:ready bind:this={canvas} aria-hidden="true"></canvas>
-<button aria-label="Hold to charge Phi"
-	onpointerdown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); hold(true); }}
+<button aria-label={expanded ? 'Return to the orb' : 'About Phi. Hold to charge the orb'}
+	aria-controls="about" aria-expanded={expanded}
+	onclick={(event) => {
+		if (event.detail === 0 || event.timeStamp - started < 450) toggle();
+	}}
+	onpointerdown={(e) => { started = e.timeStamp; e.currentTarget.setPointerCapture(e.pointerId); hold(true); }}
 	onpointermove={aim} onpointerleave={() => { x = y = 0; }}
 	onlostpointercapture={() => hold(false)}
 	onkeydown={(e) => { if (e.key === ' ' || e.key === 'Enter') hold(true); }}
@@ -113,15 +120,14 @@
 	canvas, button { position: absolute; }
 	canvas { inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 	button {
-		left: 50%; top: 44%; transform: translate(-50%, -50%);
-		width: min(64.6vw, 45.2cqh); aspect-ratio: 1; border: none; border-radius: 50%;
+		left: 50%; top: 50%; transform: translate(-50%, -50%);
+		width: 66.667%; aspect-ratio: 1; border: none; border-radius: 50%;
 		background: radial-gradient(circle, #fff, transparent 52%),
 			conic-gradient(#64edff, #9688ff, #ff94ca, #ffdb96, #79ffda, #64edff);
 		box-shadow: inset 0 0 28px white, 0 0 90px #87dbff66;
 	}
 	canvas.ready {
 		opacity: 1; z-index: 1;
-		mask-image: linear-gradient(transparent 74px, black min(24%, 185px));
 	}
 	button:focus-visible { outline: 2px solid white; outline-offset: 12px; z-index: 2; }
 	canvas.ready + button { background: transparent; box-shadow: none; }

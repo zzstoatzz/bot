@@ -11,6 +11,12 @@ can see what brought her in without losing the rest of the thread.
 Serve the browser build on dedicated Cloudflare routes. The running agent
 keeps its notification poller and API connections through UI releases.
 
+## 2026-12-15 — let the orb introduce Phi
+
+A tap or scroll brings up Phi’s writing, memory and tools. Show a real post
+from her activity feed and examples from the public capability inventory.
+Leave private notes out of the browser and the orb alone on first paint.
+
 ## 2026-12-15 — count what reaches Phi
 
 Unread notifications can recur across polls. Record the distinct reasons and
