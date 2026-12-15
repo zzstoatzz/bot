@@ -5,15 +5,16 @@
 	import AtlasPreview from './AtlasPreview.svelte';
 	import type { AtlasPreview as Preview } from '$lib/atlas-preview';
 	import type { Docket, DocketCandidate } from '$lib/types';
-	import { PHI_DID, PHI_HANDLE } from '$lib/api';
-	import { defaultViewer } from '$lib/clients';
+	import RecordLink from './RecordLink.svelte';
 
 	let {
-		readQuestions, readPreview, preview,
+		readQuestions,
+		readPreview,
+		preview,
 		docket,
 		atlasStatus,
 		docketStatus,
-		onExplore,
+		onExplore
 	}: {
 		readQuestions: () => Promise<void>;
 		readPreview: () => Promise<void>;
@@ -27,9 +28,7 @@
 	let showQuestions = $state(false);
 	const questionId = $derived(page.url.searchParams.get('question'));
 	const current = $derived(
-		questionId
-			? docket?.candidates.find((c) => c.id === questionId)
-			: docket?.candidates[0],
+		questionId ? docket?.candidates.find((c) => c.id === questionId) : docket?.candidates[0]
 	);
 	type Saved = {
 		candidate: DocketCandidate;
@@ -44,73 +43,55 @@
 		lookup = '';
 		if (!key || current || docketStatus === 'loading') return;
 		const request = new AbortController();
-		lookup = 'Loading question…';
+		lookup = 'loading question…';
 		fetch('/api/research/' + encodeURIComponent(key), {
-			signal: request.signal,
+			signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)])
 		})
 			.then(async (response) => {
 				if (!response.ok)
 					throw new Error(
 						response.status === 404
-							? 'This question could not be found.'
-							: 'This question could not be loaded.',
+							? 'this question could not be found.'
+							: 'this question could not be loaded.'
 					);
 				const snapshot: Saved = await response.json();
 				if (!request.signal.aborted) saved = snapshot;
 			})
 			.catch((error) => {
-				if (!request.signal.aborted) lookup = error.message;
+				if (!request.signal.aborted)
+					lookup = error.name === 'TimeoutError' ? 'question request timed out.' : error.message;
 			});
 		return () => request.abort();
 	});
-	const selected = $derived(
-		current ?? (saved?.candidate.id === questionId ? saved.candidate : null),
-	);
+	const selected = $derived(current ?? (saved?.candidate.id === questionId ? saved.candidate : null));
 	const edition = $derived(current ? docket : saved);
 	const topic = $derived(
-		selected &&
-			preview?.record_cid &&
-			preview.record_cid === edition?.atlas_record_cid
+		selected && preview?.record_cid && preview.record_cid === edition?.atlas_record_cid
 			? selected.atlas_cluster_fine
-			: undefined,
+			: undefined
 	);
-
-	function source(uri: string) {
-		const match = /^at:\/\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(uri);
-		if (!match) return;
-		const [, did, collection, rkey] = match;
-		const kind =
-			collection === 'app.bsky.feed.post'
-				? 'post'
-				: collection === 'app.greengale.document'
-					? 'blog'
-					: 'record';
-		return defaultViewer(kind).url({
-			handle: kind === 'blog' && did === PHI_DID ? PHI_HANDLE : did,
-			did,
-			collection,
-			rkey,
-		});
-	}
-
-	function recordKind(uri: string, fallback: string) {
-		if (uri.includes('/network.cosmik.card/')) return 'semble.so card';
-		if (uri.includes('/app.greengale.document/')) return 'Blog entry';
-		return fallback;
-	}
 </script>
 
-<div use:whileVisible={{read: readQuestions}} class="research">
+<div use:whileVisible={{ read: readQuestions }} class="research">
 	<h1>research</h1>
+	{#if docketStatus === 'error' && docket}<p role="status">
+			couldn’t refresh questions. showing the last edition. <button onclick={readQuestions}>retry</button
+			>
+		</p>{/if}
 	{#if docket?.candidates.length}
-		<button class="question-toggle" aria-expanded={showQuestions} aria-controls="questions"
-			onclick={() => showQuestions = !showQuestions}>
+		<button
+			class="question-toggle"
+			aria-expanded={showQuestions}
+			aria-controls="questions"
+			onclick={() => (showQuestions = !showQuestions)}
+		>
 			{showQuestions ? 'hide questions' : 'browse questions'} ({docket.candidates.length})
 		</button>
 	{/if}
 	<div class="spread">
 		<nav
-			id="questions" class:collapsed={!showQuestions && docket?.candidates.length}
+			id="questions"
+			class:collapsed={!showQuestions && docket?.candidates.length}
 			class="questions"
 			aria-label="current questions"
 		>
@@ -118,36 +99,36 @@
 			{#each docket?.candidates ?? [] as item (item.id)}
 				<a
 					href={'/research?question=' + encodeURIComponent(item.id)}
-					onclick={() => showQuestions = false}
+					onclick={() => (showQuestions = false)}
 					data-sveltekit-noscroll
-					aria-current={selected?.id === item.id ? 'page' : undefined}
-					>{item.title}</a
+					aria-current={selected?.id === item.id ? 'page' : undefined}>{item.title}</a
 				>
 			{/each}
 			{#if !docket?.candidates.length}<p role="status">
 					{docketStatus === 'loading'
 						? 'loading questions…'
 						: docketStatus === 'error'
-							? 'Questions could not be loaded.'
+							? 'questions unavailable.'
 							: 'no current questions.'}
+					{#if docketStatus === 'error' && !docket}<button onclick={readQuestions}>retry</button>{/if}
 				</p>{/if}
 		</nav>
 		<article aria-label="Selected question">
 			{#if selected && edition}
 				{#key selected.id}
 					<small
-						>{current ? 'proposed' : 'Archived question'} · {new Date(
-							edition.generated_at,
+						>{current ? 'proposed' : 'archived question'} · {new Date(
+							edition.generated_at
 						).toLocaleDateString(undefined, {
 							month: 'short',
 							day: 'numeric',
-							year: 'numeric',
+							year: 'numeric'
 						})}</small
 					>
 					<h2>
 						<a
 							class="permalink"
-							href={'/research?question=' + encodeURIComponent(selected.id)}
+							href={'/?question=' + encodeURIComponent(selected.id)}
 							data-sveltekit-noscroll>{selected.title}</a
 						>
 					</h2>
@@ -155,83 +136,78 @@
 					{#if selected.related_tags.length}<p class="meta">
 							{selected.related_tags.join(' · ')}
 						</p>{/if}
-					{#if selected.suggested_shape}<small
-							>suggested form · {selected.suggested_shape}</small
-						>{/if}
-					<details>
-						<summary
-							>evidence behind this question ({selected.private_evidence
-								.length})</summary
-						>
-						<ul>
-							{#each selected.private_evidence as e}<li>
-									{e.snippet}<small>{e.kind} · {e.atlas_point_id}</small>
-								</li>{/each}
-						</ul>
-					</details>
-					<details>
-						<summary
-							>related public records ({selected.existing_public_anchors
-								.length})</summary
-						>
-						<ul>
-							{#each selected.existing_public_anchors as a}
-								<li>
-									<small>{recordKind(a.at_uri, a.kind)}</small>
-									{#if source(a.at_uri)}<a
-											href={source(a.at_uri)}
-											target="_blank"
-											rel="noreferrer">{a.snippet || a.at_uri}</a
-										>{:else}{a.snippet || a.at_uri}{/if}
-								</li>
-							{/each}
-						</ul>
-					</details>
+					{#if selected.suggested_shape}<small>suggested form · {selected.suggested_shape}</small>{/if}
 					{#if selected.citations?.length}
-						<h3>Work citing this question</h3>
-						<ul>
-							{#each selected.citations as item}<li>
-									<small>{recordKind(item.at_uri, 'Record')}</small><a
-										href={source(item.at_uri)}>{item.label}</a
-									>
-								</li>{/each}
-						</ul>
-					{:else}<p class="meta">
-							no saved note or essay has been linked to this question yet.
-						</p>{/if}
+						<h3>work citing this question</h3>
+						{#each selected.citations as item}
+							<RecordLink uri={item.at_uri} text={item.label} />
+						{/each}
+					{:else}
+						<p class="meta">no citations indexed for this question.</p>
+					{/if}
+					{#if selected.existing_public_anchors.length}
+						<details>
+							<summary>nearby public records ({selected.existing_public_anchors.length})</summary>
+							<p class="meta">
+								these records sit near the topic in the atlas. proximity alone doesn’t establish a
+								citation.
+							</p>
+							{#each selected.existing_public_anchors as item}
+								<RecordLink uri={item.at_uri} text={item.snippet} />
+							{/each}
+						</details>
+					{:else}<p class="meta">no nearby public records in this edition.</p>{/if}
+					<details>
+						<summary>how this question was proposed</summary>
+						<p>
+							Phi considers recent memories from the same topic, alongside nearby public records. the
+							question can draw on just part of that context.
+						</p>
+						<p class="meta">
+							{selected.private_evidence.length} memories in the sample · individual supporting references
+							weren’t recorded.
+						</p>
+					</details>
 				{/key}
 			{:else if questionId}<p role="status">
 					{lookup || 'loading question…'}
 				</p>{/if}
 			{#if docketStatus !== 'loading'}
-			<div use:whileVisible={{read: readPreview, interval: 300_000}}>
-			{#if preview}
-				<h3>memory map</h3>
-				<AtlasPreview {preview} {topic} onclick={onExplore} />
-			{:else}<p role="status">
-					{atlasStatus === 'loading'
-						? 'loading map…'
-						: atlasStatus === 'error'
-							? 'Map could not be loaded.'
-							: 'no map published yet.'}
-				</p>{/if}
-			</div>
+				<div use:whileVisible={{ read: readPreview, interval: 300_000 }}>
+					{#if preview}
+						<h3>memory map</h3>
+						{#if atlasStatus === 'error'}<p role="status">refresh failed. showing the last map.</p>{/if}
+						<AtlasPreview {preview} {topic} onclick={onExplore} />
+					{:else}<p role="status">
+							{atlasStatus === 'loading'
+								? 'loading map…'
+								: atlasStatus === 'error'
+									? 'map could not be loaded.'
+									: 'no map published yet.'}
+							{#if atlasStatus === 'error'}<button onclick={readPreview}>retry</button>{/if}
+						</p>{/if}
+				</div>
 			{/if}
 			<nav class="coral" aria-label="compare coral views">
 				<small><ServiceLink name="coral" /> · past week</small>
 				<a href="https://coral.waow.tech/history?range=week">global</a>
-				<a href="https://coral.waow.tech/simcluster/history?range=week"
-					>SimCluster</a
-				>
-				<a href="https://coral.waow.tech/delve/history?range=week">delve.town</a
-				>
+				<a href="https://coral.waow.tech/simcluster/history?range=week">SimCluster</a>
+				<a href="https://coral.waow.tech/delve/history?range=week">delve.town</a>
 			</nav>
 		</article>
 	</div>
 </div>
 
 <style>
-	.question-toggle { display: none; text-decoration: underline; text-underline-offset: 5px; }
+	button {
+		min-height: 44px;
+		text-decoration: underline;
+	}
+	.question-toggle {
+		display: none;
+		text-decoration: underline;
+		text-underline-offset: 5px;
+	}
 	.research {
 		margin-bottom: 36px;
 		padding-bottom: 28px;
@@ -280,7 +256,10 @@
 	.research a.permalink {
 		color: var(--text);
 	}
-	article { min-width: 0; overflow-wrap: anywhere; }
+	article {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
 	article p,
 	article h3 {
 		margin: 10px 0;
@@ -298,15 +277,6 @@
 		cursor: pointer;
 		border-top: 1px solid var(--line-dim);
 	}
-	ul {
-		padding: 0;
-		list-style: none;
-		margin: 0;
-	}
-	li {
-		padding: 8px 0;
-		overflow-wrap: anywhere;
-	}
 	.coral {
 		display: flex;
 		align-items: center;
@@ -321,11 +291,16 @@
 	}
 	@media (max-width: 720px) {
 		.spread {
-		margin-top: 18px;
+			margin-top: 18px;
 			grid-template-columns: minmax(0, 1fr);
 			gap: 18px;
 		}
-		.questions.collapsed { display: none; }
-		.question-toggle { display: block; margin-bottom: 8px; }
+		.questions.collapsed {
+			display: none;
+		}
+		.question-toggle {
+			display: block;
+			margin-bottom: 8px;
+		}
 	}
 </style>

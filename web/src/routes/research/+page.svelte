@@ -1,23 +1,18 @@
 <script lang="ts">
-	import ServiceLink from '$lib/components/ServiceLink.svelte';
+	import RecordLink from '$lib/components/RecordLink.svelte';
+	import chicken from '$lib/marks/chicken.svg';
+	import { goalDashboard, goalReferences } from '$lib/provenance';
 	import { whileVisible } from '$lib/reads';
-	import { page } from "$app/state";
-	import { replaceState } from "$app/navigation";
+	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
 	import '$lib/reading.css';
 	import { onMount } from 'svelte';
 	import AtlasDialog from '$lib/components/AtlasDialog.svelte';
 	import ResearchAtlas from '$lib/components/ResearchAtlas.svelte';
 	import { logbook } from '$lib/state.svelte';
-	import {
-		getGoals,
-		getResearch,
-		getAtlasPreview,
-		getActivity,
-	} from '$lib/api';
+	import { getGoals, getResearch, getAtlasPreview, getActivity } from '$lib/api';
 	import { absoluteCT, relativeWhen } from '$lib/time';
-	import {
-		type AtlasPreview as Preview,
-	} from '$lib/atlas-preview';
+	import { type AtlasPreview as Preview } from '$lib/atlas-preview';
 	import type { Goal, Docket, ActivityItem } from '$lib/types';
 
 	const STALE_AFTER_MS = 60_000;
@@ -33,7 +28,7 @@
 		activity: 'loading',
 		goals: 'loading',
 		atlas: 'loading',
-		docket: 'loading',
+		docket: 'loading'
 	});
 	let refreshing = $state(false);
 	let loadedAt = $state<number | null>(null);
@@ -42,11 +37,7 @@
 	const latest = $derived(activity.at(0));
 	const earlier = $derived(activity.slice(1, showAll ? 30 : 1 + EARLIER_SHOWN));
 
-	async function read<T>(
-		source: Source,
-		fetcher: () => Promise<T>,
-		accept: (value: T) => void,
-	) {
+	async function read<T>(source: Source, fetcher: () => Promise<T>, accept: (value: T) => void) {
 		if (states[source] !== 'ready') states[source] = 'loading';
 		try {
 			accept(await fetcher());
@@ -58,15 +49,19 @@
 	async function refreshActivity(force = false) {
 		if (refreshing) return;
 		refreshing = true;
-		await read('activity', () => getActivity(force), rows => {
-			activity = rows.toSorted((a, b) => Date.parse(b.time) - Date.parse(a.time));
-			now = loadedAt = Date.now();
-		});
+		await read(
+			'activity',
+			() => getActivity(force),
+			(rows) => {
+				activity = rows.toSorted((a, b) => Date.parse(b.time) - Date.parse(a.time));
+				now = loadedAt = Date.now();
+			}
+		);
 		refreshing = false;
 	}
-	const readGoals = () => read('goals', getGoals, rows => goals = rows);
-	const readPreview = () => read('atlas', getAtlasPreview, data => preview = data);
-	const readQuestions = () => read('docket', getResearch, data => docket = data);
+	const readGoals = () => read('goals', getGoals, (rows) => (goals = rows));
+	const readPreview = () => read('atlas', getAtlasPreview, (data) => (preview = data));
+	const readQuestions = () => read('docket', getResearch, (data) => (docket = data));
 	onMount(() => {
 		if (location.hash === '#atlas') {
 			void viewer.open();
@@ -75,119 +70,112 @@
 		const tick = setInterval(() => (now = Date.now()), 30_000);
 		return () => clearInterval(tick);
 	});
-
-	function kind(item: ActivityItem) {
-		return item.type === 'url'
-			? 'Saved link'
-			: item.type === 'note'
-				? 'Note'
-				: 'Post';
-	}
-	function sourceLink(item: ActivityItem) {
-		if (item.url?.startsWith('https://')) return item.url;
-		const parts = item.uri.split('/');
-		return parts[3] === 'app.bsky.feed.post'
-			? `https://bsky.app/profile/${parts[2]}/post/${parts[4]}`
-			: `https://pdsls.dev/${item.uri}`;
-	}
 </script>
 
 <svelte:head><title>Phi · Research</title></svelte:head>
 <main class="reading-page mind">
 	<div class="reading-inner">
-		<ResearchAtlas {readQuestions} {readPreview} {preview} {docket} atlasStatus={states.atlas} docketStatus={states.docket}
-			onExplore={(topic, region) => viewer.open(topic, region)} />
+		<ResearchAtlas
+			{readQuestions}
+			{readPreview}
+			{preview}
+			{docket}
+			atlasStatus={states.atlas}
+			docketStatus={states.docket}
+			onExplore={(topic, region) => viewer.open(topic, region)}
+		/>
 
 		{#if states.docket !== 'loading'}
-		<div class="mind-layout">
-			<div class="main-column">
-				<section use:whileVisible={{read: refreshActivity}} class="latest" aria-labelledby="latest-heading">
-					<div class="section-top">
-						<h2 id="latest-heading">latest from Phi</h2>
-						<button class="quiet" onclick={() => refreshActivity(true)} disabled={refreshing}
-							>{refreshing
-								? 'Updating…'
-								: loadedAt
-									? now - loadedAt < STALE_AFTER_MS
-										? 'updated just now'
-										: `updated ${relativeWhen(new Date(loadedAt).toISOString(), now)}`
-									: 'update'}</button
-						>
-					</div>
-					{#if states.activity === 'loading'}
-						<div class="lead placeholder" role="status">
-							<span class="visually-hidden">loading activity…</span>
-						</div>
-					{:else if states.activity === 'error'}
-						<p class="notice" role="alert">
-							Activity could not be loaded.
-							<button class="quiet" onclick={() => refreshActivity(true)}>try again</button>
-						</p>
-					{:else if !latest}
-						<p class="empty">Phi has not published anything yet.</p>
-					{:else}
-						<article class="lead">
-							<p class="entry-meta">
-								<span class="kind">{kind(latest)}</span>
-								<time datetime={latest.time} title={absoluteCT(latest.time)}
-									>{relativeWhen(latest.time, now)}</time
-								>
-							</p>
-							{#if latest.title}<h2>{latest.title}</h2>{/if}
-							<p class="lead-text">{latest.text}</p>
-							<a href={sourceLink(latest)} target="_blank" rel="noreferrer"
-								>read the original</a
+			<div class="mind-layout">
+				<div class="main-column">
+					<section
+						use:whileVisible={{ read: refreshActivity }}
+						class="latest"
+						aria-labelledby="latest-heading"
+					>
+						<div class="section-top">
+							<h2 id="latest-heading">latest from Phi</h2>
+							<button class="quiet" onclick={() => refreshActivity(true)} disabled={refreshing}
+								>{refreshing
+									? 'updating…'
+									: loadedAt
+										? now - loadedAt < STALE_AFTER_MS
+											? 'updated just now'
+											: `updated ${relativeWhen(new Date(loadedAt).toISOString(), now)}`
+										: 'update'}</button
 							>
-						</article>
-						{#if earlier.length}
-							<ol class="earlier">
-								{#each earlier as item (item.uri)}
-									<li>
-										<a href={sourceLink(item)} target="_blank" rel="noreferrer">
-											<span class="entry-meta">
-												<span class="kind">{kind(item)}</span>
-												<time datetime={item.time} title={absoluteCT(item.time)}
-													>{relativeWhen(item.time, now)}</time
-												>
-											</span>
-											<span class="row-text">{item.title || item.text}</span>
-										</a>
-									</li>
-								{/each}
-							</ol>
-							{#if activity.length > 1 + EARLIER_SHOWN}
-								<button class="quiet more" onclick={() => (showAll = !showAll)}
-									>{showAll
-										? 'show fewer'
-										: `show ${Math.min(activity.length, 30) - 1 - EARLIER_SHOWN} more`}</button
-								>
+						</div>
+						{#if states.activity === 'loading'}
+							<div class="lead placeholder" role="status">
+								<span class="visually-hidden">loading activity…</span>
+							</div>
+						{:else if states.activity === 'error' && !latest}
+							<p class="notice" role="alert">
+								activity could not be loaded.
+								<button class="quiet" onclick={() => refreshActivity(true)}>try again</button>
+							</p>
+						{:else if !latest}
+							<p class="empty">no recent posts or cards returned.</p>
+						{:else}
+							{#if states.activity === 'error'}<p role="status">
+									refresh failed. showing the last activity received.
+								</p>{/if}
+							<RecordLink
+								uri={latest.uri}
+								text={latest.title || latest.text}
+								time={latest.time}
+								destination={latest.type === 'url' ? latest.url : null}
+							/>
+							{#if earlier.length}
+								<ol class="earlier">
+									{#each earlier as item (item.uri)}
+										<li>
+											<RecordLink
+												uri={item.uri}
+												text={item.title || item.text}
+												time={item.time}
+												destination={item.type === 'url' ? item.url : null}
+												compact
+											/>
+										</li>
+									{/each}
+								</ol>
+								{#if activity.length > 1 + EARLIER_SHOWN}
+									<button class="quiet more" onclick={() => (showAll = !showAll)}
+										>{showAll
+											? 'show fewer'
+											: `show ${Math.min(activity.length, 30) - 1 - EARLIER_SHOWN} more`}</button
+									>
+								{/if}
 							{/if}
+							<p class="footnote">
+								recent posts and cards from public feeds. either feed can be incomplete.
+							</p>
 						{/if}
-						<p class="footnote">
-							only what Phi published. encounters it stayed silent on are not
-							listed.
-						</p>
-					{/if}
-				</section>
-
-				{#if states.activity !== 'loading'}
-				<section use:whileVisible={{read: readGoals}} aria-labelledby="goals-heading">
-					<h2 id="goals-heading">working toward</h2>
+					</section>
+				</div>
+				<section
+					class="goal-list"
+					use:whileVisible={{ read: readGoals }}
+					aria-labelledby="goals-heading"
+				>
+					<h2 id="goals-heading">goals & interests</h2>
 					{#if states.goals === 'loading'}
 						<p class="empty" role="status">loading goals…</p>
 					{:else if states.goals === 'error'}
-						<p class="notice">goals could not be loaded. <button class="quiet" onclick={readGoals}>retry</button></p>
+						<p class="notice">
+							goals could not be loaded. <button class="quiet" onclick={readGoals}>retry</button>
+						</p>
 					{:else if !goals.length}
-						<p class="empty">Phi has no active goals.</p>
+						<p class="empty">no public goals returned.</p>
 					{:else}
 						<div class="goals">
 							{#each goals as goal (goal.rkey)}
+								{@const dashboard = goalDashboard(goal.rkey)}
 								<details class="goal">
 									<summary>
 										<span class="goal-title">{goal.title}</span>
-										<time
-											datetime={goal.updated_at}
-											title={absoluteCT(goal.updated_at)}
+										<time datetime={goal.updated_at} title={absoluteCT(goal.updated_at)}
 											>{relativeWhen(goal.updated_at, now)}</time
 										>
 									</summary>
@@ -195,28 +183,21 @@
 									{#if goal.progress_signal}
 										<p class="progress">{goal.progress_signal}</p>
 									{/if}
-									<button
-										class="quiet"
-										onclick={() => logbook.set({ kind: 'goal', goal })}
+									<button class="quiet" onclick={() => logbook.set({ kind: 'goal', goal })}
 										>open goal record</button
 									>
+									{#if dashboard}<a class="route-link" href={dashboard.href}
+											><img src={chicken} width="16" height="16" alt="" /> {dashboard.label} →</a
+										>{/if}
+									{#each goalReferences(goal.evidence_uris) as uri}
+										<RecordLink {uri} text="referenced by this goal ↗" />
+									{/each}
 								</details>
 							{/each}
 						</div>
 					{/if}
 				</section>
-				{/if}
 			</div>
-
-            <aside>
-                <section aria-labelledby="context-heading">
-                    <h2 id="context-heading">how Phi reads</h2>
-                    <p class="muted">follow a story from <ServiceLink name="delve.town" /> or <ServiceLink name="Bluesky" /> through <ServiceLink name="coral" /> to Phi’s library on <ServiceLink name="Semble" />.</p>
-                    <a class="route-link" href="/diagnostic">explore the context map</a>
-                    <a class="route-link" href="/operator#current-context">operator console</a>
-                </section>
-			</aside>
-		</div>
 		{/if}
 	</div>
 </main>
@@ -225,9 +206,14 @@
 		<Logbook />
 	{/await}
 {/if}
-<AtlasDialog bind:this={viewer} {preview} {docket} onClose={() => {
-	if (location.hash === '#atlas') replaceState(page.url.pathname + page.url.search, {});
-}} />
+<AtlasDialog
+	bind:this={viewer}
+	{preview}
+	{docket}
+	onClose={() => {
+		if (location.hash === '#atlas') replaceState(page.url.pathname + page.url.search, {});
+	}}
+/>
 
 <style>
 	.mind {
@@ -256,10 +242,10 @@
 		gap: 40px;
 	}
 	.main-column,
-	aside {
+	.goal-list {
 		min-width: 0;
 		display: grid;
-		gap: 40px;
+		gap: 12px;
 		align-content: start;
 	}
 	.section-top {
@@ -294,45 +280,6 @@
 		display: block;
 	}
 
-	.entry-meta {
-		display: flex;
-		gap: 10px;
-		align-items: baseline;
-		font-size: 13px;
-		color: var(--text-mid);
-	}
-	.kind {
-		color: var(--hud-hot);
-	}
-
-	.lead {
-		padding: 4px 0;
-
-	}
-	.lead h2 {
-		margin-top: 8px;
-		font-size: 19px;
-		color: #f4eadb;
-	}
-	.lead-text {
-		margin-top: 8px;
-		font-size: 1rem;
-		line-height: 1.55;
-		color: #f1ece2;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 9;
-		line-clamp: 9;
-		overflow: hidden;
-	}
-	.lead a {
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		font-size: 14px;
-	}
 	.lead.placeholder {
 		min-height: 220px;
 	}
@@ -343,28 +290,6 @@
 	}
 	.earlier li {
 		border-bottom: 1px solid #1f2933;
-	}
-	.earlier a {
-		display: block;
-		padding: 14px 0;
-		color: inherit;
-		text-shadow: none;
-	}
-	.earlier a:hover {
-		text-decoration: none;
-	}
-	.earlier a:hover .row-text {
-		color: #fff;
-	}
-	.row-text {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		overflow: hidden;
-		margin-top: 3px;
-		overflow-wrap: anywhere;
-		color: #dcd7cd;
 	}
 	.mind .footnote {
 		margin-top: 12px;
@@ -435,11 +360,12 @@
 		color: var(--text-mid);
 	}
 
-	aside .muted {
-		margin-top: 4px;
-		font-size: 14px;
+	.route-link {
+		display: block;
+		padding: 13px 0;
+		border-bottom: 1px solid var(--line-dim);
+		color: var(--scan-hot);
 	}
-    .route-link {display:block; padding:13px 0; border-bottom:1px solid var(--line-dim);color:var(--scan-hot)}
 	.visually-hidden {
 		position: absolute;
 		width: 1px;
@@ -453,12 +379,6 @@
 		.mind-layout {
 			grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
 			gap: 56px;
-		}
-		.lead {
-			padding: 24px 26px 18px;
-		}
-		.lead-text {
-			font-size: 18px;
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {

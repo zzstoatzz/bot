@@ -8,7 +8,6 @@
 		['/research', 'research'],
 		['/diagnostic', 'sources'],
 		['/capabilities', 'tools'],
-		['/market', 'market'],
 		['/architecture', 'system'],
 	];
 	const active = $derived(page.url.searchParams.has('question') ? '/research' : page.url.pathname.replace(/\/$/, ''));
@@ -24,10 +23,8 @@
 			(e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable]'))
 		)
 			return;
-		const key = ['', '/research', '/capabilities', '/market', '/architecture', '/diagnostic'][
-			Number(e.key)
-		];
-		if (key) goto(key);
+		const destination = pages[Number(e.key) - 1];
+		if (destination) goto(destination[0]);
 	}
 </script>
 

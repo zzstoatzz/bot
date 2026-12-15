@@ -5,6 +5,7 @@
 // --- PDS records ---
 
 export interface Goal {
+	evidence_uris?: string[];
 	rkey: string;
 	title: string;
 	description: string;

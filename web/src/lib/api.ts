@@ -48,7 +48,7 @@ async function listPdsRecords<V>(
 	const pds = await resolvePds(repo);
 	if (!pds) throw new Error('Could not resolve the account’s PDS');
 	const url = `${pds}/xrpc/com.atproto.repo.listRecords?repo=${encodeURIComponent(repo)}&collection=${encodeURIComponent(collection)}&limit=${limit}`;
-	const res = await fetch(url);
+	const res = await fetch(url, {signal:AbortSignal.timeout(15000)});
 	if (!res.ok) throw new Error(`listRecords ${collection}: ${res.status}`);
 	const data: PdsListRecordsResponse<V> = await res.json();
 	return data.records;
@@ -68,7 +68,7 @@ export async function getGoals(): Promise<Goal[]> {
 		created_at: string;
 		updated_at: string;
 	}>(PHI_DID, 'io.zzstoatzz.phi.goal', 20);
-	return records.map((r) => ({ rkey: rkey(r.uri), ...r.value }));
+	return records.map((r) => ({ ...r.value, rkey: rkey(r.uri) }));
 }
 
 export async function getBlogDocs(limit = 50): Promise<BlogDoc[]> {
@@ -111,13 +111,13 @@ export async function getMentionConsent(): Promise<string[]> {
 // --- bot endpoints (relative URLs; same-origin in prod, vite-proxied in dev) ---
 
 export const getActivity = sharedRead(async (): Promise<ActivityItem[]> => {
-	const res = await fetch('/api/activity');
+	const res = await fetch('/api/activity', {signal:AbortSignal.timeout(15000)});
 	if (!res.ok) throw new Error(`activity: ${res.status}`);
 	return await res.json();
 }, 30_000);
 
 export async function getHealth(): Promise<HealthInfo> {
-	const res = await fetch('/health');
+	const res = await fetch('/health', {signal:AbortSignal.timeout(10000),cache:'no-store'});
 	if (!res.ok && res.status !== 503) throw new Error(`health: ${res.status}`);
 	return await res.json();
 }
@@ -139,7 +139,7 @@ export const getSkills = sharedRead(async (): Promise<Skill[]> => {
 // record CID so a hot endpoint reuses the parsed JSON. Returns null when
 // no docket has been written yet (page renders an empty state).
 export const getResearch = sharedRead(async (): Promise<Docket | null> => {
-	const res = await fetch('/api/research');
+	const res = await fetch('/api/research', {signal:AbortSignal.timeout(15000)});
 	if (res.status === 404) return null;
 	if (!res.ok) throw new Error(`research: ${res.status}`);
 	return await res.json();
