@@ -347,7 +347,7 @@ class MessageHandler:
         if not allowed_notifs:
             return
 
-        with logfire.span("handle batch", count=len(allowed_notifs)):
+        with logfire.span("handle batch", count=len(allowed_notifs)) as batch_span:
             try:
                 # Build notifications_context — one entry per notification
                 notifications_context: dict = {}
@@ -418,6 +418,9 @@ class MessageHandler:
                     f"{len(author_lookups)} stranger lookups"
                 )
 
+                reasons = sorted({event["reason"] for event in notification_events})
+                batch_span.set_attribute("wake_reasons", " + ".join(reasons))
+                batch_span.set_attribute("wake_events", len(notification_events))
                 # Run the agent once over the whole batch.
                 # Side effects happen via tool calls inside the run.
                 await self.agent.process_notifications(

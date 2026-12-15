@@ -1,7 +1,7 @@
 """Event participants must not replace post authors or collapse authorization."""
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, MagicMock, Mock, call
 
 import httpx
 import pytest
@@ -155,3 +155,34 @@ async def test_out_of_batch_post_is_verified_on_its_authors_pds(monkeypatch):
         )
     ]
     own_pds.client.com.atproto.repo.get_record.assert_not_called()
+
+
+async def test_wake_reports_only_dispatched_reasons_and_event_count(monkeypatch):
+    handler = MessageHandler.__new__(MessageHandler)
+    handler.agent = Mock(process_notifications=AsyncMock())
+    monkeypatch.setattr("bot.services.message_handler._limiter.hit", lambda *a: True)
+    monkeypatch.setattr(handler, "_maybe_lookup_stranger", AsyncMock(return_value=None))
+
+    async def entry(n):
+        return {"reason": n.reason, "uri": TARGET, "post_text": "private content"}
+
+    monkeypatch.setattr(handler, "_build_engagement_entry", entry)
+    monkeypatch.setattr(handler, "_build_post_entry", entry)
+    span = MagicMock()
+    monkeypatch.setattr("bot.services.message_handler.logfire.span", span)
+    await handler.handle_batch(
+        [
+            SimpleNamespace(
+                reason=reason,
+                author=SimpleNamespace(handle="actor.test"),
+                uri=TARGET,
+                cid="c",
+            )
+            for reason in ("reply", "like", "like", "unsupported")
+        ]
+    )
+    handler.agent.process_notifications.assert_awaited_once()
+    assert span.return_value.__enter__.return_value.set_attribute.call_args_list == [
+        call("wake_reasons", "like + reply"),
+        call("wake_events", 3),
+    ]
