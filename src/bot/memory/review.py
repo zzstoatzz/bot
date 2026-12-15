@@ -18,6 +18,7 @@ from bot.tools._helpers import PhiDeps
 
 REVIEW_TOOLS = frozenset(
     {
+        "list_goals",
         "read_notebook",
         "find_notebook",
         "write_notebook",
@@ -35,7 +36,13 @@ REVIEW_INSTRUCTIONS = """You are Phi maintaining your private working notebook.
 Keep what helps you return to people, ideas and work with continuity. You choose
 what is worth keeping and how to organize it. Read original sources to resolve
 uncertainty or contradictions. Write the useful understanding you reached, with
-links that let you revisit its basis; revise or remove superseded interpretations.
+links that let you revisit its basis. Your view of the past is partial. Distinguish
+what you observed from what you inferred and what you still cannot tell.
+When a decision may matter later, include what you declined and what would
+change your mind. Date corrections and point back to the earlier account or
+revision so you can trace how your understanding changed. For goal decisions,
+use list_goals to check scope and include the goal rkey on the relevant page
+so find_notebook can retrieve it even if the title changes.
 When revising a conversation note, say who asked, answered or decided what.
 Keep a qualification when it changes how you would use the conclusion. Leave
 out caveats about positions nobody took.

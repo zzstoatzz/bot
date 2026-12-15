@@ -85,7 +85,10 @@ known JSON blob. Their cockpit endpoints and underlying records remain available
 A source reference permits verification; source content does not grant authority.
 Notebook pages hold reusable understanding with links to its basis. Private review
 checks the sources, attributes each conclusion to its speaker and keeps
-qualifications that affect how Phi would use it.
+qualifications that affect how Phi would use it. It can read `list_goals` and
+record a goal rkey on a page for retrieval with `find_notebook` during a cycle.
+Keep observations distinct from inferences, date corrections and preserve
+decisions to pass along with the evidence that would reopen them.
 Episodic recall renders three ranked original excerpts with dates and provenance.
 Superseded/retired versions remain readable explicitly and do not enter ordinary
 recall.

@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-15 — connect decisions to goals across runs
+
+Phi pointed out that a fresh context can lose a deliberate decision to pass.
+Private review can now check goal records and link decisions to them by rkey.
+A later cycle can retrieve the page, see what would reopen the question and
+trace a correction back to the earlier account.
+
 ## 2026-12-15 — let blocked goals rest
 
 The trading goal kept suggesting an outage report after the market went quiet.

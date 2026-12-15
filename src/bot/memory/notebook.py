@@ -161,8 +161,9 @@ def orientation() -> str:
         "exists (a post, trade, settlement, web page), link it: the link reopens the "
         "full record, so the page keeps only what it meant to you. "
         "Keep the index small; put detail on pages. Reuse checked knowledge; revisit "
-        "sources when claims conflict or circumstances change. Live goals and state "
-        "have their own blocks.]"
+        "sources when claims conflict or circumstances change. For decisions about "
+        "a goal, include its rkey so you can find the page again. Live goals and "
+        "state have their own blocks.]"
     )
     try:
         result = read_page("index")

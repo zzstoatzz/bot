@@ -1166,7 +1166,9 @@ class PhiAgent:
 
         task = (
             "Start with your active goals and interests. What can move now, "
-            "given the evidence and your past decisions? If one must wait, "
+            "given the evidence and your past decisions? You can search "
+            "find_notebook by goal rkey for earlier choices and what would "
+            "change your mind. If one must wait, "
             "record what would unblock it and turn to another. If none is ready, "
             "you can follow a question, read someone or rest. Private progress "
             "counts. At most one public composition "

@@ -161,3 +161,18 @@ def test_returning_source_cues_current_pages_without_copying_old_claims():
     assert "protocol/other" not in cue and "archived" not in cue
     notebook.write_page("protocol/spaces", "new source", 2)
     assert notebook.source_cue(url) == ""
+
+
+def test_goal_decision_survives_a_new_index_and_a_correction():
+    key = "example-goal"
+    page = "decisions/reach"
+    notebook.write_page(page, f"{key} Dec 1: wait for the weekly count", 0)
+    notebook.write_page(
+        page, f"{key} Dec 3: declined until month end, see revision 1", 1
+    )
+    notebook.write_page("index", "An unrelated question", 0)
+    assert key not in notebook.orientation()
+    matches = notebook.find_pages(key)["pages"]
+    assert [(p["name"], p["revision"]) for p in matches] == [(page, 2)]
+    assert "declined" in matches[0]["excerpt"]
+    assert "weekly" in notebook.read_page(page, 1)["page"]["content"]

@@ -56,6 +56,8 @@ async def test_real_phi_review_does_not_borrow_skill_owned_toolsets(
     phi.memory = memory
     assert await phi.process_memory_review() == "No changes needed."
     assert set(offered) == review_module.REVIEW_TOOLS
+    assert "list_goals" in offered
+    assert not {"update_goal_progress", "propose_goal_change"}.intersection(offered)
 
 
 async def test_review_only_exposes_source_readers_and_notebook_writes(
