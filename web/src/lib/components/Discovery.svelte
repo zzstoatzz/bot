@@ -54,7 +54,7 @@
 
 <svelte:head>
 	<title>Phi · Discovery</title>
-	<meta name="description" content="explore how Phi discovers sources, follows connections in Semble, keeps notes and decides what to share."/>
+	<meta name="description" content="explore how Phi discovers sources, follows connections in semble.so, keeps notes and decides what to share."/>
 </svelte:head>
 
 {#snippet channel(i: number)}
@@ -63,7 +63,7 @@
 		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 			<path d={entry.icon}/>
 		</svg>
-		{entry.name}
+		{entry.name.replace('Semble','semble.so')}
 	</button>
 {/snippet}
 
@@ -121,7 +121,7 @@
 			<p>the diagram describes possible connections. these are the inputs registered for individual runs. the public directory excludes prompt text, read history and notebook contents.</p>
 			<div class="bindings">
 				{#each listed as [name, source]}
-					<div class:related={node.binding===name}><strong>{sourceNames[name] ?? name.replaceAll('_',' ')}</strong><span>{source.replaceAll('_',' ')}</span></div>
+					<div class:related={node.binding===name}><strong>{sourceNames[name]?.replace('Semble','semble.so') ?? name.replaceAll('_',' ')}</strong><span>{source.replaceAll('_',' ')}</span></div>
 				{/each}
 			</div>
 			{#if data?.checked_at}
