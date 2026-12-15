@@ -34,19 +34,19 @@
 			<span>
 				{preview.point_count.toLocaleString()} records · {preview.group_count} groups
 				{#if preview.generated_at && Number.isFinite(Date.parse(preview.generated_at))}
-					<time datetime={preview.generated_at}>Mapped {new Date(preview.generated_at).toLocaleDateString('en', {month: 'short', day: 'numeric'})}</time>
+					<time datetime={preview.generated_at}>mapped {new Date(preview.generated_at).toLocaleDateString('en', {month: 'short', day: 'numeric'})}</time>
 				{/if}
 			</span>
 		{:else if loading || !checked}
-			<span>Loading the sample…</span>
+			<span>loading the sample…</span>
 		{:else if !failed}
-			<span>No map published yet.</span>
+			<span>no map published yet.</span>
 		{/if}
-		{#if preview || !checked || failed}<button onclick={() => viewer.open()}>Full atlas</button>{/if}
+		{#if preview || !checked || failed}<button onclick={() => viewer.open()}>full atlas</button>{/if}
 	</div>
 	{#if failed}
-		<p>{preview ? 'Showing the last map.' : 'Sample unavailable.'}
-			<button onclick={refresh} disabled={loading}>Try again</button>
+		<p>{preview ? 'showing the last map.' : 'sample unavailable.'}
+			<button onclick={refresh} disabled={loading}>try again</button>
 		</p>
 	{/if}
 </div>
@@ -54,6 +54,6 @@
 
 <style>
 	time { display: block; margin-top: 4px; }
-	.summary { display: flex; align-items: center; justify-content: space-between; gap: 0 8px; flex-wrap: wrap; color: var(--text-dim); font: 12px var(--font-mono); }
-	button { background: none; color: var(--scan-hot); border: none; padding: 0; min-height: 44px; font: 13px var(--font-mono); text-decoration: underline; text-underline-offset: 4px; }
+	.summary { display: flex; align-items: center; justify-content: space-between; gap: 0 8px; flex-wrap: wrap; color: var(--text-dim); font: 0.875rem var(--font-content); }
+	button { background: none; color: var(--scan-hot); border: none; padding: 0; min-height: 44px; font: 0.9375rem var(--font-content); text-decoration: underline; text-underline-offset: 4px; }
 </style>

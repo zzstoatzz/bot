@@ -77,9 +77,9 @@
 			onClose={close} />
 	{:else}
 		<div class="waiting">
-			<button onclick={close}>Close</button>
-			<p role="status">{failed ? 'Couldn’t open the full atlas.' : 'Opening the full atlas…'}</p>
-			{#if failed}<button onclick={() => open(cluster)}>Try again</button>{/if}
+			<button onclick={close}>close</button>
+			<p role="status">{failed ? 'couldn’t open the full atlas.' : 'opening the full atlas…'}</p>
+			{#if failed}<button onclick={() => open(cluster)}>try again</button>{/if}
 			{#if preview?.dots.length && visible}<MemoryLens {preview} large />{/if}
 		</div>
 	{/if}
@@ -91,6 +91,6 @@
 		width: 100%; max-width: none; height: 100%; max-height: none; overscroll-behavior: contain;
 	}
 	dialog::backdrop { background: black; }
-	.waiting { margin: auto; max-width: 680px; padding: 5dvh 20px; font: 15px/1.5 var(--font-mono); }
+	.waiting { margin: auto; max-width: 680px; padding: 5dvh 20px; font: 1rem/1.5 var(--font-content); }
 	button { min-height: 44px; color: var(--scan-hot); background: none; border: 0; font: inherit; padding: 0; }
 </style>

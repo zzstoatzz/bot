@@ -4,6 +4,8 @@
 	import { sampleKinds } from '$lib/atlas-sample';
 
 	let { preview, large = false }: { preview: AtlasPreview; large?: boolean } = $props();
+	const uid = $props.id();
+	let keyboard = $state(false);
 	let canvas: HTMLCanvasElement;
 	let width = $state(0);
 	let height = $state(0);
@@ -20,12 +22,14 @@
 	const kinds = $derived(sampleKinds(nearby));
 
 	function inspect(event: PointerEvent) {
+		keyboard = false;
 		const rect = canvas.getBoundingClientRect();
 		focus = { x: event.clientX - rect.left, y: event.clientY - rect.top };
 	}
 
 	function move(event: KeyboardEvent) {
 		if (!event.key.startsWith('Arrow')) return;
+		keyboard = true;
 		event.preventDefault();
 		const { x, y } = focus ?? { x: width / 2, y: height / 2 };
 		const dx = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');
@@ -75,20 +79,20 @@
 	});
 </script>
 
-<button class:large aria-label="Inspect sampled memories. Use arrow keys to move the lens."
+<button class:large aria-describedby={uid} aria-label="Inspect sampled memories. use arrow keys to move the lens."
 	onpointerdown={inspect} onpointermove={inspect}
 	onpointerleave={e => { if (e.pointerType === 'mouse') focus = null; }}
 	onkeydown={move} onblur={() => focus = null}
-	onclick={e => { if (!e.detail) focus = focus ? null : { x: width / 2, y: height / 2 }; }}>
+	onclick={e => { if (!e.detail) { keyboard = true; focus = focus ? null : { x: width / 2, y: height / 2 }; } }}>
 	<canvas bind:this={canvas} bind:clientWidth={width} bind:clientHeight={height}></canvas>
 </button>
-<div class="readout" aria-live="off">
+<div class="readout" id={uid} aria-atomic="true" aria-live={keyboard ? "polite" : "off"}>
 	{#if focus}
 		{#each kinds as group}
 			<span style:color={group.color}>{group.count} {group.label}</span>
-		{:else}No sampled points here{/each}
+		{:else}no sampled points here{/each}
 	{:else}
-		Tap or hover · {preview.dots.length} sampled points
+		tap or hover · {preview.dots.length} sampled points
 	{/if}
 </div>
 
@@ -99,5 +103,5 @@
 	}
 	button.large { height: min(52dvh, 460px); }
 	canvas { display: block; width: 100%; height: 100%; }
-	.readout { display: flex; flex-wrap: wrap; gap: 0 12px; min-height: 2.8em; margin-top: 6px; color: var(--text-dim); font: 12px/1.4 var(--font-mono); }
+	.readout { display: flex; flex-wrap: wrap; gap: 0 12px; min-height: 2.8em; margin-top: 6px; color: var(--text-dim); font: 0.875rem/1.4 var(--font-content); }
 </style>
