@@ -13,7 +13,7 @@ peers by `tailscale whois` recognise her.
 - **state**: `~/.local/state/phi/data`, mounted at `/data`. Files are owned by
   root because the container runs as root.
 - **deploy**: `just deploy` from a laptop, or `deploy/heavypad/deploy.sh [ref]`
-  on heavypad. It builds the image, tags the old one `phi:previous`, restarts
+  on heavypad. It stamps the checked-out Git commit into the image as `PHI_REVISION`, tags the old one `phi:previous`, restarts
   the unit, and restores the previous image if `/health` is not `healthy` or
   `degraded` within two minutes.
 - **logs**: `DOCKER_HOST=unix:///var/run/docker.sock docker logs -f phi`, or

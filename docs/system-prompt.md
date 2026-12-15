@@ -37,7 +37,7 @@ of what any historical request received.
 
 | Injector | Rendered context and source | Refresh and limits |
 |---|---|---|
-| `inject_identity` | `[YOUR INFRASTRUCTURE]`: authenticated account identity | Per run |
+| `inject_identity` | `[YOUR INFRASTRUCTURE]`: authenticated account identity and deployed repository revision when known | Per run |
 | `inject_operator_override` | `[OPERATOR OVERRIDE]`: operator PDS override | 60-second cache; absent when inactive; enforcement is independent |
 | `inject_operator` | `[OPERATOR]`: resolved profile, plus the operator's other posting accounts | One-hour cache |
 | `inject_operator_guidance` | `[OPERATOR WORKING GUIDANCE]`: deployed file | Per run; missing/empty file reports unavailability |

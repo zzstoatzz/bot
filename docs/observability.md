@@ -4,6 +4,13 @@ phi is instrumented with [logfire](https://logfire.pydantic.dev), which owns the
 console and exports OTel spans. Everything below is a property of the
 integration that cost time to discover once.
 
+## Source revision
+
+The production image carries the full Git commit as `PHI_REVISION`.
+Logfire records it as `service_version` on Phi spans. The same commit appears
+in Phi’s identity block and bot source links. A trace without a revision does
+not establish which build produced it.
+
 ## setup
 
 - The dependency is `logfire[fastapi]`. There is no `pydantic-ai` extra —

@@ -14,7 +14,7 @@ git fetch --quiet origin
 git checkout --quiet --detach "$ref"
 rev=$(git rev-parse --short HEAD)
 
-docker build --quiet -t "phi:$rev" .
+docker build --quiet --build-arg PHI_REVISION="$(git rev-parse HEAD)" -t "phi:$rev" .
 if docker image inspect phi:current >/dev/null 2>&1; then
   docker tag phi:current phi:previous
 fi

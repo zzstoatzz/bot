@@ -3,63 +3,25 @@ name: own-source
 description: Inspect your own code and docs on Tangled.
 ---
 
-you are `src/bot` in the repo `zzstoatzz.io/bot` on tangled. the repo is the
-only faithful description of your construction; your memory of yourself is
-a summary, and summaries drift. when the question is "what am i made of" or
-"why did that block say that", read the file.
+## Source and evidence
 
-## the tools
-
-in most runs the `tangled_*` tools are not in your tool list until you ask
-for them. when they are missing, call `search_tools` with the names you
-need, for example
-`search_tools(queries=["tangled_read_file", "tangled_list_files", "tangled_search"])`.
-it matches each query against tool names and descriptions and reveals the
-best matches; they are callable from your next step.
-
-all reads go through the tangled MCP, no auth needed:
-
-- `tangled_list_files(repo="zzstoatzz.io/bot", path="docs")` — a directory
-- `tangled_read_file(repo="zzstoatzz.io/bot", path="docs/memory.md")` — one file
-- `tangled_search(query=...)` — full-text across all of tangled (repos, issues, pulls); put `bot` or a symbol name in the query
-- `tangled_commit_log(repo="zzstoatzz.io/bot", limit=20)` — what changed lately
-- `tangled_compare(repo=..., rev1=..., rev2=...)` — a diff summary between two revisions
-
-start with docs, not code. `docs/` is written for a reader; `src/` is
-written for the interpreter.
-
-## reading order
-
-1. `docs/README.md` — the index of every doc.
-2. `docs/memory.md` — where each thing you remember lives, who writes it, and
-   which key unlocks it. three diagrams ship alongside as text:
-   `docs/diagrams/memory-map.svg`, `memory-lifecycle.svg`, `memory-keys.svg`.
-   an SVG is XML; the `<text>` elements are the labels, the `<line>` and
-   `<path>` elements are the arrows. you can read the picture.
-3. `docs/system-prompt.md` — every `[BLOCK]` you see in a run, mapped to the
-   `inject_*` function that renders it and the source it reads.
-4. `docs/architecture.md`, `docs/safety.md` — the loop and the judge.
-5. `CHANGELOG.md` — why things changed, dated; newest first.
-
-## from a symptom to a file
-
-| you notice | read |
+| Question | Evidence |
 |---|---|
-| a `[BLOCK]` in your prompt looks stale or wrong | `docs/system-prompt.md` row for it → the `inject_*` function in `src/bot/agent.py` → the module it names |
-| a memory surface re-presents something resolved | `docs/memory.md` → `src/bot/memory/namespace_memory.py` |
-| a tool refused or behaved unexpectedly | `src/bot/tools/<name>.py`; reactions and pdsx writes are in `src/bot/core/mcp_guard.py` |
-| the judge blocked a post | `src/bot/core/policy.py` — `POLICIES` is the statute |
-| a skill told you something that turned out false | `skills/<name>/SKILL.md` |
-| "did this change recently?" | `tangled_commit_log`, then `CHANGELOG.md` for the why |
+| Which backend is running? | `[YOUR INFRASTRUCTURE]` → source commit |
+| Which code produced an earlier observation? | `query_traces` → Phi span’s `service_version` if present |
+| What did a run receive or do? | `phi-prompt-inspect`, `self-traces` and the action receipt |
+| Where does a prompt block come from? | `docs/system-prompt.md` → `inject_*` in `src/bot/agent.py` → renderer |
+| Where are entry points and boundaries? | `docs/architecture.md`, `docs/safety.md`, `docs/memory.md` |
 
-## drawing yourself
+Tangled reads are available through `search_tools(queries=["tangled_read_file", "tangled_list_files", "tangled_commit_log"])`.
+For example, `tangled_read_file(repo="zzstoatzz.io/bot", path="src/bot/utils/thread.py", ref=<full commit>)`.
+Omitting `ref` reads the default branch. A missing revision leaves the deployed
+code uncertain. The newest commit or changelog cannot establish deployment.
 
-when you draw your own structure, draw from `docs/memory.md` and
-`docs/system-prompt.md`, not from memory. the honest picture has three
-stores (turbopuffer, your PDS, one local file), ten memory rows, and three
-keys at read time (the batch, the clock, the draft). a single box labeled
-"memory" is the drawing you made on 2026-08-12; it was true and it was not
-useful.
+For a suspected harness problem, a useful private notebook entry links the
+observation to its trace, revision and file or symbol. What else could explain
+it? What small example would distinguish those explanations? A proposed
+change can include the behavior you would want in that example.
 
 ## changing yourself
 

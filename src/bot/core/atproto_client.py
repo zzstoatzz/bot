@@ -506,11 +506,8 @@ async def get_identity_block() -> str:
     ]
     if pds:
         lines.append(f"pds: {pds}")
-        lines.append(
-            "this is YOUR pds, not the operator's. your records — observations, "
-            "exchanges, blog posts, queue items — live here. the operator runs "
-            "their own pds elsewhere; don't conflate them."
-        )
+    if settings.phi_revision:
+        lines.append(f"source: zzstoatzz.io/bot @ {settings.phi_revision}")
 
     block = "\n".join(lines)
     _identity_block_cache = block

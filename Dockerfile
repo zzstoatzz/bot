@@ -48,6 +48,8 @@ COPY operator-guidance.md /app/operator-guidance.md
 # Copy built frontend
 COPY --from=web-builder /web/build /app/web
 
+ARG PHI_REVISION
+ENV PHI_REVISION=$PHI_REVISION
 ENV PATH="/app/bin:$PATH"
 ENV PYTHONUNBUFFERED=1
 WORKDIR /app

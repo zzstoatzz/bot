@@ -40,6 +40,8 @@ class Settings(BaseSettings):
         default=..., description="The password of the Bluesky account"
     )
 
+    phi_revision: str = Field(default="", pattern=r"^(?:[0-9a-f]{40})?$")
+
     # Bot configuration
     bot_name: str = Field(default="Bot", description="The name of the bot")
     personality_file: str = Field(

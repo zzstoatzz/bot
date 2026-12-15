@@ -132,7 +132,12 @@ def source_reference(source: Source, modules: list[dict]) -> dict:
         evidence = "packaged source" if path.is_file() else "repository reference"
         if source.symbol and line is None:
             evidence = "symbol not found"
-    url = f"https://github.com/zzstoatzz/{source.repo}/blob/main/{quote(source.path)}"
+    ref = (
+        settings.phi_revision
+        if source.repo == "bot" and settings.phi_revision
+        else "main"
+    )
+    url = f"https://github.com/zzstoatzz/{source.repo}/blob/{ref}/{quote(source.path)}"
     return {
         **source.model_dump(),
         "line": line,

@@ -58,6 +58,7 @@ logger = logging.getLogger("bot.main")
 
 logfire.configure(
     service_name="phi",
+    service_version=settings.phi_revision or None,
     send_to_logfire=settings.logfire.send_to_logfire,
     environment=settings.logfire.environment,
     token=settings.logfire.write_token,

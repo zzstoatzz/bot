@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from bot.core import identity
+from bot.core import architecture, atproto_client, identity
 
 DID = "did:plc:example"
 
@@ -52,3 +52,33 @@ async def test_an_account_with_no_pds_raises(resolve):
     resolve.return_value = None
     with pytest.raises(ValueError, match=DID):
         await identity.pds_for(DID)
+
+
+@pytest.mark.parametrize("revision", ["", "ab" * 20])
+async def test_self_inspection_ref_matches_bot_links_only(
+    monkeypatch, resolve, revision
+):
+    monkeypatch.setattr(atproto_client.settings, "phi_revision", revision)
+    monkeypatch.setattr(atproto_client, "_identity_block_cache", None)
+    monkeypatch.setattr(
+        atproto_client,
+        "bot_client",
+        SimpleNamespace(
+            authenticate=AsyncMock(),
+            client=SimpleNamespace(me=SimpleNamespace(did=DID)),
+        ),
+    )
+    block = await atproto_client.get_identity_block()
+    if revision:
+        assert f"source: zzstoatzz.io/bot @ {revision}" in block
+    else:
+        assert "source:" not in block
+    bot = architecture.Source(path="src/bot/agent.py", symbol="process_cycle")
+    link = architecture.source_reference(
+        bot, [{"path": bot.path, "functions": [{"name": "process_cycle", "line": 17}]}]
+    )
+    assert link["url"].endswith(f"/blob/{revision or 'main'}/{bot.path}#L17")
+    external = architecture.Source(repo="other", path="README.md")
+    assert architecture.source_reference(external, [])["url"].endswith(
+        "/other/blob/main/README.md"
+    )

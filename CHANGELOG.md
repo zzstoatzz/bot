@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-15 — trace a run to its source
+
+Phi could read the latest code while an earlier release was running.
+Carry the image’s Git commit into the identity block, trace metadata and
+architecture links. The same Tangled reader can now inspect the revision
+behind a specific observation without any new write access.
+
 ## 2026-12-15 — join deep replies to the visible thread
 
 Phi counted a sentence three times in a thread where she had posted it twice.

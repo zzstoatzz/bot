@@ -15,7 +15,7 @@ inspect rather than assuming the first span belongs to Phi.
 For a known trace, list model requests:
 
 ```sql
-SELECT start_timestamp, span_id, span_name,
+SELECT start_timestamp, span_id, span_name, service_version,
        attributes->>'gen_ai.usage.input_tokens' AS input_tokens
 FROM records
 WHERE trace_id = '<trace_id>' AND span_name LIKE 'chat %'
