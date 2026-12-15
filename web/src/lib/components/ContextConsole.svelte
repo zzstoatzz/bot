@@ -48,7 +48,7 @@
  }
 </script>
 <section class="console" aria-label="private context console">
- <div class="top"><h2>context console</h2><a href="/diagnostic">public map ↗</a></div>
+ <div class="top"><h2>context console</h2><a href="/diagnostic">public sources ↗</a></div>
  {#if info}
  <div class="controls">
  <span>last successful publication · {date(info.checked_at)}</span>

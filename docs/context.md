@@ -25,9 +25,10 @@ flowchart LR
   N[Notebook and live state] --> R
 ```
 
-The home page and /diagnostic show possible paths. Select a source or
-destination to inspect it. The paths in web/src/lib/discovery.ts are
-editorial examples. The directory and likes publication time come from
+The sources page at /diagnostic shows recent public saves from /api/activity
+and selected aggregate tool counts from /api/tool-usage. Attempts include
+failures. Neither dataset establishes which call led to a save. The page
+omits trace metadata. The directory and likes publication time come from
 /api/context/map. The time applies only to Hub. Public memory is Phi’s
 Semble library. Phi can also search the wider network via MCP. Research
 lives at /research and older /?question= links still open the cited item.
