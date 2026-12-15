@@ -49,11 +49,6 @@ def resolve_facet_links(record) -> str:
     return encoded.decode("utf-8")
 
 
-def _embed_type(embed) -> str:
-    """Lowercased $type with underscores dropped: SDK models are camelCase."""
-    return str(getattr(embed, "py_type", "") or "").lower().replace("_", "")
-
-
 def describe_embed(embed) -> str | None:
     """Extract a human-readable description from a post embed.
 
@@ -64,7 +59,7 @@ def describe_embed(embed) -> str | None:
         return None
 
     parts: list[str] = []
-    py_type = _embed_type(embed)
+    py_type = getattr(embed, "py_type", "")
 
     # images
     if "images" in py_type:
@@ -110,7 +105,7 @@ def describe_embed(embed) -> str | None:
             parts.append(f"[quoting @{handle}: {quote_content}]")
 
     # record with media (quote post + images/video)
-    elif "recordwithm" in py_type:
+    elif "recordWithMedia" in py_type:
         media = getattr(embed, "media", None)
         if media:
             media_desc = describe_embed(media)
@@ -142,7 +137,7 @@ def extract_image_urls(embed) -> list[str]:
         return []
 
     urls: list[str] = []
-    py_type = _embed_type(embed)
+    py_type = getattr(embed, "py_type", "")
 
     if "images" in py_type:
         for img in getattr(embed, "images", []):
@@ -150,7 +145,7 @@ def extract_image_urls(embed) -> list[str]:
             if fullsize:
                 urls.append(fullsize)
 
-    elif "recordwithm" in py_type:
+    elif "recordWithMedia" in py_type:
         media = getattr(embed, "media", None)
         if media:
             urls.extend(extract_image_urls(media))
