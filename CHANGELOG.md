@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-14 — check private replies against the delivery journal
+
+An internal answer could close a DM without reaching the operator. Require a reply attempt or explicit silence and keep uncertain sends on hold.
+
 ## 2026-12-14 — share the Cellar host for Platform MCP
 
 Keep provider access local. Forward only typed alert metadata to a durable MCP Events journal with independent writer, test and subscriber permissions.

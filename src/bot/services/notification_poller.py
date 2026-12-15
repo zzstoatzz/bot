@@ -256,7 +256,8 @@ class NotificationPoller:
                     return
                 material = operator_reports.conversation_material(history, ids)
                 result = await self.handler.agent.process_operator_dm(material, ids[-1])
-                if result.startswith("operator-dm failed:"):
+                state = operator_reports.delivery_record(f"dm-reply:{ids[-1]}")["state"]
+                if state == "not-sent" and result != "SILENT":
                     self._next_dm_poll = time.monotonic() + 300
                     logger.error("operator DM run failed; incoming messages retained")
                     return

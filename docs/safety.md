@@ -194,8 +194,9 @@ persisted after a successful run; pause/override prevents dispatch. The run uses
 the public notification/extraction pipeline and automatic episodic summaries.
 The run reads her memory (recall, search, recent encounters) and writes none:
 `save_memory` declines there, because the atlas publishes note openings.
-Private conversations remain visible in authorized operational traces. Responses
-are limited to one idempotent send per incoming batch. No response is required.
+Private conversations remain visible in authorized operational traces. A batch closes on an explicit SILENT decision or a journaled reply attempt.
+Pending and uncertain attempts remain held for inspection. Unsent prose triggers
+a correction within the run. Failed runs without a receipt retain the input.
 
 ### Contact and retraction from a DM
 

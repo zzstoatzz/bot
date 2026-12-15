@@ -98,6 +98,9 @@ evidence to earlier Semble sources and verifies warranted typed connections on t
 The daily reflection wake compares the first-party Typeahead source list against
 its private baseline, including one-hit labels. A separate reader-only pass checks
 new candidates. Every run can read the public caller counts directly at /stats without credentials.
+Operator DM runs must use `reply_operator_dm` or return exactly `SILENT`.
+The output validator checks the private journal and returns only the outcome.
+
 The operator DM also sees Phi’s local research findings from SQLite. The public notebook index and Semble receive none.
 
 Scheduled chicken scouts and pre-lock reviews receive the current round, wallet,

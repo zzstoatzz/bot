@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import httpx
 import httpx2
 from openai import AsyncOpenAI
-from pydantic_ai import Agent, AgentRunResult, ImageUrl, RunContext
+from pydantic_ai import Agent, AgentRunResult, ImageUrl, ModelRetry, RunContext
 from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.models.openai import OpenAIChatModel
@@ -48,7 +48,7 @@ from bot.core.mcp_tools import (
 from bot.core.model_health import checked
 from bot.core.operator import get_operator_guidance_block, get_operator_profile
 from bot.core.operator_notes import get_operator_notes_block
-from bot.core.operator_reports import incoming_text
+from bot.core.operator_reports import delivery_record, incoming_text
 from bot.core.owned_feeds import get_owned_feeds_block
 from bot.core.persona import get_persona_block
 from bot.core.personality import read_personality
@@ -396,6 +396,20 @@ class _NoTools(AbstractCapability[PhiDeps]):
         params.native_tools = []
         params.output_tools = []
         return request_context
+
+
+def validate_completion(ctx: RunContext[PhiDeps], output: str) -> str:
+    if not ctx.deps.private_message_id:
+        return output
+    state = delivery_record(f"dm-reply:{ctx.deps.private_message_id}")["state"]
+    if state != "not-sent":
+        return state
+    if output.strip() == "SILENT":
+        return "SILENT"
+    raise ModelRetry(
+        "Final text is private and was not delivered. Use reply_operator_dm "
+        "to answer, or return exactly SILENT if no reply is warranted."
+    )
 
 
 class PhiAgent:
@@ -819,6 +833,7 @@ class PhiAgent:
         # --- register tools from tools/ package ---
 
         register_all(self.agent)
+        self.agent.output_validator(validate_completion)
 
         logger.info(
             "phi agent initialized with MCP servers: "
@@ -962,8 +977,8 @@ class PhiAgent:
             label="operator-dm",
             prompt=(
                 "You received private messages from the operator. Read the conversation "
-                "and decide what it needs, including silence. Use reply_operator_dm "
-                "if replying. For Typeahead callers, read_web_page on https://typeahead.waow.tech/stats "
+                "and use reply_operator_dm to answer. Final text is never sent. "
+                "If no reply is warranted, return exactly SILENT. For Typeahead callers, read_web_page on https://typeahead.waow.tech/stats "
                 "reads public labels and hit counts without credentials. Your local watch adds private findings. "
                 "You have your memory here: recall and search work. "
                 "Your earlier messages describe your code and schedule as they "
