@@ -116,7 +116,9 @@ def format_goals_block(goals: list[dict]) -> str:
     lines = [
         (
             "[GOALS — io.zzstoatzz.phi.goal. Operator-approved scope; "
-            "progress and next steps are your account, not verified live state. "
+            "your progress and next steps cannot expand it. A contribution goal "
+            "does not authorize scouting unrelated repositories, offering to file "
+            "or publishing a contribution. "
             "Relative dates inside a saved note refer to when it was recorded.]"
         )
     ]

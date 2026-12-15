@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-14 — keep contribution work within the approved request
+
+Remove standing assignments from runtime skills. Require operator evidence and independent review for repository actions, including revisions without prose. Preserve the dedicated pull review path.
+
 ## 2026-12-14 — retire goals without losing their records
 
 Share one active view between tools and context. Guard the record revision so stale progress cannot revive retired work, and route raw writes through the owner and progress tools.

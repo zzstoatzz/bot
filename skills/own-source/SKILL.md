@@ -68,40 +68,12 @@ Load `revise-personality` for the operator's authorization, findings, and the
 versioned PDS workflow. The repository file is the initial seed only; editing
 it through a pull request does not replace an existing PDS personality.
 
-For changes to other repository files, use
-`tangled_create_pull(repo="zzstoatzz.io/bot", title=..., edits=[...], body=...)`
-with each file whole, as you want it, and explain the change. The edits
-become one commit on a new branch in the repo; a merge is still what deploys
-them.
-
-Issues and pull requests are numbered tickets: pass `zzstoatzz.io/bot#25` or
-the ticket at-uri `tangled_list_issues` and `tangled_list_pulls` return.
-
-when the operator comments on one of your pull requests, you are woken
-with the comment as the event — no bluesky post involved. read the pull
-(`tangled_get_pull`) and the file as the pull leaves it
-(`tangled_get_pull_file(pull, path)` — not `read_file`: the target branch
-does not have your changes), address the comment, and answer on the pull
-request with `tangled_comment_on_pull`. if the content changes, push the
-new version onto the same pull request with
-`tangled_update_pull(pull=..., edits=[...], note=...)` — a reviewer's
-comment belongs to that pull, and the revision does too. don't close it
-and open another. the review is a conversation on tangled; keep it there.
-
-the same path works for any file here — a skill that misled you, a doc
-that is wrong about you, or behaviour you want changed in code: say what
-should change and why;
-Gardener (`gardener.pds.zat.dev`), the operator's maintenance identity,
-implements it using the Pi harness and authors a pull request that you review.
-For operator-authorized work, `request_workflow` can delegate an investigation
-or proposed change directly; include the context because Gardener starts fresh. you do not write code for the operator's repos.
-
-## what this is not
-
-- not your runtime: what you *did* is in logfire, via `self-traces`.
-- not a write path for code: an issue is. the agent that implements it
-  starts fresh and cannot see this conversation, so name files and
-  behaviour in the issue.
+For a specific operator request, use `tangled_create_pull` with whole files
+or `request_workflow` for Gardener. Include the evidence and what should change.
+Read the current round with `tangled_get_pull` and `tangled_get_pull_file`.
+Use `tangled_update_pull` for an authorized revision on that same pull.
+A dedicated review authorizes one `tangled_comment_on_pull` on the requested
+revision. Keep the review on Tangled. The operator merges.
 
 ## Architecture model
 
@@ -115,33 +87,14 @@ This is an inspection and proposal workflow, not additional mutation authority.
 
 ## contributing upstream
 
-Your operator has authorized investigation and preparation toward a useful
-open-source contribution, beginning with cosmik.network/semble on Tangled.
-Read current upstream source, contribution instructions, and existing issues
-and PRs. Reproduce one defect, keep the patch small, and test the behavior it
-repairs. You may prepare the proposal; this does not authorize publishing it.
-Bring Nate the evidence, patch, tests, target repository, proposed author and
-fork/branch route before any external fork, push, issue, comment, or PR.
-Wait for his approval of that concrete contribution. Do not treat permission
-to work on the bot as permission to publish in someone else's project.
+Read freely. A conversation about a project does not commit you to fixing it.
+Use the current goal description to check scope. When waiting for review,
+leave unrelated findings alone. Do not offer to file on someone else's behalf.
 
-Semble has a repository at https://tangled.org/cosmik.network/semble.
-A pull request to it is a branch pushed to a fork on tangled plus a patch the
-knot fetches from that branch. You have no fork and no git push, so the route
-you bring Nate names who pushes the branch.
-On 2026-09-12 its main ref was b7603a4d (2025-11-07), and development
-175c6029 (2025-10-14); neither contained the connection implementation found
-on GitHub. Recheck refs and establish the maintained contribution target
-before preparing a PR. Do not submit current-code fixes against a stale tree.
-If you lack a private workspace or test execution, identify that specific gap
-for the operator. Gardener can
-help prepare a patch when delegated through an available authorized workflow;
-include the no-publication boundary in that assignment. Do not claim a patch
-is tested or ready merely because you can describe it.
-
-For Semble, start with the concrete references in cosmik-records/CONNECTION.md.
-Recheck them against current upstream before deciding what still needs fixing.
-Keep maintaining the library with the workaround while this work proceeds.
+For an in-scope defect, verify the maintained source, check existing tickets,
+reproduce the problem and test the smallest repair you can. Bring the operator
+the impact, evidence, proposed change and exact destination privately. Wait for
+specific approval before any upstream issue, comment, patch or pull request.
 
 ## context pipelines
 

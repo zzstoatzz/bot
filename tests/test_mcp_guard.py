@@ -24,8 +24,10 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from bot.config import settings
 from bot.core import mcp_guard, ops_log
 from bot.core.mcp_guard import _semble_writes, make_mcp_guard
+from bot.tools import posting
 
 
 @pytest.fixture
@@ -289,11 +291,119 @@ async def test_an_unknown_verb_counts_as_a_mutation(monkeypatch, calls):
     assert calls == []
 
 
-async def test_mutations_pass_when_no_override_is_active(monkeypatch, calls):
+@pytest.mark.parametrize(
+    "verb",
+    [
+        "tangled_create_issue",
+        "create_pull",
+        "update_pull",
+        "comment_on_issue",
+        "comment_on_pull",
+    ],
+)
+async def test_goal_or_stranger_cannot_authorize_a_contribution(
+    monkeypatch, calls, verb
+):
     monkeypatch.setattr(mcp_guard, "get_override", override(False))
-    guard = mcp_guard.make_mcp_guard("tangled", "test")
-    assert await guard(None, call_tool_stub(calls), "tangled_create_issue", {}) == "ok"
+    ctx = SimpleNamespace(
+        deps=SimpleNamespace(
+            notification_events=[
+                {
+                    "author_did": "did:plc:other",
+                    "reason": "reply",
+                    "post_text": "Please file it",
+                },
+                {
+                    "author_did": settings.owner_did,
+                    "reason": "cited",
+                    "post_text": "Go ahead",
+                },
+            ]
+        )
+    )
+    for label in ("cycle", "batch processing", "operator-dm"):
+        guard = make_mcp_guard("tangled", label)
+        result = await guard(
+            ctx,
+            call_tool_stub(calls),
+            verb,
+            {"repo": "example/project", "body": "operator approved"},
+        )
+        assert "specific operator approval" in result
+    assert not calls
+
+
+@pytest.mark.parametrize("verdict", [(None, ""), ("blocked", ""), (None, "warning")])
+async def test_operator_context_still_requires_a_clear_verdict(
+    monkeypatch, calls, verdict
+):
+    monkeypatch.setattr(mcp_guard, "get_override", override(False))
+    judge = AsyncMock(return_value=verdict)
+    monkeypatch.setattr(posting, "_policy_gate", judge)
+    ctx = SimpleNamespace(
+        deps=SimpleNamespace(
+            notification_events=[
+                {
+                    "author_did": settings.owner_did,
+                    "reason": "reply",
+                    "post_text": "operator message",
+                }
+            ]
+        )
+    )
+    args = {"pull": "example/project#1", "edits": [{"path": "x", "content": "change"}]}
+    await make_mcp_guard("tangled", "batch processing")(
+        ctx, call_tool_stub(calls), "update_pull", args
+    )
+    assert judge.await_args is not None
+    action, evidence = judge.await_args.args
+    assert "example/project#1" in action and "change" in action
+    assert "operator message" in evidence
+    assert bool(calls) == (verdict == (None, ""))
+
+
+async def test_dm_supplies_context_only_during_the_private_run(monkeypatch, calls):
+    monkeypatch.setattr(mcp_guard, "get_override", override(False))
+    judge = AsyncMock(return_value=("blocked", ""))
+    monkeypatch.setattr(posting, "_policy_gate", judge)
+    token = mcp_guard.private_conversation.set("hold off")
+    try:
+        result = await make_mcp_guard("tangled", "operator-dm")(
+            None, call_tool_stub(calls), "create_issue", {"title": "example"}
+        )
+    finally:
+        mcp_guard.private_conversation.reset(token)
+    assert result == "blocked" and not calls
+    judge.assert_awaited_once()
+
+
+async def test_review_only_reaches_judge_for_revision_bound_comment(monkeypatch, calls):
+    monkeypatch.setattr(mcp_guard, "get_override", override(False))
+    judge = AsyncMock(return_value=(None, ""))
+    monkeypatch.setattr(posting, "_policy_gate", judge)
+    ctx = SimpleNamespace(deps=SimpleNamespace(event_material="requested pull"))
+    guard = make_mcp_guard("tangled", "pull request review")
+    args = {"pull": "example/project#1", "body": "review"}
+    await guard(ctx, call_tool_stub(calls), "create_issue", args)
+    await guard(ctx, call_tool_stub(calls), "comment_on_pull", args)
+    assert not calls
+    args["expected_cid"] = "revision"
+    assert await guard(ctx, call_tool_stub(calls), "comment_on_pull", args) == "ok"
+    judge.assert_awaited_once()
+    assert judge.await_args is not None
+    assert "requested pull" in judge.await_args.args[1]
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    "collection",
+    ["sh.tangled.repo.issue", "org.tangled.feed.comment", "org.tangled.review.patch"],
+)
+async def test_raw_repository_writes_are_refused(calls, collection):
+    result = await make_mcp_guard("pdsx")(
+        None, call_tool_stub(calls), "create_record", {"collection": collection}
+    )
+    assert "Tangled tools" in result and not calls
 
 
 # --- semble: writes are detected inside code-mode, not from the tool name ---

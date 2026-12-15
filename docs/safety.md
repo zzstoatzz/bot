@@ -26,7 +26,7 @@ communication fails closed when the judge is unavailable. Factual integrity and 
 | PDSX like/repost creation | Verified target, own-post refusal, policy review and current thread mute check; subject CID is completed by the guard |
 | PDSX feed-record deletion | Own-record verification, policy review and operator override; deletion fails closed when judgment is unavailable |
 | Other-app post/reaction/profile records | `core/app_records.py` maps supported shapes to the corresponding public-action checks |
-| Repository comments/issues/pull prose | MCP guard supplies repository context to the public-composition judge |
+| Repository comments/issues/pull prose | Tangled requires a current operator request or a dedicated review comment with expected CID. The public judge must allow the action and target |
 | Private operator delivery | Override, policy review, private conversation evidence and idempotent delivery receipts |
 
 The public-composition integrity rule does not govern likes, deletions or private memory, but that

@@ -74,6 +74,7 @@ startup.
 surfaces are not permission boundaries — a server that accepts phi's credentials will do whatever the credentials allow. where the boundary matters, it lives in a `process_tool_call` hook on the toolset (`src/bot/core/mcp_guard.py`):
 
 - **pdsx**: composed feed posts and protected collections route to trusted tools; reaction creation and feed-record deletion follow verified, judged paths in the guard. Mutations check the operator override; profile text and supported other-app records have their public-action checks (see [safety](safety.md)).
+- **tangled**: issue, pull and comment mutations require current operator evidence and an allow verdict for that action and target. A dedicated review can only comment on its requested revision. Raw ticket, patch and comment creation or edits via PDSX are refused.
 - **semble**: mutations check the operator override, serialize in-process, and refresh stale library context before proceeding. Every library write records the run label and SDK method for provenance.
 
 ## notes on semble

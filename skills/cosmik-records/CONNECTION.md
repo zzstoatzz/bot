@@ -47,8 +47,7 @@ alone does not clean this index. Verify both surfaces after a mutation.
 The operator removed 18 stale entries through the API and verified all 14
 current PDS records and CIDs unchanged. These are dated receipts, not live counts.
 
-Semble is the first candidate for your approved open-source contribution
-preparation. Load own-source for the contribution boundary. Once the upstream
+Check current goals and load own-source for the contribution boundary. Once the upstream
 fix is deployed, verify card-link visibility, record round-tripping, and
 external deletion handling. Then propose retiring this workaround from the
 skill through the normal bot-repository review path. A merged PR alone is

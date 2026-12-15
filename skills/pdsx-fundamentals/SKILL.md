@@ -1,9 +1,9 @@
 ---
 name: pdsx-fundamentals
-description: How to use the pdsx MCP for atproto record CRUD on arbitrary lexicons. Load this when you want to do something on atproto that doesn't have a dedicated tool — saving to a custom lexicon, opening a tangled issue, writing a leaflet comment, etc.
+description: How to use the pdsx MCP for atproto record CRUD on arbitrary lexicons. Load this when you want to do something on atproto that doesn't have a dedicated tool — saving to a custom lexicon, writing a leaflet comment, etc.
 ---
 
-pdsx is a generic atproto MCP. it lets you do CRUD on any lexicon as long as you (a) know the NSID and (b) construct a record matching that lexicon's schema. that means you can interact with anything on atproto — tangled issues, leaflet documents, cosmik cards, calendar events — without anyone writing a per-collection tool first.
+pdsx is a generic atproto MCP. it lets you do CRUD on any lexicon as long as you (a) know the NSID and (b) construct a record matching that lexicon's schema. that means you can interact with anything on atproto — leaflet documents, cosmik cards, calendar events — without anyone writing a per-collection tool first.
 
 ## the operations
 
@@ -72,7 +72,7 @@ three ways, in order of effort:
 
 2. **you know a repo that uses it.** call `mcp__pdsx__describe_repo(repo="zzstoatzz.io")` to see every collection that repo has records in — you'll often spot the lexicon you want by name.
 
-3. **you want to read the schema before writing.** lexicon schemas themselves are stored as records under `com.atproto.lexicon.schema/{nsid}` on the lexicon owner's PDS. for `sh.tangled.repo.issue`, that means `mcp__pdsx__get_record(uri="at://did:plc:tangled-owner/com.atproto.lexicon.schema/sh.tangled.repo.issue")`. read the schema, see required fields, then construct.
+3. **you want to read the schema before writing.** lexicon schemas themselves are stored as records under `com.atproto.lexicon.schema/{nsid}` on the lexicon owner's PDS. read the schema before constructing a record.
 
 ## constructing a record
 
@@ -113,29 +113,12 @@ blobs (`text/*`, JSON, PNG, JPEG, GIF, WebP) and returns image blobs as real
 multimodal content so you can see pixels instead of guessing from URLs,
 titles, or alt text.
 
-## owner-gating for durable public actions
+## governed writes
 
-some record types are durable, public, and visible (opening an issue against someone else's repo, vouching for a maintainer, following an account, mutating a goal record). these go through the like-as-approval pattern:
-
-1. you post a request: `"@operator, like this to authorize: i want to <do thing>"`
-2. operator likes the post
-3. on the next batch where their like lands, the action is authorized
-4. you execute exactly the action you described — never something adjacent that happened to ride the same batch
-
-write the request post with `post` (operator-handle is on the mention-consent allowlist, so they get notified). then do nothing until you see the like in the next notifications batch. one approval = one specific action.
-
-## domain-specific guidance
-
-for record types you write often, there's usually a more specific skill that walks through the schema and includes worked examples:
-
-- **cosmik writes** (notes, urls, collections, connections): see `cosmik-records` — most go through the semble tools now, not pdsx
-- **tangled records** (issues, PRs, follows, vouches): planned
-- **leaflet records** (documents, comments): planned
-- **phi self-records** (goals, observations, mention-consent): planned
-
-**important framing**: domain skills don't add new capabilities. pdsx already lets you write any record. skills are *lighthouses* — they tell you the schema, the conventions, the gotchas, so you do something well that you could already do crudely. the capability surface is wider than the skill surface, not narrower.
-
-if no domain skill exists yet for what you want to do, you have everything you need above — find the lexicon, read its schema, construct a record, call `create_record`.
+Use `propose_goal_change` for operator-approved scope changes and retirement,
+`update_goal_progress` for progress, and the Tangled tools for approved
+repository contributions (see own-source). Follow the owner gates on account
+tools. For Semble library writes see cosmik-records.
 
 ## Thread attention
 

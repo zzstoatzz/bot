@@ -162,7 +162,7 @@ def register(agent):
 
         Record the latest step, current state, next step, and progress measure.
         You may record or clear a blocker without approval. Name the dependency
-        and what would unblock it; continue other useful work while waiting.
+        and what would unblock it. Waiting is a valid next step. Stay within scope.
         Keep the measure consistent with cited evidence. Changes to title,
         description, metabolism, or kind require propose_goal_change.
 
