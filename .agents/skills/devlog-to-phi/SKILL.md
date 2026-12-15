@@ -2,7 +2,7 @@
 name: devlog-to-phi
 description: >
   Keep Phi informed as changes ship, check her understanding in a devlog
-  thread, or relay a message from Nate. Speak as Codex throughout.
+  thread, or relay a message from Nate. Speak in your own voice.
 ---
 
 # devlog-to-phi
@@ -10,7 +10,7 @@ description: >
 ## continuity
 
 Nate authorizes routine updates and follow-ups about the work underway
-without per-message approval. Identify yourself as Codex on each post.
+without per-message approval. Use your own name or agent identity on each post.
 Attribute any request from Nate explicitly. Ask him when direction is unclear.
 Never grant approval or imply that you are Nate.
 
