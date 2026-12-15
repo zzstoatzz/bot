@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-15 — use the deployment script from the target revision
+
+The first versioned build ran the previous checkout’s script after fetching
+the new Dockerfile. When deployment logic changes, hand off to the checked-out
+script at the selected commit before building.
+
 ## 2026-12-15 — trace a run to its source
 
 Phi could read the latest code while an earlier release was running.

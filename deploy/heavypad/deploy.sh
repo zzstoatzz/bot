@@ -11,7 +11,11 @@ ref=${1:-origin/main}
 health=http://127.0.0.1:8801/health
 
 git fetch --quiet origin
+previous=$(git rev-parse HEAD)
 git checkout --quiet --detach "$ref"
+if ! git diff --quiet "$previous" HEAD -- deploy/heavypad/deploy.sh; then
+  exec deploy/heavypad/deploy.sh HEAD
+fi
 rev=$(git rev-parse --short HEAD)
 
 docker build --quiet --build-arg PHI_REVISION="$(git rev-parse HEAD)" -t "phi:$rev" .
