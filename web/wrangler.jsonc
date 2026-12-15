@@ -10,6 +10,7 @@
     "html_handling": "none"
   },
   "routes": [
+    { "pattern": "phi.zzstoatzz.io/memory-index", "zone_name": "zzstoatzz.io" },
     { "pattern": "phi.zzstoatzz.io/_app/*", "zone_name": "zzstoatzz.io" },
     { "pattern": "phi.zzstoatzz.io/favicon.svg", "zone_name": "zzstoatzz.io" },
     { "pattern": "phi.zzstoatzz.io/diagnostic*", "zone_name": "zzstoatzz.io" },

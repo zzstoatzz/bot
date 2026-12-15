@@ -1,8 +1,13 @@
+import { publishedIndex } from './atlas-index.js';
+
 const page = /^\/(?:diagnostic|research|capabilities|architecture|market|operator)?\/?$/;
 
 export default {
-	async fetch(request, env) {
+	async fetch(request, env, ctx) {
 		const url = new URL(request.url);
+		if (url.pathname === '/memory-index' && request.method === 'GET') {
+			return publishedIndex(url.origin, caches.default, ctx).catch(() => new Response(null, { status: 503 }));
+		}
 		if (/^\/docket\/?$/.test(url.pathname) && ['GET', 'HEAD'].includes(request.method)) {
 			url.pathname = '/research';
 			return Response.redirect(url, 308);
