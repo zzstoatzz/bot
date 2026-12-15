@@ -1,5 +1,10 @@
 # changelog
 
+## 2026-12-15 — publish the frontend without restarting Phi
+
+Serve the browser build on dedicated Cloudflare routes. The running agent
+keeps its notification poller and API connections through UI releases.
+
 ## 2026-12-15 — count what reaches Phi
 
 Unread notifications can recur across polls. Record the distinct reasons and

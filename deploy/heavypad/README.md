@@ -21,3 +21,18 @@ peers by `tailscale whois` recognise her.
 
 Only one phi may poll at a time. Stop this unit before starting her anywhere
 else, or two instances will answer the same notification.
+
+## Frontend-only releases
+
+After pushing main to both remotes, run `just deploy-web` with a Wrangler
+login for zzstoatzz.io. The `phi-web` Worker serves the SvelteKit pages and
+assets listed in `web/wrangler.jsonc`. Keep those routes in sync with
+`web/src/routes`. The API, XRPC, OAuth metadata and health checks still go
+directly through the tunnel. The container keeps its bundled UI as a fallback.
+A backend deployment alone does not publish changes to the Worker.
+
+Check the public home page and /diagnostic in a browser and compare the
+container start time and /health polling status before and after publication.
+To roll back, use Wrangler rollback in web/ or remove the phi-web routes to
+return to the bundled UI. The normal `just deploy` restarts the agent, which
+reads its HTML shell once on startup.

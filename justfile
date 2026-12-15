@@ -38,3 +38,10 @@ setup:
 # Open the operator dashboard on macOS using your existing HeavyPad SSH login
 cockpit:
     uv run --no-project python scripts/open_context.py
+
+# Publish only browser assets. The agent keeps running on heavypad.
+deploy-web:
+    test -z "$(git status --porcelain -- web)"
+    test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)"
+    test "$(git rev-parse HEAD)" = "$(git ls-remote github refs/heads/main | cut -f1)"
+    cd web && bun install --frozen-lockfile && bun run build && bunx wrangler@4.152.0 deploy

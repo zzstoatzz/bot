@@ -1,0 +1,23 @@
+{
+  "name": "phi-web",
+  "compatibility_date": "2026-10-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "worker.js",
+  "assets": {
+    "directory": "./build",
+    "binding": "ASSETS",
+    "html_handling": "none"
+  },
+  "routes": [
+    { "pattern": "phi.zzstoatzz.io/_app/*", "zone_name": "zzstoatzz.io" },
+    { "pattern": "phi.zzstoatzz.io/favicon.svg", "zone_name": "zzstoatzz.io" },
+    { "pattern": "phi.zzstoatzz.io/diagnostic*", "zone_name": "zzstoatzz.io" },
+    { "pattern": "phi.zzstoatzz.io/research*", "zone_name": "zzstoatzz.io" },
+    { "pattern": "phi.zzstoatzz.io/capabilities*", "zone_name": "zzstoatzz.io" },
+    { "pattern": "phi.zzstoatzz.io/architecture*", "zone_name": "zzstoatzz.io" },
+    { "pattern": "phi.zzstoatzz.io/market*", "zone_name": "zzstoatzz.io" },
+    { "pattern": "phi.zzstoatzz.io/operator*", "zone_name": "zzstoatzz.io" },
+    { "pattern": "phi.zzstoatzz.io/", "zone_name": "zzstoatzz.io" }
+  ]
+}

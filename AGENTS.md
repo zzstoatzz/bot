@@ -51,7 +51,8 @@ and [the docs index](docs/README.md) for the relevant subsystem.
 
 Phi runs on heavypad as the `phi.service` user unit; see
 [deploy/heavypad](deploy/heavypad/README.md). CI tests every push to main but
-does not deploy: after pushing, run `just deploy`, which builds origin/main on
+does not deploy. For frontend-only releases, push then run `just deploy-web`.
+For backend releases, run `just deploy`, which builds origin/main on
 heavypad and restores the previous image if the new one is not healthy. Push
 both Tangled `origin` and the `github` mirror, which Phi's changelog tool reads. Keep self-source
 references aligned if the repository moves. Read [runtime health](docs/runtime-health.md)
