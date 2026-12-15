@@ -1,33 +1,23 @@
 <script lang="ts">
 	import { whileVisible } from '$lib/reads';
 	import Orb from './Orb.svelte';
-	import { getHealth } from '$lib/api';
-	import type { HealthInfo } from '$lib/types';
-
-	let health = $state<HealthInfo | null>(null);
-
-	async function pollHealth() {
-		try {
-			health = await getHealth();
-		} catch {
-			health = null;
-		}
-	}
+	import { runtime, pollHealth } from '$lib/runtime.svelte';
+	const health=$derived(runtime.health);
 
 	const status = $derived.by(() => {
 		if (!health) return { color: 'var(--text-dim)', label: 'status unavailable' };
-		if (health.status === 'degraded') return { color: 'var(--danger)', label: 'model unavailable' };
-		if (health.status !== 'healthy') return { color: 'var(--danger)', label: 'stalled' };
+		if (health.status === 'degraded') return { color: 'var(--danger)', label: 'degraded' };
+		if (health.status !== 'healthy') return { color: 'var(--danger)', label: health.status };
 		if (health.paused) return { color: 'var(--warn)', label: 'paused' };
 		if (health.polling_active) return { color: '#76f7c7', label: 'online' };
 		return { color: 'var(--text-dim)', label: 'idle' };
 	});
 </script>
 
-<a href="/" aria-label="Phi home">
+<a use:whileVisible={{ read: pollHealth, interval: 15_000 }} href="/" aria-label="Phi home">
 	<div class="mark"><Orb /></div>
 	<strong>Phi</strong>
-	<span use:whileVisible={{ read: pollHealth, interval: 15_000 }}><i style:color={status.color}></i>{status.label}</span>
+	<span><i style:color={status.color}></i>{status.label}</span>
 </a>
 
 <style>

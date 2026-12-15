@@ -16,12 +16,13 @@ remembered material, not a map of the software that handles it.
   summary. It does not read private memories, secrets, trace contents, or PDS
   records and does not check external service health. External source references
   describe reviewed repository contracts, not a verified remote deployment.
-- `web/src/lib/architecture.ts` validates the response once. The Svelte page
-  opens on the agent loop, prompt assembly or policy judge depending on the view.
-  The component index and both ends of each connection use the same tag filter.
-  Each example path requires two reviewed, implemented edges. Nodes use
-  content-sized layout; connections carry labels rather than crossing the overview.
-  The source view exposes package dependencies separately from semantic flow.
+- The system page shares the navigation’s 15-second `/health` read. The
+  release inventory refreshes independently every five minutes while visible.
+  `web/src/lib/architecture.ts` validates the response and derives a revision
+  only when the bot source links agree on a pinned commit. This identifies
+  the backend build. Reviewed connections are available below the inventory.
+  A failed release refresh preserves the timestamped snapshot. A failed
+  health check clears the process reading.
 
 The semantic connections need human review. Imports alone cannot establish that
 an external Prefect flow publishes an atlas, that an override is operator-owned,
