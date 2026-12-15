@@ -33,9 +33,12 @@ starting context of a real run. Refresh failures leave the previous snapshot
 visible with an explicit failure message. The operator form keeps its own
 account-ownership rules regardless of the displayed usage data.
 
-Pages share the homepage’s Chicago headings, monospace text, mint links
-and black field. The navigation orb renders a still frame. On phones the
-page links move to the bottom edge.
+Use lowercase for interface copy. Preserve names, acronyms and the original
+case of published text. Link services inline through `ServiceLink` and
+`lib/services.ts`. Keep Chicago for Phi’s name, system type for prose and
+monospace for identifiers. Links have a visible underline in prose.
+On phones the bottom navigation wraps and reports its height so the last
+control stays reachable at larger text sizes.
 
 ## UI references
 

@@ -6,6 +6,12 @@ Phi counted a sentence three times in a thread where she had posted it twice.
 The deep reply lookup repeated its parent chain. Join the two views at the
 shared post and preserve missing-reply markers for branches still unseen.
 
+## 2026-12-15 — make Phi’s reading pages easier to navigate
+
+Link the services where readers encounter them. Keep the orb and name,
+simplify the reading type and let enlarged text reflow. Keyboard users
+can follow the same links and hear the counts under the memory lens.
+
 ## 2026-12-15 — remove sample answers from tool descriptions
 
 The private reporting tool carried a sample incident DM into ordinary
