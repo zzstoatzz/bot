@@ -241,21 +241,10 @@ def register(agent):
             Field(description="End of window, ISO 8601 UTC. Pairs with since."),
         ] = None,
     ) -> str:
-        """Read app health or bot commits. Relay coverage is the relay_eval tool.
-
-        context: inspect source bindings and publication time. In a private operator
-        conversation this also shows change, read and failure times since restart.
-        services: health of the operator's apps; this does not check Phi's status.
-        It is a read from outside, through each app's public address, at one
-        moment. You cannot restart, deploy, or log in to anything it checks;
-        what you can do is tell the operator what you read and when. prefect,
-        grafana and the hub routes share one tunnel from the operator's home
-        machine: a 530 on them together means that tunnel is disconnected, and
-        they return together when it reconnects. A duration needs readings
-        that span it; two failed reads days apart are two failed reads.
-        changelog: bot commits and full messages from the GitHub mirror. Bound
-        the result with count and since/until.
-        """
+        """context → source bindings and publication time, extra diagnostics in operator DMs.
+        services → point-in-time external reachability, excluding Phi. Prefect, Grafana
+        and Hub share a tunnel. No restart or deployment access.
+        changelog → bot commits on the GitHub mirror. Relay coverage → relay_eval."""
         if aspect == "context":
             if ctx.deps.private_message_context and _is_owner(ctx):
                 return json.dumps(context_pipeline.private_report())

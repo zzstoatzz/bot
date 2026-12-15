@@ -242,20 +242,9 @@ def register(agent):
             ),
         ] = "",
     ) -> str:
-        """Save a private episodic note in your exact wording.
-
-        Returns the stored ID, text, and citations. Revisions supersede related
-        notes; older versions remain readable with read_memory. Search with
-        search_memory; relevant notes also enter ambient recall.
-
-        For a correction, read_memory first and pass supersedes_id: only that
-        active version is replaced, without a model choosing or rewriting it.
-        A missing or superseded target is refused. Corrections retain citations
-        and receive the correction tag automatically.
-
-        Tag corrections with 'correction' to retain their recall weight.
-        Pass the original source URI when available so the account is checkable.
-        """
+        """Private episodic note, verbatim, with source URIs.
+        Correction → read_memory then supersedes_id of the active note.
+        Revisions retain citations and history. Tag new corrections 'correction'."""
         if ctx.deps.private_message_context:
             # The atlas flow publishes the opening of every episodic note.
             return (

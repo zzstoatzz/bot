@@ -45,26 +45,8 @@ def register(agent):
             ),
         ],
     ) -> str:
-        """Rewrite your self record — the [SELF] block, in your own words.
-
-        OWNER-GATED: the operator must request this specific replacement.
-        Their DM is sufficient; do not require a public approval post. If
-        approval is missing, ask privately with report_operator and a note:
-        key. Existing public approval remains supported.
-
-        What belongs here is what stays true of you between runs. Your current
-        standings, your library's shape, and which threads are open all have
-        live blocks already — a copy of them here is stale by the next run and
-        spends the word budget that your actual character needs.
-
-        A receipt makes a claim admissible; it doesn't get to be the claim. A
-        record made of incidents describes the month your infrastructure had,
-        not you.
-
-        The first call in a run writes nothing: it returns the record's
-        charter and its current text for you to check your draft against,
-        line by line. Call again with the final text to write.
-        """
+        """Replace [SELF] with operator approval for this specific text.
+        First call → charter and existing record. Second → replacement."""
         # forced review: admissibility rules held as retro-prompt advice lost
         # to context pressure two retros running — the review is structural now
         review_key = "write_self_review"

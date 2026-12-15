@@ -71,19 +71,9 @@ def register(agent):
             Field(description="Retire an existing goal by rkey, keeping its record."),
         ] = False,
     ) -> str:
-        """Create or revise a goal with title, description and metabolism.
-        To retire it from active context, supply only rkey and retire=true.
-
-        OWNER-GATED: act only on the operator's request for this specific
-        change. An operator DM is sufficient; do not ask them to repeat it
-        publicly. If approval is missing, use report_operator with a note:
-        key to ask privately. Existing public approval remains supported.
-
-        Keep a small set of goals; revise existing ones as the work develops.
-
-        The operator approves title, description, metabolism, and kind.
-        You can update progress_signal through update_goal_progress without
-        approval. Keep that measure consistent with the evidence you cite."""
+        """Operator approval required for this specific goal or interest.
+        Create or revise scope with title, description, metabolism and kind.
+        Retirement takes only rkey and retire=true."""
         if not _is_owner(ctx):
             return (
                 f"only @{settings.owner_handle} can change goals — "
@@ -158,18 +148,8 @@ def register(agent):
             ),
         ] = None,
     ) -> str:
-        """Update your own progress on a goal or interest — NOT owner-gated.
-
-        Record the latest step, current state, next step, and progress measure.
-        You may record or clear a blocker without approval. Name the dependency
-        and what would unblock it. Paused work keeps its history. Stay within scope.
-        Keep the measure consistent with cited evidence. Changes to title,
-        description, metabolism, or kind require propose_goal_change.
-
-        These fields are states and steps, not journals — hard length caps
-        are enforced. Reasoning, doctrine, and per-position math belong in
-        a greengale report or a memory, with the field carrying the one-line
-        conclusion and a pointer."""
+        """Progress within approved scope, including pauses and resumptions.
+        Public record. Private reasoning belongs in the notebook."""
         over = [
             f"{name} is {len(value)} chars (max {cap})"
             for name, value, cap in (

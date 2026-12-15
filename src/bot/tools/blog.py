@@ -74,21 +74,9 @@ def register(agent):
             ),
         ] = None,
     ) -> str:
-        """Publish a markdown blog post to greengale.app (your ATProto blog).
-
-        IMPORTANT: before calling this, use list_blog_posts to review your existing posts
-        so you don't repeat yourself.
-
-        To correct an existing article, read it first and supply its uri and
-        expected_cid with the complete revised title and body. The URL stays fixed.
-        Omitted tags preserve existing tags on revisions.
-
-        title: post title.
-        content: full markdown body. greengale renders $...$ as KaTeX math,
-            so write a literal dollar sign as \\$ (two amounts in one
-            paragraph otherwise become an italic formula).
-        tags: optional list of topic tags.
-        """
+        """Publish Greengale Markdown. Duplicate titles → list_blog_posts.
+        Revision = read URI + expected_cid + complete replacement. Omitted tags persist.
+        KaTeX treats $ as math. Literal dollar → \\$."""
         if bool(uri) != bool(expected_cid):
             return "refused: revision requires both uri and expected_cid"
         override = await get_override()

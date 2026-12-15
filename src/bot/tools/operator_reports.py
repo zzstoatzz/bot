@@ -36,26 +36,9 @@ def register(agent):
             ),
         ] = "",
     ) -> dict:
-        """Send one private message to the operator by DM, or check its delivery.
-
-        The operator reads this on a phone between other things. Write two or
-        three sentences, the size of a post: what you observed and when you
-        observed it, then what you need from them, if anything. "My checks of
-        prefect, grafana and hub returned 530 at 09:43Z and again at 15:04Z.
-        Can you check their public ingress?" is a complete report. They will ask for
-        the rest. What it means for your own work, how you found it, what you
-        tried, what it might mean, and what you are unsure of stay in memory
-        and logs, with tool names, record IDs, and approval mechanics. A
-        permission request is one question plus any material scope or risk; do
-        not prescribe reply wording. Reuse the same key for the
-        same work; a new key does not justify repeating an unchanged request.
-        Report only issues needing their hands. An alert incident is keyed
-        by its opening; anything else takes a note: key you choose, sent
-        once per key. An uncertain send must be investigated, never retried
-        under another key. Acknowledgement means contact, not resolution.
-        Public escalation is only eligible after six unanswered hours and still
-        needs a concrete reason to interrupt; eligibility is not an instruction.
-        """
+        """Private operator DM for a decision or intervention. One key per issue.
+        Empty text → delivery state. Uncertain delivery → reconcile before retry.
+        Acknowledgement does not resolve an incident or authorize action."""
         if incident_key.startswith("note:"):
             incident = {"note": incident_key}
             key = incident_key
@@ -127,16 +110,8 @@ def register(agent):
             ),
         ],
     ) -> dict:
-        """Reply privately to the operator in the current DM conversation.
-
-        Silence is valid. One reply per incoming batch; an uncertain delivery is
-        held for inspection rather than sent again. Private context stays private.
-        The answer to what they asked is the first sentence, and usually the
-        whole reply. Go past a sentence or two only when they asked for an
-        explanation, and then only as far as the question reaches. Tool names,
-        request keys, IDs, and approval mechanics stay out unless they asked
-        for them or need them to act.
-        """
+        """Private operator conversation only. One delivery per incoming batch.
+        Silence is valid. Uncertain sends are held for inspection."""
         if not ctx.deps.private_message_id:
             return {
                 "error": "This tool only answers an operator DM. To reach the "

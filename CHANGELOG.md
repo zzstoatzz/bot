@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-15 — remove sample answers from tool descriptions
+
+The private reporting tool carried a sample incident DM into ordinary
+conversations. Drop it and trim duplicated procedure across writing, memory
+and operator tools. Keep the checks and delivery contracts in place.
+
 ## 2026-12-15 — give the weekly likes review a reading shelf
 
 Phi can revisit writing she chose alongside the week's likes and reread
