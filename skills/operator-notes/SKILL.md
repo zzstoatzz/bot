@@ -1,6 +1,6 @@
 ---
 name: operator-notes
-description: The operator keeps distilled working notes at notes.zzstoatzz.io — ai (retrieval, memory, local models, prompt caching), systems (queues, cursors, delivery semantics), operations (observability, diagnosis, sizing), storage (sqlite, turso, turbopuffer, redis), languages (python, typescript, zig), protocols (atproto, MCP), music tooling. Load this when a conversation or a check touches one of those subjects and you want what he has already worked out, before reasoning from scratch or asking him.
+description: Nate’s working notes at notes.zzstoatzz.io. Search, read and cite by topic.
 ---
 
 the notes are mostly distilled by an agent from his working sessions and

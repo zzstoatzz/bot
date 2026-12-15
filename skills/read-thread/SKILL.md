@@ -1,6 +1,6 @@
 ---
 name: read-thread
-description: "Read a Bluesky conversation as a whole: its size, who is in it, every reply and which post it answers. Use it before answering anything about a thread, a conversation or a post someone points you at, and whenever a post you were shown has replies or quotes you haven't read."
+description: Read a Bluesky conversation, its branches and quotes.
 ---
 
 A notification shows you a slice. Find the whole first, then decide how to

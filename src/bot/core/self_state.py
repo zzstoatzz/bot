@@ -161,9 +161,7 @@ def format_goals_block(
         if blocker:
             lines.append(f"    blocked: {blocker}")
     if paused and not include_paused_progress:
-        lines.append(
-            "[PAUSED — leave these out of active work until new evidence meets the stated condition. Saved progress via list_goals.]"
-        )
+        lines.append("[PAUSED — return conditions · saved plans → list_goals]")
         lines.extend(paused)
     return "\n".join(lines)
 

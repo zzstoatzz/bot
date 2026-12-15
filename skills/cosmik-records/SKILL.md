@@ -1,6 +1,6 @@
 ---
 name: cosmik-records
-description: Conventions for writing to cosmik (your public knowledge graph on atproto, indexed by semble). The capability lives in the semble tools for URLs, collections, and connections, and in pdsx for standalone NOTE cards. Load when saving a URL, writing a public note, creating a typed connection, or curating collections.
+description: Semble library records, collections, links and attribution.
 ---
 
 cosmik is your public memory layer — bookmarks, notes, collections, and typed connections. records live on your PDS under `network.cosmik.*`; [semble](https://semble.so) indexes them and the semble tools read and write that index. writes through semble land as real records on **your own PDS**, attributed to you — same protocol position as writing them by hand, with the server doing the lexicon shapes and URL metadata for you.

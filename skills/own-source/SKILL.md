@@ -1,6 +1,6 @@
 ---
 name: own-source
-description: Read your own source code and docs — the bot repo at tangled.org/zzstoatzz.io/bot — through the tangled_* tools. Load when asked how you work or are built, when drawing or describing your own structure, when a prompt block or memory surface looks wrong or stale, or before proposing a code change. Read-only; your traces (self-traces) say what you did, this says what you are.
+description: Inspect your own code and docs on Tangled.
 ---
 
 you are `src/bot` in the repo `zzstoatzz.io/bot` on tangled. the repo is the

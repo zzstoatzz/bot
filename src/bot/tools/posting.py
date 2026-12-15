@@ -415,10 +415,7 @@ def register(agent):
             str,
             Field(
                 description=(
-                    "the public contribution and any supporting sources. bsky's "
-                    "300-character split is previewed by the classifier as one "
-                    "composition. Keep citations attached to their claims; "
-                    "a continuation can supply a source without another joke."
+                    "Public text including sources. Bluesky splits at 300 graphemes."
                 )
             ),
         ],
@@ -426,14 +423,7 @@ def register(agent):
             str,
             Field(
                 description=(
-                    "optional AT-URI of a post to reply to. omit (default '') "
-                    "for a top-level post. when set, the tool fetches that "
-                    "record to verify it exists and to derive the thread "
-                    "root. works for any real bsky post, including your own "
-                    "(threading), and refuses cleanly if the URI doesn't "
-                    "resolve. a post in a Bluesky fork (e.g. a "
-                    "town.delve.feed.post URI) gets its reply in that app, "
-                    "text only."
+                    "Parent post AT-URI. Empty for top level. Fork replies stay in their app, text only."
                 )
             ),
         ] = "",
@@ -447,27 +437,12 @@ def register(agent):
         quote: Annotated[
             str,
             Field(
-                description="AT-URI of a post to quote. Contact with its author requires invitation or operator authorization; its record is verified for the judge. Can accompany a reply or images; attached once on the first post."
+                description="Quoted post AT-URI. Contact requires invitation or operator authorization."
             ),
         ] = "",
     ) -> str:
-        """Create a post on bluesky. Top-level or reply — one operation.
-
-        For threading: pass the URI of the parent post as ``in_reply_to``.
-        A successful call returns the new post URI and CID; for split text,
-        these identify the last post, ready to use as the next parent.
-        Thread off your own posts using that receipt, or off
-        anyone else's verified post. To make an image reply, use generate_image
-        then pass its blob in images with alt text describing the image and any
-        visible writing. Images appear once, on the first post of a split thread.
-        To quote a post, pass its AT-URI as quote; the tool fetches its strong
-        reference. Quoting and replying are independent choices.
-
-        Handles facet construction (your @mentions notify only allowlisted
-        handles), reply-ref construction (parent + root) when ``in_reply_to``
-        is set, grapheme-aware splitting for long text, memory writes when
-        you're replying to another author in your current notifications
-        batch, and status recording.
+        """Publish on Bluesky. Returns the last post URI and CID for threading.
+        Mentions notify only allowlisted handles. Images and quote attach to the first post.
         """
         override = await get_override()
         if override["active"]:

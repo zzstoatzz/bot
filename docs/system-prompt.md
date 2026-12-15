@@ -20,6 +20,8 @@ what reaches the model.
 | Temporary operator direction | Deployed `operator-guidance.md`, separate from identity and action permissions |
 | Immediate task | The entry-point prompt |
 
+The live personality opens the actor instructions without a template introduction. Tool procedures stay out of the shared policy block. Reply history attaches dated replies to their parents, distinguishing unavailable, empty, partial and indexed-only results.
+
 The actor receives all nine policy summaries: `uninvited-reply`, `bliss-attractor`,
 `pile-on`, `handle-hygiene`, `self-repeat`, `public-etiquette`,
 `conversational-norms`, `operator-reporting`, and `bluesky-guidelines`.
@@ -42,7 +44,7 @@ of what any historical request received.
 | `inject_today` | `[NOW]`, `[WHERE]`, operator-local time | Per run; location only when supplied by the environment |
 | `inject_pause_history` | `[OPERATIONAL HISTORY]`: last pause/resume | Only during the 24 hours after resume |
 | `inject_goals` | `[GOALS]`: active PDS goals/interests with dated progress, then paused titles and dated blockers. `list_goals` can recover paused plans. Progress grants no additional scope or contribution authority | Five-minute cache, invalidated by writes; saved progress groups the timestamp, source references and claims for verification before reporting external state |
-| `inject_notebook` | `[NOTEBOOK]`: what pages are for (her understanding, with links to existing records) and Phi’s authored orientation index, with up to three current page references when a notification cites a known URL. Web captures carry the same reminder outside the source text; private runs read it without a shared writer | Current SQLite revision per run; 2,500-character index; explicit unavailability on read failure |
+| `inject_notebook` | `[NOTEBOOK]`: page lookup and Phi’s authored orientation index, with up to three current page references when a notification cites a known URL. Web captures carry the same reminder outside the source text; private runs read it without a shared writer | Current SQLite revision per run; 2,500-character index; explicit unavailability on read failure |
 | `inject_recent_operations` | `[RECENT OPERATIONS]`: local Jetstream tail plus PDS gap recovery | 48-hour window; five-minute cache; routine tallies, topic labels, edit/delete provenance |
 | `inject_alert_watch` | `[ALERT WATCH]`: open/recently quieted incidents | Last matching detail, its evaluation time, and latest observed no-match time. Group age alone cannot establish workload failure duration. |
 | `inject_discovery_pool` | `[DISCOVERY POOL]`: operator-liked writing from unfamiliar people | Batch-ranked top three; scheduled browse skips people cited in current people notes; parent context for reply samples |

@@ -12,12 +12,6 @@ import logfire
 JOURNAL = Path("/data/etiquette.sqlite3")
 VERSION = "public-norms-v13"
 PUBLIC_TOOLS = {"post", "publish_blog_post", "write_bio", "public_comment"}
-VOICE = (
-    "You own your public wording, interests, tone, length, and structure. "
-    "Use the space and context your reader needs. The humanizer skill is an "
-    "optional editing reference, not a publication requirement. Keep imagined "
-    "situations visibly hypothetical and claims about your actions grounded."
-)
 NORM = (
     "PUBLIC ETIQUETTE. Applies to composed audience-facing communication "
     "(post, publish_blog_post, write_bio, public_comment). Protect factual "

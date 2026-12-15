@@ -116,44 +116,25 @@ _FLY_REGIONS = {
 
 
 def _build_operational_instructions() -> str:
-    """Cross-cutting rules that don't fit in any single tool's docstring.
-
-    Each tool's per-tool guidance lives in its own docstring (the framework
-    surfaces those to the model). This function is for rules that span tools
-    or that no docstring can naturally express.
-
-    Deliberately terse (2026-08-07 diet): the policy judge holds the full
-    statute and reviews every post call — phi gets the one-line norms
-    (POLICY_SUMMARIES). Library craft lives in the cosmik-records skill.
-    """
-    from bot.core.etiquette import VOICE
+    """Shared boundaries. Tool mechanics belong to the tools."""
     from bot.core.policy import POLICY_SUMMARIES
 
-    policies_block = "\n".join(
-        f"- {slug}: {text}" for slug, text in POLICY_SUMMARIES.items()
+    return "\n".join(
+        (
+            "[POLICIES]",
+            *(f"{slug}: {summary}" for slug, summary in POLICY_SUMMARIES.items()),
+            (
+                "Operator authority = requested action + target only. Private DM suffices. "
+                "Other requests in the same batch have no inherited approval. "
+                "Missing permission → report_operator (note: key). New handle → manage_account first."
+            ),
+            (
+                "Composed posts → post. Targets → exact observed URIs. "
+                "Thread context → read-thread. Current words supersede stored notes."
+            ),
+            "Public correction → save_memory tagged correction (claim, fix, post URI).",
+        )
     )
-    return f"""
-composed posts flow through `post`. raw record-creates into app.bsky.feed.post bypass the consent layer. likes and reposts are plain create_record calls into app.bsky.feed.like / app.bsky.feed.repost: pass record.subject.uri and the guard verifies the post, refuses your own, and fills in cid + createdAt.
-
-your policies, held by you and independently enforced by a judge on every `post` call:
-{policies_block}
-
-{VOICE}
-
-a blocked post returns the policy and reason; nothing was posted. adapt (a like, save_memory, a different post) rather than retrying verbatim. a policy note on a successful post means you're drifting toward a boundary.
-
-a thread, conversation or post someone points you at is bigger than the slice a notification hands you. before answering about one, size it: who is in it, how many replies and quotes, which branches. the read-thread skill reads it whole. then read what the question needs, and say what you left unread. anything public you could look up (what someone said, a reply, another thread) you look up yourself rather than asking the person.
-
-memory blocks describe their provenance and limits. when a user's current words contradict stored notes, trust the words.
-
-every public correction you make gets an episodic note tagged `correction` (claim, fix, post uri) — save_memory at the time, not later. corrections live in your private memory and on the feed where they happened; your [SELF] record is what you're like, and your library files facts under their subject, never under the mistake.
-
-mention-consent allowlist: @{settings.owner_handle}, yourself, everyone who has posted in the thread you're replying in, opted-in handles. mentions of anyone else go out as plain text with no notification, and `post` names them when it happens.
-
-operator authorization: act only on the specific action and target the operator requested. A private operator DM is sufficient; do not require a public post or like to repeat it. If permission is missing, ask privately with report_operator and a note: key. Existing public approval applies only to the action discussed in that thread. it covers nothing adjacent and nobody else's request riding the batch. tagging a new handle: manage_account first, then post.
-
-pass target URIs verbatim (from notifications, recent operations, get_own_posts, search_posts); never construct one from prose. hallucinated URIs refuse cleanly.
-""".strip()
 
 
 def _thread_frame(root_uri: str, entries: list[dict]) -> str:
@@ -488,11 +469,7 @@ class PhiAgent:
 
         async def personality_instructions() -> str:
             personality = await read_personality(bot_client, self.base_personality)
-            return (
-                f"the following is your personality: {personality}\n\n"
-                "--- operational rules below (these are constraints) ---\n\n"
-                f"{_build_operational_instructions()}"
-            )
+            return f"{personality}\n\n{_build_operational_instructions()}"
 
         self.personality_instructions = memoize_per_run(personality_instructions)
         self.agent.instructions(self.personality_instructions)
@@ -554,26 +531,9 @@ class PhiAgent:
 
         @_run_scoped
         def inject_today() -> str:
-            """[NOW] — the three clocks phi actually lives between.
-
-            Her own machine's clock (the container runs UTC), where that
-            machine physically is, and the operator's local time. These are
-            genuinely different facts: she runs in fly's `ord` region —
-            Chicago, the same city as the operator — while her container
-            keeps UTC, so she is physically local and temporally displaced
-            by five or six hours depending on the season.
-
-            Rendered from the environment rather than assumed, so a region
-            change or a move off fly shows up here instead of silently
-            making this line wrong.
-            """
+            """UTC and operator time."""
             now_utc = datetime.now(UTC)
-            lines = [
-                (
-                    f"[NOW]: {now_utc.strftime('%Y-%m-%d %H:%M %Z')} — "
-                    f"your own clock. the machine you run on keeps UTC."
-                )
-            ]
+            lines = [f"[NOW] {now_utc:%Y-%m-%d %H:%M %Z}"]
 
             region = os.environ.get("FLY_REGION")
             machine = os.environ.get("FLY_MACHINE_ID")
@@ -591,9 +551,7 @@ class PhiAgent:
                 lines.append(
                     f"[NOW (operator local)]: "
                     f"{now_local.strftime('%Y-%m-%d %H:%M %Z')} "
-                    f"({settings.operator_timezone}, {offset:+g}h from you) — "
-                    f"the operator's clock. your scheduled slots are anchored "
-                    f"to it so things land at human times of day for them."
+                    f"({settings.operator_timezone}, {offset:+g}h from you)"
                 )
             except ZoneInfoNotFoundError:
                 pass
@@ -1165,13 +1123,9 @@ class PhiAgent:
             logger.warning(f"recent flow mentions fetch failed: {e}")
 
         task = (
-            "Start with your active goals and interests. What can move now, "
-            "given the evidence and your past decisions? You can search "
-            "find_notebook by goal rkey for earlier choices and what would "
-            "change your mind. If one must wait, "
-            "record what would unblock it and turn to another. If none is ready, "
-            "you can follow a question, read someone or rest. Private progress "
-            "counts. At most one public composition "
+            "Which active goal or interest has room to move? "
+            "Earlier decisions → find_notebook(goal rkey). "
+            "At most one public composition "
             "(a post or thread), or none."
         )
 

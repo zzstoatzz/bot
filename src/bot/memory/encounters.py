@@ -189,11 +189,7 @@ def render_recent_encounters(
             f"[RECENT ENCOUNTERS — notification index time {result['since']} through {result['until']}; "
             f"{len(rows)} shown, newest indexed first"
             f"{'; more records in this window' if result['has_more'] else ''}. "
-            "Received events are historical evidence. Attached reply coverage shows "
-            "published answers where available, not resolution or approval. "
-            "Historical context, not pending tasks or renewed requests. A displayed "
-            "request may already be answered; inspect its current thread before "
-            "following up. NEW NOTIFICATIONS identifies this run's incoming events.]"
+            "Historical context, not pending tasks or approval. Reply index may lag.]"
         )
     ]
     if not rows:

@@ -1,6 +1,7 @@
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest.mock import AsyncMock, Mock
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -100,3 +101,32 @@ async def test_exact_interaction_lookup_over_http(monkeypatch, mode):
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+async def test_parent_receipt_keeps_each_reply_once_and_distinguishes_missing(
+    monkeypatch,
+):
+    client = Mock()
+    client.client.me.did = DID
+    history = {
+        "replies": [{"uri": REPLY, "text": "one\ntwo", "created_at": "2026-12-15"}],
+        "indexed_reply_uris": [REPLY, REPLY + "2"],
+        "index_pages_exhausted": False,
+        "unhydrated": [REPLY + "2"],
+    }
+    read = AsyncMock(return_value=history)
+    monkeypatch.setattr(coverage, "read_replies", read)
+    block = await coverage.reply_coverage(client, PARENT)
+    assert block.count(REPLY + " ") == 1
+    assert "2026-12-15" in block and '"one\\ntwo"' in block
+    assert REPLY + "2 (indexed only)" in block and "partial index" in block
+    read.return_value = dict(
+        history,
+        replies=[],
+        indexed_reply_uris=[],
+        unhydrated=[],
+        index_pages_exhausted=True,
+    )
+    assert "none indexed" in await coverage.reply_coverage(client, PARENT)
+    read.side_effect = OSError
+    assert "unavailable" in await coverage.reply_coverage(client, PARENT)

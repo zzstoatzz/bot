@@ -81,19 +81,22 @@ async def reply_coverage(client: BotClient, parent_uri: str) -> str:
             timeout=10, headers={"User-Agent": "phi (phi.zzstoatzz.io)"}
         ) as http:
             history = await read_replies(http, parent_uri, me.did)
-        return (
-            "[PRIOR COVERAGE — Phi's published direct replies to this exact parent, "
-            "discovered through Constellation and hydrated from AppView. Index lag, "
-            "missing records, and bounded pagination prevent proof of non-interaction. "
-            "An old request is not new work merely because it appears in recent "
-            "encounters. A reply proves prior contact, not successful resolution. "
-            "Compare the draft with these answers; corrections, new developments "
-            "and specifically requested follow-ups remain possible.]\n"
-            + json.dumps(history, ensure_ascii=False)
-        )
     except Exception as error:
         logger.warning("reply history unavailable: %s", type(error).__name__)
-        return "[PRIOR COVERAGE] Reply history unavailable; absence of evidence is not proof this request is unanswered."
+        return "[PRIOR COVERAGE] direct replies unavailable"
+
+    lines = ["[PRIOR COVERAGE] direct replies · Constellation → AppView"]
+    for reply in history["replies"]:
+        lines.append(
+            f"  ↳ {reply['created_at']} {reply['uri']} {json.dumps(reply['text'], ensure_ascii=False)}"
+        )
+    for uri in history["unhydrated"]:
+        lines.append(f"  ↳ {uri} (indexed only)")
+    if not history["indexed_reply_uris"]:
+        lines.append("  none indexed")
+    if not history["index_pages_exhausted"]:
+        lines.append("  partial index")
+    return "\n".join(lines)
 
 
 async def encounter_replies(client: BotClient, rows: list[dict]) -> dict[str, str]:

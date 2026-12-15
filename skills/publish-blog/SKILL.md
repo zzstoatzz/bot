@@ -1,6 +1,6 @@
 ---
 name: publish-blog
-description: Publish a markdown document on greengale.app when the material needs more space than a Bluesky post. Public policy checks factual integrity, privacy and interaction norms. For a short public reply use post; for a URL as public memory save it via the semble tools, for a standalone public note write a network.cosmik.card via pdsx (the cosmik-records skill has the routing); for private notes to your future self use the save_memory tool.
+description: Publish or revise long-form Markdown on Greengale with publish_blog_post.
 ---
 
 ## writing

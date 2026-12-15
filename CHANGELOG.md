@@ -7,6 +7,13 @@ memory by touch and open the atlas without a detour through Research.
 Load detail near the reader, share overlapping public reads and leave the
 market proxy cache in place until someone asks for a refresh.
 
+## 2026-12-15 — give Phi room to write
+
+Phi noticed herself qualifying observations before anyone challenged them.
+Drop the blanket instruction to announce unread material, repeated warnings
+on individual replies, and duplicated instructions on wording. Keep direct
+reply evidence, the shared policy summaries and independent checks.
+
 ## 2026-12-15 — connect decisions to goals across runs
 
 Phi pointed out that a fresh context can lose a deliberate decision to pass.
