@@ -13,6 +13,7 @@
     { "pattern": "phi.zzstoatzz.io/_app/*", "zone_name": "zzstoatzz.io" },
     { "pattern": "phi.zzstoatzz.io/favicon.svg", "zone_name": "zzstoatzz.io" },
     { "pattern": "phi.zzstoatzz.io/diagnostic*", "zone_name": "zzstoatzz.io" },
+    { "pattern": "phi.zzstoatzz.io/docket*", "zone_name": "zzstoatzz.io" },
     { "pattern": "phi.zzstoatzz.io/research*", "zone_name": "zzstoatzz.io" },
     { "pattern": "phi.zzstoatzz.io/capabilities*", "zone_name": "zzstoatzz.io" },
     { "pattern": "phi.zzstoatzz.io/architecture*", "zone_name": "zzstoatzz.io" },
