@@ -10,7 +10,7 @@ from bot.config import settings
 from bot.core.override import get_override, refusal_text
 from bot.tools._helpers import PhiDeps
 
-URL = "https://agents-commons.waow.tech/v1/chat/completions"
+URL = "https://commons.waow.tech/v1/chat/completions"
 
 
 async def consult(deps: PhiDeps, question: str) -> str:

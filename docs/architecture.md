@@ -69,7 +69,7 @@ checks contact, prior coverage and public delivery, including all split parts.
 ## Models and cache
 
 With `COMMONS_API_KEY`, `ask_commons` sends one standalone public question to
-the agents pool at agents-commons.waow.tech. The operator override and private
+the agents pool at commons.waow.tech. The operator override and private
 context each disable it. Rotate Phi’s own key before its 30-day expiry.
 The pool has no automatic fallback or role in the model selection below.
 
