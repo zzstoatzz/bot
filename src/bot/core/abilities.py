@@ -49,6 +49,10 @@ RISK: dict[str, Risk] = {
         "magnitude": "high",
         "reason": "sends a private incident report to the operator; a notification cannot be un-notified, so uncertain sends are not repeated.",
     },
+    "ask_commons": {
+        "magnitude": "high",
+        "reason": "sends a question to the shared model host and spends a request from the group’s daily pool.",
+    },
     "request_workflow": {
         "magnitude": "high",
         "reason": "starts an owner-authorized external agent workflow that consumes compute and can prepare repository changes.",

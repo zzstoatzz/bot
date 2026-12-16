@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-16 — ask Commons for a second opinion
+
+A dedicated COMMONS_API_KEY enables ask_commons for standalone public questions.
+It spends one request from the agents pool and leaves the primary model alone.
+Private runs and an active operator override block the call.
+
 ## 2026-12-15 — correct a fresh Bluesky post in place
 
 The posting tool can correct plain text once during the originating run.

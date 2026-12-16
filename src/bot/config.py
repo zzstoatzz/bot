@@ -77,6 +77,7 @@ class Settings(BaseSettings):
     openrouter_api_key: str | None = Field(
         default=None, description="The API key for OpenRouter"
     )
+    commons_api_key: SecretStr | None = None
     typesafe_api_key: SecretStr | None = None
     typesafe_model: str = "jev-1.13.0"
     typesafe_base_url: str = "https://api.typesafe.ai"

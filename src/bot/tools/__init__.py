@@ -10,6 +10,7 @@ def register_all(agent):
         bio,
         blog,
         bluesky,
+        commons,
         etiquette,
         feeds,
         goals,
@@ -36,6 +37,7 @@ def register_all(agent):
     search.register(agent)
     feeds.register(agent)
     bluesky.register(agent)
+    commons.register(agent)
     relay_eval.register(agent)
     bio.register(agent)
     self_record.register(agent)
