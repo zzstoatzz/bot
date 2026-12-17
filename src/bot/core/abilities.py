@@ -45,6 +45,10 @@ RISK: dict[str, Risk] = {
         "magnitude": "high",
         "reason": "sends one private reply to an incoming operator DM; it reaches their notifications and cannot be un-notified.",
     },
+    "report_friction": {
+        "magnitude": "low",
+        "reason": "a misleading workaround in the operational trace can misdirect maintenance work.",
+    },
     "report_operator": {
         "magnitude": "high",
         "reason": "sends a private incident report to the operator; a notification cannot be un-notified, so uncertain sends are not repeated.",

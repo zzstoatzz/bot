@@ -64,6 +64,10 @@ archive reads themselves do not change memory or authorize public contact.
 
 ## span shapes that matter
 
+- `span_name = 'phi.friction'` — a workaround you reported. Group by
+  `attributes->>'friction_key'` and count distinct `trace_id` values to find
+  repeats. Check `obstacle` and `workaround` against the calls in that trace
+  before concluding the problem persists.
 - `span_name LIKE 'execute_tool %'` — one row per tool call you made.
   `attributes->>'gen_ai.tool.name'` is the tool,
   `attributes->>'gen_ai.tool.call.arguments'` is the JSON args you passed.

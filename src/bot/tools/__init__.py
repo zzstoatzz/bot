@@ -13,6 +13,7 @@ def register_all(agent):
         commons,
         etiquette,
         feeds,
+        friction,
         goals,
         images,
         media,
@@ -36,6 +37,7 @@ def register_all(agent):
     notebook.register(agent)
     search.register(agent)
     feeds.register(agent)
+    friction.register(agent)
     bluesky.register(agent)
     commons.register(agent)
     relay_eval.register(agent)

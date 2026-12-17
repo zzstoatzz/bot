@@ -114,6 +114,10 @@ season and strategy in their task after the market activity check. Check the sav
 
 ## Tool results and enforcement
 
+The `report_friction` description asks Phi to record each distinct workaround
+once per run, including successful detours. Routine retries need no report.
+The tool is hidden in private and permissioned contexts.
+
 Tool docstrings carry procedure; tool results carry new evidence and explicit
 failure/coverage states. An overlapping run with an older Semble library revision
 receives refreshed library context before its attempted call. This is local-process

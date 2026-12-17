@@ -66,6 +66,19 @@ block headers explain evidence and limits; tool descriptions and runtime skills
 own procedure. A quiet run can be complete. The posting boundary independently
 checks contact, prior coverage and public delivery, including all split parts.
 
+## Reviewing workarounds
+
+Run [friction.sql](../deploy/logfire/friction.sql) in the infra Logfire project
+over the period of interest. It ranks keys by distinct traces and shows the
+latest obstacle, workaround, deployed revision and trace ID. Open that trace
+to verify what happened. Phi chooses the key, so the same problem can split
+across different names.
+
+`report_friction` emits a `phi.friction` event under the existing trace retention
+policy. It creates no ticket, DM or memory entry. The tool declines private
+and permissioned runs and observes the operator override. Use `report_operator`
+when an incident needs operator action.
+
 ## Models and cache
 
 With `COMMONS_API_KEY`, `ask_commons` sends one standalone public question to

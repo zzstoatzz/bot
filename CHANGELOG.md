@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-17 — surface workarounds in traces
+
+A successful run can hide a broken reader. Following
+[thebadcode’s suggestion](https://bsky.app/profile/thebadcode.com/post/3n4tr7fseps2c),
+Phi can flag the obstacle and the detour in the same trace. Maintainers can
+rank recurring problems without generating incident messages.
+
 ## 2026-12-16 — ask Commons for a second opinion
 
 A dedicated COMMONS_API_KEY enables ask_commons for standalone public questions.
