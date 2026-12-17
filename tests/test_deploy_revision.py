@@ -5,7 +5,14 @@ import subprocess
 from pathlib import Path
 
 
-def test_deploy_uses_target_script_and_revision(tmp_path):
+def test_deploy_uses_target_script_and_revision(tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "outer.git"))
+    # git rebase -x exports repository paths that take precedence over cwd.
+    for name in subprocess.check_output(
+        ["git", "rev-parse", "--local-env-vars"], text=True
+    ).splitlines():
+        monkeypatch.delenv(name, raising=False)
+
     def git(*args):
         return subprocess.check_output(
             [
@@ -23,6 +30,7 @@ def test_deploy_uses_target_script_and_revision(tmp_path):
         ).strip()
 
     git("init", "-q")
+    assert (tmp_path / ".git").is_dir()
     git("remote", "add", "origin", ".")
     script = Path("deploy/heavypad/deploy.sh")
     target = tmp_path / script
