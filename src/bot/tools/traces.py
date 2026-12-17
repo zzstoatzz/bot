@@ -42,6 +42,33 @@ def _render_columnar(payload: dict) -> str:
     return out
 
 
+async def read_traces(sql: str, start: datetime, end: datetime | None = None) -> str:
+    token = settings.logfire.read_token
+    if not token:
+        return "trace access is not configured (no read token)"
+    if sql.lstrip().split(None, 1)[0].lower() not in ("select", "with"):
+        return "only SELECT queries are supported"
+    params = {"sql": sql, "min_timestamp": start.isoformat()}
+    if end:
+        params["max_timestamp"] = end.isoformat()
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            resp = await client.get(
+                _QUERY_URL,
+                params=params,
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Accept": "application/json",
+                },
+            )
+        if resp.status_code >= 400:
+            return f"query failed ({resp.status_code}): {resp.text[:300]}"
+        return _render_columnar(resp.json())
+    except Exception as e:
+        logger.warning(f"query_traces failed: {e}")
+        return f"trace query unavailable right now ({type(e).__name__})"
+
+
 def register(agent):
     @agent.tool_plain
     async def query_traces(
@@ -79,30 +106,7 @@ def register(agent):
         need SQL substring slices. Redacted or missing telemetry is incomplete
         evidence, not proof that an event did not occur.
         """
-        token = settings.logfire.read_token
-        if not token:
-            return "trace access is not configured (no read token)"
-        if sql.lstrip().split(None, 1)[0].lower() not in ("select", "with"):
-            return "only SELECT queries are supported"
-        params = {"sql": sql, "min_timestamp": start.isoformat()}
-        if end:
-            params["max_timestamp"] = end.isoformat()
-        try:
-            async with httpx.AsyncClient(timeout=30) as client:
-                resp = await client.get(
-                    _QUERY_URL,
-                    params=params,
-                    headers={
-                        "Authorization": f"Bearer {token}",
-                        "Accept": "application/json",
-                    },
-                )
-            if resp.status_code >= 400:
-                return f"query failed ({resp.status_code}): {resp.text[:300]}"
-            return _render_columnar(resp.json())
-        except Exception as e:
-            logger.warning(f"query_traces failed: {e}")
-            return f"trace query unavailable right now ({type(e).__name__})"
+        return await read_traces(sql, start, end)
 
     @agent.tool_plain
     async def read_archive(
