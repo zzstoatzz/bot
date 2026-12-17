@@ -79,6 +79,14 @@ policy. It creates no ticket, DM or memory entry. The tool declines private
 and permissioned runs and observes the operator override. Use `report_operator`
 when an incident needs operator action.
 
+The 21:00 operator-local cycle reads up to 30 keys seen in the last 26 hours
+with distinct trace counts over seven days and the latest trace ID. The overlap
+covers daylight saving changes and late indexing. A failed read asks Phi to
+check traces directly. An empty result adds nothing. Phi checks the evidence
+and prior delivery before deciding whether a significant unresolved issue
+warrants a private `note:friction-<issue>` report. The normal policy review,
+override and delivery journal still apply. Manual cycles omit this review.
+
 ## Models and cache
 
 With `COMMONS_API_KEY`, `ask_commons` sends one standalone public question to

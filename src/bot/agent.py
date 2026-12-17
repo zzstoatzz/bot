@@ -76,6 +76,7 @@ from bot.memory.run_evidence import RunEvidence, current_run, run_status
 from bot.status import bot_status
 from bot.tools import PhiDeps, _check_services_impl, register_all
 from bot.tools._helpers import notification_input, notification_recall
+from bot.tools.friction import evening_review
 from bot.tools.topchicken import chicken_report
 from bot.utils.time import humanize_duration
 
@@ -1103,7 +1104,7 @@ class PhiAgent:
             context_blocks=context_blocks,
         )
 
-    async def process_cycle(self) -> str:
+    async def process_cycle(self, *, slot: datetime | None = None) -> str:
         """One cognitive moment — phi assembles every signal she has and
         decides at most one thing to surface (or stays silent).
 
@@ -1136,6 +1137,9 @@ class PhiAgent:
             "At most one public composition "
             "(a post or thread), or none."
         )
+
+        if slot is not None and slot.hour == 21:
+            context_blocks.append(await evening_review(slot))
 
         return await self._run_scheduled(
             name="cycle",

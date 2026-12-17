@@ -74,6 +74,10 @@ known JSON blob. Their cockpit endpoints and underlying records remain available
   five latest stored exchanges. They are history, not unanswered tasks.
 - **Cycle:** Start with actionable goals and practices. Leave blocked work for fresh evidence and turn to other goals. `[WORKFLOW STATE]` and `[RECENT FLOW MENTIONS]` describe current health
   and earlier reporting. They do not prescribe another report.
+  The scheduled 21:00 cycle adds `[FRICTION REVIEW]` for recent reports or
+  an unavailable index. Verify the original calls, check prior delivery and
+  keep maintenance findings private. Only significant unresolved issues
+  needing operator action warrant a `report_operator` DM.
 - **Alert:** event material seeds recall; a fresh workflow read distinguishes an
   old failure event from current workload recovery.
 - **Reflection:** Review goal progress, blockers and resumption evidence. `[SERVICE HEALTH]` supplements recent exchanges.

@@ -492,6 +492,9 @@ class NotificationPoller:
         kind = "people pass" if is_people else "cycle"
         logger.info(f"triggering {kind} (local hour {now_local.hour})")
         try:
-            await (self.handler.people() if is_people else self.handler.cycle())
+            if is_people:
+                await self.handler.people()
+            else:
+                await self.handler.cycle(slot=now_local)
         except Exception as e:
             logger.error(f"{kind} error: {e}", exc_info=settings.debug)

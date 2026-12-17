@@ -1,5 +1,11 @@
 # changelog
 
+## 2026-12-17 — review friction each evening
+
+A trace can go unread. At 21:00 Chicago time Phi checks recent workarounds
+against the underlying calls and privately flags significant unresolved
+problems that need the operator. Quiet evenings need no message.
+
 ## 2026-12-17 — surface workarounds in traces
 
 A successful run can hide a broken reader. Following

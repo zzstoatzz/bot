@@ -446,9 +446,9 @@ class MessageHandler:
             except Exception:
                 logger.exception(f"{span_name} failed")
 
-    async def cycle(self):
+    async def cycle(self, *, slot: datetime | None = None):
         """One cognitive cycle — see :meth:`PhiAgent.process_cycle`."""
-        await self._run_scheduled("cycle", self.agent.process_cycle)
+        await self._run_scheduled("cycle", lambda: self.agent.process_cycle(slot=slot))
 
     async def people(self):
         """A scheduled pass pointed at people rather than systems."""
