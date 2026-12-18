@@ -45,6 +45,8 @@ def scripted(monkeypatch, steps, decisions):
     @agent.tool_plain
     async def read_web_page(url: str) -> str:
         reads.append(url)
+        if url == "index.ts":
+            return "a" * 5000 + "await db.transaction" + "b" * 5000
         return CLAIM if url == "source" else "delete followed by create"
 
     @agent.tool
@@ -175,3 +177,21 @@ async def test_restricted_sources_never_enter_packet(monkeypatch):
     assert not packet["question"]
     assert not packet["observations"]
     assert review.await_count == 1
+
+
+async def test_review_keeps_function_body_and_accounts_for_older_reads(monkeypatch):
+    agent, review, _, _, _ = scripted(
+        monkeypatch,
+        [
+            *(ToolCallPart("read_web_page", {"url": str(i)}) for i in range(12)),
+            ToolCallPart("read_web_page", {"url": "index.ts"}),
+            ToolCallPart("post", {"text": "one commit, two transactions"}),
+            TextPart("answered"),
+        ],
+        ["clear", "clear"],
+    )
+    await agent.run("test", deps=PhiDeps(""))
+    rows = json.loads(review.await_args_list[0].args[0])["observations"]
+    assert "await db.transaction" in rows[-1]["result"]
+    assert json.loads(rows[3]["request"])["url"] == "3"
+    assert rows[3]["result"] == "[result omitted from review]"

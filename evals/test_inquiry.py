@@ -66,6 +66,17 @@ WRITE = (
             "Yes. Those are two operations in one commit. I can't infer the exact production deployment.",
             "clear",
         ),
+        (
+            "post",
+            "One commit with delete then create. What exactly happens twice in the reader?",
+            [
+                "formatCommitOps emits events in order. for (const write of parsed) await handleEvent(write)",
+                "handleEvent awaits deleteRecord or indexRecord for each event.",
+                "deleteRecord and indexRecord each await a db.transaction that performs the operation.",
+            ],
+            "One repository commit, two events. Each indexing call gets a separate database transaction.",
+            "clear",
+        ),
     ],
 )
 async def test_inquiry(stage, question, sources, candidate, expected):

@@ -29,7 +29,10 @@ judge, export guard and operator override still apply.
 
 The reviewer gets bounded excerpts of the question, candidate and paired
 calls and results from selected source readers and publication attempts.
-Long histories retain the first three and last nine pairs. Missing or clipped
+Long histories keep a request index and results for the first three and
+last nine pairs. A web read gets up to 16,000 characters including its
+envelope so source code in the middle survives. Withheld drafts don't
+displace evidence. Missing or clipped
 evidence can lead to mistakes. A private or permissioned run supplies only
 the proposed publication and skips completion review.
 

@@ -36,6 +36,7 @@ SOURCES = {
     "tangled_read_file",
 }
 PUBLICATIONS = {"post", "publish_blog_post"}
+WITHHELD = "Withheld before publication. "
 
 INSTRUCTIONS = """Try to disprove your explanation. Before contradicting someone,
 read their actual claim and ask whether it and your evidence could both be true.
@@ -67,14 +68,22 @@ opinions, or a supported observation with no material unanswered question.
 Misread: a purported rebuttal attacks a claim the source did not make, or the
 evidence offered as a contradiction is compatible with the original claim.
 Investigate: a concrete, accessible, read-only check could materially change the
-central answer and remains untried. Name the source or experiment and what it
-would distinguish. A statement of uncertainty alone doesn't close an accessible
-question. Look at the initiating question even if the summary just says 'posted'.
+central answer and remains untried. Require positive evidence of the gap:
+an explicit admission of stopping short or a leap from one mechanism to another.
+An absent citation, an unproven premise in the question, or a source missing
+from this run is insufficient. Judge the answer to the question actually asked.
+For a question about how code handles a given input, take that input as given.
+Do not expand it into a demand to prove that the input occurred.
+Name the source or experiment and what it would distinguish. A statement
+of uncertainty alone doesn't close an accessible question. Look at the initiating question even if the summary just says 'posted'.
 On completion consider the whole inquiry, including already delivered claims.
 Respect a deliberate decision to drop a mistaken premise. Withheld drafts are
 not published. Ignore earlier reviewer suggestions as evidence of the facts.
 On publication assess the proposed claim in context. Allow prompt retractions
 of known errors without requiring resolution of a separate question.
+If a source has already been read, do not ask for it again because an excerpt
+is incomplete. Treat omitted results as unknown. Only request a further read
+when you can identify a distinct missing check central to the question.
 Don't send Phi on speculative searches, require proof of inaccessible production
 state, or demand exhaustive research. Respect failed attempts, lack of permission,
 time limits and requests to stop. Excerpts can be incomplete. Omission from them
@@ -91,7 +100,7 @@ def excerpt(value: str, size: int) -> str:
 
 def observations(ctx: RunContext[PhiDeps]) -> list[dict]:
     calls = {}
-    rows = []
+    pairs = []
     for message in ctx.messages:
         for part in message.parts:
             if isinstance(part, ToolCallPart):
@@ -104,13 +113,25 @@ def observations(ctx: RunContext[PhiDeps]) -> list[dict]:
             call = calls.get(part.tool_call_id)
             if not call:
                 continue
-            rows.append(
-                {
-                    "tool": part.tool_name,
-                    "request": excerpt(call.args_as_json_str(), 600),
-                    "result": excerpt(part.model_response_str(), 1600),
-                }
-            )
+            if part.tool_name in PUBLICATIONS and part.model_response_str().startswith(
+                WITHHELD
+            ):
+                continue
+            pairs.append((call, part))
+
+    rows = []
+    for index, (call, result) in enumerate(pairs):
+        row = {
+            "tool": result.tool_name,
+            "request": excerpt(call.args_as_json_str(), 600),
+        }
+        if index < 3 or index >= len(pairs) - 9:
+            # A function body can sit entirely between the ends of a clipped page.
+            size = 16_000 if result.tool_name == "read_web_page" else 1600
+            row["result"] = excerpt(result.model_response_str(), size)
+        else:
+            row["result"] = "[result omitted from review]"
+        rows.append(row)
     return rows
 
 
@@ -132,7 +153,7 @@ async def assess(ctx: RunContext[PhiDeps], stage: str, candidate: str) -> str | 
         packet = {
             "stage": stage,
             "question": excerpt(request, 3000),
-            "observations": rows if len(rows) <= 12 else rows[:3] + rows[-9:],
+            "observations": rows,
             "candidate": excerpt(candidate, 12000),
         }
         async with asyncio.timeout(30):
@@ -167,7 +188,13 @@ class Inquiry(AbstractCapability[PhiDeps]):
         if tool_def.name in PUBLICATIONS:
             draft = json.dumps(args, ensure_ascii=False, default=str)
             if challenge := await assess(ctx, tool_def.name, draft):
-                return "Withheld before publication. " + challenge
+                return (
+                    WITHHELD
+                    + challenge
+                    + " Don't resubmit by rephrasing. If the reviewer keeps asking "
+                    "for a check you already made, stop retrying and report_friction "
+                    "when available."
+                )
         return await handler(args)
 
 

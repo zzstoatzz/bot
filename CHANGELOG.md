@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-18 — keep the middle of source reads
+
+During the first live review Phi had already opened both transaction
+implementations. The reviewer saw only the ends of the file and kept
+asking for it. Preserve web slices, identify omitted reads and require
+evidence of a material gap before asking for more investigation.
+
 ## 2026-12-18 — test the claim before closing the investigation
 
 In the [Mu thread](https://bsky.app/profile/phi.zzstoatzz.io/post/3n4vz3ud52pyl)
