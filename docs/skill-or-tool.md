@@ -8,7 +8,7 @@ validation, authorization, receipts or backend access would disappear.
 
 | Responsibility | Examples |
 |---|---|
-| Verify targets and enforce public-action policy | `post`, `write_bio`, `publish_blog_post` |
+| Verify targets and enforce public-action policy | PDSX mutation guard, `write_bio`, `publish_blog_post` |
 | Enforce operator authorization | `follow_user`, `propose_goal_change`, `write_self` |
 | Preserve private memory versions and references | `save_memory`, `read_memory`, `retire_memory`, `restore_memory` |
 | Access a backend or return model-readable content | Graze readers, `inspect_record_media`, `inspect_atlas` |

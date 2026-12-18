@@ -133,9 +133,6 @@ def _server(source: Any, name: str, run_label: str, **kwargs: Any) -> MCPToolset
 def build_toolsets(run_label: str = "") -> list[AbstractToolset[PhiDeps]]:
     """Create fresh MCP server instances for a single agent run."""
     toolsets: list[AbstractToolset[PhiDeps]] = [
-        # structural guard: raw feed-collection writes bypass the consent
-        # layer / policy judge / operator override — refuse them here, not
-        # just in the prompt (bot/core/mcp_guard.py)
         _offered(
             "pdsx",
             _server(

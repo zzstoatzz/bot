@@ -26,7 +26,7 @@ def client(monkeypatch):
     monkeypatch.setattr(bot, "authenticate", AsyncMock())
     feed = SimpleNamespace(get_post_thread=Mock())
     bot.client = Mock(
-        app=SimpleNamespace(bsky=SimpleNamespace(feed=feed)), send_post=Mock()
+        app=SimpleNamespace(bsky=SimpleNamespace(feed=feed)), send_post=AsyncMock()
     )
     return bot, feed
 
@@ -59,6 +59,7 @@ async def test_reply_refused_when_muted_or_unknown(monkeypatch, state):
     with pytest.raises(ValueError):
         await bot.create_post(
             "hello",
+            send=bot.client.send_post,
             reply_to=SimpleNamespace(
                 root=SimpleNamespace(uri="at://did:plc:test/app.bsky.feed.post/root")
             ),
@@ -81,7 +82,9 @@ async def test_mute_between_split_parts_stops_remaining_delivery(monkeypatch):
     )
     with pytest.raises(ValueError, match="muted"):
         await bot.create_post(
-            "a " * 220, reply_to=models.AppBskyFeedPost.ReplyRef(root=ref, parent=ref)
+            "a " * 220,
+            send=bot.client.send_post,
+            reply_to=models.AppBskyFeedPost.ReplyRef(root=ref, parent=ref),
         )
     assert bot.client.send_post.call_count == 1
 
@@ -126,6 +129,7 @@ async def test_api_failure_stops_reply(monkeypatch):
     with pytest.raises(RuntimeError, match="service unavailable"):
         await bot.create_post(
             "hello",
+            send=bot.client.send_post,
             reply_to=SimpleNamespace(
                 root=SimpleNamespace(uri="at://did:plc:test/app.bsky.feed.post/root")
             ),
@@ -143,6 +147,7 @@ async def test_unmuted_reply_delivers(monkeypatch):
     )
     await bot.create_post(
         "hello",
+        send=bot.client.send_post,
         reply_to=SimpleNamespace(
             root=SimpleNamespace(uri="at://did:plc:test/app.bsky.feed.post/root")
         ),
@@ -156,7 +161,7 @@ async def test_new_root_retries_index_delay_without_resending(monkeypatch):
     uri = "at://did:plc:test/app.bsky.feed.post/new"
     feed.get_post_thread.side_effect = [RuntimeError("NotFound"), view(uri, False)]
     bot.client.send_post.return_value = SimpleNamespace(uri=uri, cid="new")
-    await bot.create_post("a " * 220)
+    await bot.create_post("a " * 220, send=bot.client.send_post)
     assert bot.client.send_post.call_count == 2
     assert feed.get_post_thread.call_count == 2
 
@@ -170,6 +175,6 @@ async def test_new_root_never_treats_missing_state_as_unmuted(monkeypatch):
         uri="at://did:plc:test/app.bsky.feed.post/new", cid="new"
     )
     with pytest.raises(ValueError, match="partial publication: 1"):
-        await bot.create_post("a " * 220)
+        await bot.create_post("a " * 220, send=bot.client.send_post)
     assert bot.client.send_post.call_count == 1
     assert sleep.await_count == 4

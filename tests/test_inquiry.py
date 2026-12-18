@@ -50,8 +50,14 @@ def scripted(monkeypatch, steps, decisions):
         return CLAIM if url == "source" else "delete followed by create"
 
     @agent.tool
-    async def post(ctx: RunContext[PhiDeps], text: str) -> str:
-        writes.append(text)
+    async def create_record(
+        ctx: RunContext[PhiDeps], collection: str, record: dict
+    ) -> str:
+        if held := await inquiry.review_publication(
+            ctx, "post", {"collection": collection, "record": record}
+        ):
+            return held
+        writes.append(record["text"])
         return "published"
 
     return agent, review, requests, writes, reads
@@ -63,9 +69,15 @@ async def test_rebuttal_held_before_write_and_checked_again(monkeypatch):
         monkeypatch,
         [
             ToolCallPart("read_web_page", {"url": "source"}),
-            ToolCallPart("post", {"text": DRAFT}),
+            ToolCallPart(
+                "create_record",
+                {"collection": "app.bsky.feed.post", "record": {"text": DRAFT}},
+            ),
             ToolCallPart("read_web_page", {"url": "implementation"}),
-            ToolCallPart("post", {"text": correction}),
+            ToolCallPart(
+                "create_record",
+                {"collection": "app.bsky.feed.post", "record": {"text": correction}},
+            ),
             TextPart("corrected"),
         ],
         ["misread", "clear", "clear"],
@@ -84,7 +96,13 @@ async def test_sent_reply_does_not_close_question(monkeypatch):
         monkeypatch,
         [
             ToolCallPart("read_web_page", {"url": "source"}),
-            ToolCallPart("post", {"text": "I retract my opening."}),
+            ToolCallPart(
+                "create_record",
+                {
+                    "collection": "app.bsky.feed.post",
+                    "record": {"text": "I retract my opening."},
+                },
+            ),
             TextPart("Posted. I haven't checked ingestion."),
             ToolCallPart("read_web_page", {"url": "implementation"}),
             TextPart("Two operations in order."),
@@ -117,7 +135,10 @@ async def test_outage_holds_write_but_lets_run_finish(monkeypatch):
         monkeypatch,
         [
             ToolCallPart("read_web_page", {"url": "source"}),
-            ToolCallPart("post", {"text": DRAFT}),
+            ToolCallPart(
+                "create_record",
+                {"collection": "app.bsky.feed.post", "record": {"text": DRAFT}},
+            ),
             TextPart("not sent"),
         ],
         [TimeoutError(), TimeoutError()],
@@ -164,7 +185,13 @@ async def test_restricted_sources_never_enter_packet(monkeypatch):
         monkeypatch,
         [
             ToolCallPart("read_web_page", {"url": "source"}),
-            ToolCallPart("post", {"text": "a public draft"}),
+            ToolCallPart(
+                "create_record",
+                {
+                    "collection": "app.bsky.feed.post",
+                    "record": {"text": "a public draft"},
+                },
+            ),
             TextPart("done"),
         ],
         ["clear"],
@@ -185,7 +212,13 @@ async def test_review_keeps_function_body_and_accounts_for_older_reads(monkeypat
         [
             *(ToolCallPart("read_web_page", {"url": str(i)}) for i in range(12)),
             ToolCallPart("read_web_page", {"url": "index.ts"}),
-            ToolCallPart("post", {"text": "one commit, two transactions"}),
+            ToolCallPart(
+                "create_record",
+                {
+                    "collection": "app.bsky.feed.post",
+                    "record": {"text": "one commit, two transactions"},
+                },
+            ),
             TextPart("answered"),
         ],
         ["clear", "clear"],

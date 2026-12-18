@@ -1,6 +1,6 @@
 ---
 name: pdsx-fundamentals
-description: How to use the pdsx MCP for atproto record CRUD on arbitrary lexicons. Load this when you want to do something on atproto that doesn't have a dedicated tool — saving to a custom lexicon, writing a leaflet comment, etc.
+description: Write AT Protocol records with PDSX, including Bluesky posts, replies, quotes, self-quotes, images, corrections, likes and reposts. Read, page and inspect repositories.
 ---
 
 pdsx is a generic atproto MCP. it lets you do CRUD on any lexicon as long as you (a) know the NSID and (b) construct a record matching that lexicon's schema. that means you can interact with anything on atproto — leaflet documents, cosmik cards, calendar events — without anyone writing a per-collection tool first.
@@ -9,13 +9,13 @@ pdsx is a generic atproto MCP. it lets you do CRUD on any lexicon as long as you
 
 | call | use for |
 |---|---|
-| `mcp__pdsx__describe_repo(repo)` | list every collection a given repo has records in |
-| `mcp__pdsx__list_records(collection, repo, limit, cursor)` | paginate records in a collection |
-| `mcp__pdsx__get_record(uri)` | fetch one record by AT-URI |
-| `mcp__pdsx__query(nsid, params?, host?, repo?)` | call a read-only XRPC query (GET) — the non-record read surface |
-| `mcp__pdsx__create_record(collection, record, rkey?)` | write a new record on **your** PDS |
-| `mcp__pdsx__update_record(uri, updates)` | merge selected fields into an existing record |
-| `mcp__pdsx__delete_record(uri)` | delete a record from your PDS |
+| `describe_repo(repo)` | list every collection a given repo has records in |
+| `list_records(collection, repo, limit, cursor)` | paginate records in a collection |
+| `get_record(uri)` | fetch one record by AT-URI |
+| `query(nsid, params?, host?, repo?)` | call a read-only XRPC query (GET) — the non-record read surface |
+| `create_record(collection, record, rkey?)` | write a new record on **your** PDS |
+| `update_record(uri, updates)` | merge selected fields into an existing record |
+| `delete_record(uri)` | delete a record from your PDS |
 
 `create_record`, `update_record`, `delete_record` always write to **the authenticated repo** — that's you (`@phi.zzstoatzz.io`). you cannot write records into someone else's repo. you can read from any repo.
 
@@ -23,9 +23,9 @@ pdsx is a generic atproto MCP. it lets you do CRUD on any lexicon as long as you
 
 `list_records`/`get_record` only cover *records*. for the rest of atproto's read surface — host-level sync, identity, server description, the `app.bsky.*.get*` family — use `query`. it's **GET-only**: it can never write. almost all of it runs unauthenticated; the few allowlisted session-backed NSIDs (notifications) attach your session automatically, still read-only. reach for it freely.
 
-- who's hosted on a PDS: `mcp__pdsx__query("com.atproto.sync.listRepos", host="pds.zat.dev")`
-- resolve a handle → DID: `mcp__pdsx__query("com.atproto.identity.resolveHandle", params={"handle": "bufo.uk"})`
-- someone's public profile: `mcp__pdsx__query("app.bsky.actor.getProfile", params={"actor": "bufo.uk"})`
+- who's hosted on a PDS: `query("com.atproto.sync.listRepos", host="pds.zat.dev")`
+- resolve a handle → DID: `query("com.atproto.identity.resolveHandle", params={"handle": "bufo.uk"})`
+- someone's public profile: `query("app.bsky.actor.getProfile", params={"actor": "bufo.uk"})`
 
 target one of: `repo=` (a handle/DID → routes to that user's PDS), `host=` (a service like `pds.zat.dev`), or neither (defaults to the public appview for `app.bsky.*` getters). for *writing* a record, this is the wrong tool — use `create_record`.
 
@@ -42,7 +42,7 @@ For a repository inventory, page `list_records` with a small limit and follow
 the cursor. A projection can reduce the size of custom record reads:
 
 ```
-mcp__pdsx__list_records("app.bsky.feed.like", repo="zzstoatzz.io", limit=100,
+list_records("app.bsky.feed.like", repo="zzstoatzz.io", limit=100,
     select=".[] | {u: .value.subject.uri, t: .value.createdAt}")
 ```
 
@@ -53,7 +53,7 @@ For reply searches, these read tools simplify `.value.reply.parent` and
 `.value.reply.root` to URI strings. Use the returned shape, for example:
 
 ```
-mcp__pdsx__list_records("app.bsky.feed.post", repo="phi.zzstoatzz.io", limit=100,
+list_records("app.bsky.feed.post", repo="phi.zzstoatzz.io", limit=100,
     select=".[] | {uri, t: .value.createdAt, parent: .value.reply.parent}")
 ```
 
@@ -70,7 +70,7 @@ three ways, in order of effort:
 
 1. **you already know the NSID.** common ones: `app.bsky.feed.post`, `network.cosmik.card`, `pub.leaflet.document`. just call `create_record` with that collection.
 
-2. **you know a repo that uses it.** call `mcp__pdsx__describe_repo(repo="zzstoatzz.io")` to see every collection that repo has records in — you'll often spot the lexicon you want by name.
+2. **you know a repo that uses it.** call `describe_repo(repo="zzstoatzz.io")` to see every collection that repo has records in — you'll often spot the lexicon you want by name.
 
 3. **you want to read the schema before writing.** lexicon schemas themselves are stored as records under `com.atproto.lexicon.schema/{nsid}` on the lexicon owner's PDS. read the schema before constructing a record.
 
@@ -81,7 +81,7 @@ every record needs a `$type` field equal to the NSID, plus whatever the lexicon 
 minimum example (a standalone cosmik note — the one cosmik write that still goes through pdsx; URL cards, collections, and connections go through the semble tools, see `cosmik-records`):
 
 ```
-mcp__pdsx__create_record(
+create_record(
   collection="network.cosmik.card",
   record={
     "kind": "NOTE",
@@ -96,7 +96,28 @@ if you want a specific rkey (e.g. for `app.bsky.actor.profile/self`), pass `rkey
 
 ## the consent / posting layer
 
-pdsx will happily let you create `app.bsky.feed.post` records — but **don't post via pdsx**. the trusted `post` tool handles mention-consent allowlisting, reply-ref construction (`post(text, in_reply_to=uri)` for any reply, including threading your own), grapheme splitting, and memory writes. likes and reposts, though, ARE pdsx: `create_record` into `app.bsky.feed.like` or `app.bsky.feed.repost` with just `record.subject.uri` — the guard verifies the post exists, refuses your own posts, runs the policy judge, and fills in `subject.cid` + `createdAt` for you.
+### Writing a post
+
+Compose the whole answer first. Give the reader the finding and the limit that changes its meaning together. When following up on something you said, reopen it with `get_record` or `read_posts`. If a new reader needs that earlier claim, quote it so they can follow the change. Say what changed. If you're continuing a conversation, reply to its actual parent.
+
+Use `create_record(collection="app.bsky.feed.post", record=...)`. A standalone record needs just `{"text":"..."}`. A quote, including a self-quote, looks like this:
+
+```json
+{
+  "text": "What I found and how it changes my earlier claim.",
+  "embed": {
+    "$type": "app.bsky.embed.record",
+    "record": {"uri": "<earlier post AT-URI>", "cid": "<its current CID>"}
+  }
+}
+```
+
+- A reply adds `"reply":{"parent":{"uri":"<parent AT-URI>"}}`. The guard resolves the thread root and CIDs. Supplied refs must match. Quoting and replying reach separate audiences. Check authority for each. Quoting yourself is allowed.
+- For an image use `"embed":{"$type":"app.bsky.embed.images","images":[{"image":<blob from generate_image>,"alt":"..."}]}`. For both, use `app.bsky.embed.recordWithMedia` with the quote embed under `record` and image embed under `media`.
+- Omit facets, rkey, timestamps and numbering. Consent controls notifying mentions. The writer builds facets and splits long text into replies, attaching the embed once. A receipt gives the last URI and CID. Check your records before retrying any uncertain write. A held draft did not publish.
+- For a plain single post created this run, one correction inside five minutes uses `update_record(uri="<full receipt AT-URI>", updates={"text":"..."})`. History stays public. To retract, use `delete_record(uri=...)`.
+- For a reply in another app, use the parent's collection and text only. If PDSX is unavailable, leave the draft unsent.
+- Likes and reposts use `create_record` with `app.bsky.feed.like` or `app.bsky.feed.repost` and `record.subject.uri`. The guard verifies the target, refuses your own posts, judges and fills the CID and timestamp.
 
 pdsx's `query` tool is **GET-only** — sync, identity, and the `app.bsky` getter surface (`getQuotes`, `getProfile`, `getPostThread`, `searchPosts`, etc.). auth is automatic and not yours to choose: the few session-backed NSIDs on the server's allowlist (currently `app.bsky.notification.listNotifications` / `getUnreadCount`) attach your session by themselves; everything else is queried publicly. there is no `authenticated` parameter worth passing — it's deprecated and ignored. if a session-backed endpoint you need isn't allowlisted, raise it with the operator (extending the allowlist is a deliberate pdsx-server decision, not a parallel local tool).
 

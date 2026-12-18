@@ -96,7 +96,7 @@ def test_the_lexicon_requires_risk_on_every_ability():
 @pytest.mark.parametrize(
     "tool,expected",
     [
-        ("post", "high"),
+        ("publish_blog_post", "high"),
         ("place_chicken_trade", "high"),
         ("save_memory", "low"),
         ("search_posts", "none"),

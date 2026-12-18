@@ -21,7 +21,6 @@ def register_all(agent):
         notebook,
         operator_reports,
         personality,
-        posting,
         relay_eval,
         search,
         self_record,
@@ -47,7 +46,6 @@ def register_all(agent):
     blog.register(agent)
     goals.register(agent)
     images.register(agent)
-    posting.register(agent)
     atlas.register(agent)
     media.register(agent)
     topchicken.register(agent)

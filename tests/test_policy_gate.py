@@ -8,6 +8,7 @@ enforceable without hard-coding them.
 """
 
 import json
+from functools import partial
 from types import SimpleNamespace
 from typing import Literal
 from unittest.mock import AsyncMock, Mock, patch
@@ -33,10 +34,7 @@ async def test_reply_judge_receives_exact_parent_separate_from_draft(in_batch):
         }
     )
     client = SimpleNamespace(me=None)
-    captured = {}
-    posting.register(
-        SimpleNamespace(tool=lambda fn: captured.setdefault(fn.__name__, fn))
-    )
+    publish = partial(posting.publish, send=AsyncMock())
     notifications = (
         {uri: {"cid": "parent-cid", "post_text": parent_text}} if in_batch else None
     )
@@ -57,7 +55,7 @@ async def test_reply_judge_receives_exact_parent_separate_from_draft(in_batch):
         ) as judge,
         patch.object(posting.bot_client, "create_post", AsyncMock()) as create,
     ):
-        await captured["post"](ctx, "No. A word is not evidence.", in_reply_to=uri)
+        await publish(ctx.deps, "No. A word is not evidence.", in_reply_to=uri)
     assert judge.await_args is not None
     call = judge.await_args.kwargs
     assert parent_text not in call["action"]
@@ -333,14 +331,7 @@ class TestSelfRepeat:
     async def test_top_level_post_queries_coverage_with_the_draft(self):
         from bot.tools._helpers import PhiDeps
 
-        captured = {}
-
-        class FakeAgent:
-            def tool(self, fn):
-                captured[fn.__name__] = fn
-                return fn
-
-        posting.register(FakeAgent())
+        publish = partial(posting.publish, send=AsyncMock())
         memory = Mock(spec=NamespaceMemory)
         ctx = type("Ctx", (), {"deps": PhiDeps(author_handle="", memory=memory)})()
         draft = (
@@ -366,7 +357,7 @@ class TestSelfRepeat:
             patch.object(posting, "_recent_own_posts", lambda: ""),
             patch.object(posting.bot_client, "create_post", AsyncMock()) as create,
         ):
-            result = await captured["post"](ctx, draft)
+            result = await publish(ctx.deps, draft)
 
         recall.assert_awaited_once_with(memory, draft)
         assert judge.await_args is not None
@@ -378,14 +369,7 @@ class TestSelfRepeat:
     async def test_reply_uses_exact_parent_coverage_not_semantic_recall(self):
         from bot.tools._helpers import PhiDeps
 
-        captured = {}
-
-        class FakeAgent:
-            def tool(self, fn):
-                captured[fn.__name__] = fn
-                return fn
-
-        posting.register(FakeAgent())
+        publish = partial(posting.publish, send=AsyncMock())
         ctx = type("Ctx", (), {"deps": PhiDeps(author_handle="someone")})()
 
         with (
@@ -416,8 +400,8 @@ class TestSelfRepeat:
             ) as judge,
             patch.object(posting, "_recent_own_posts", lambda: ""),
         ):
-            await captured["post"](
-                ctx, "a reply", in_reply_to="at://did:plc:x/app.bsky.feed.post/r"
+            await publish(
+                ctx.deps, "a reply", in_reply_to="at://did:plc:x/app.bsky.feed.post/r"
             )
 
         recall.assert_not_called()
@@ -542,10 +526,7 @@ async def test_reply_from_an_operator_dm_run_carries_the_conversation_as_contact
         }
     )
     client = SimpleNamespace(me=None)
-    captured = {}
-    posting.register(
-        SimpleNamespace(tool=lambda fn: captured.setdefault(fn.__name__, fn))
-    )
+    publish = partial(posting.publish, send=AsyncMock())
     ctx = SimpleNamespace(
         deps=PhiDeps(
             author_handle="operator.test",
@@ -566,7 +547,7 @@ async def test_reply_from_an_operator_dm_run_carries_the_conversation_as_contact
         ) as judge,
         patch.object(posting.bot_client, "create_post", AsyncMock()) as create,
     ):
-        await captured["post"](ctx, "hi.", in_reply_to=uri)
+        await publish(ctx.deps, "hi.", in_reply_to=uri)
     assert judge.await_args is not None
     (contact,) = judge.await_args.kwargs["contacts"]
     assert contact["uri"] == uri

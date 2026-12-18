@@ -5,6 +5,7 @@ repo ownership is the authorization. While active, outward tools refuse
 with the operator's message and the system prompt carries the banner.
 """
 
+from functools import partial
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -86,14 +87,7 @@ async def test_post_refuses_under_override():
     from bot.tools import posting
     from bot.tools._helpers import PhiDeps
 
-    captured = {}
-
-    class FakeAgent:
-        def tool(self, fn):
-            captured[fn.__name__] = fn
-            return fn
-
-    posting.register(FakeAgent())
+    publish = partial(posting.publish, send=AsyncMock())
     ctx = type("Ctx", (), {"deps": PhiDeps(author_handle="someone")})()
 
     with (
@@ -101,7 +95,7 @@ async def test_post_refuses_under_override():
         patch.object(posting, "check_action") as judge,
         patch.object(posting.bot_client, "create_post", AsyncMock()) as create,
     ):
-        result = await captured["post"](ctx, "hello world")
+        result = await publish(ctx.deps, "hello world")
 
     assert "operator override is active" in result
     judge.assert_not_called()  # override outranks the judge
@@ -113,7 +107,10 @@ async def test_post_refuses_under_override():
 # --- pdsx guard ---
 
 
-async def test_guard_blocks_feed_post_create():
+async def test_guard_blocks_malformed_reply(monkeypatch):
+    monkeypatch.setattr(
+        "bot.core.mcp_guard.get_override", AsyncMock(return_value={"active": False})
+    )
     call_tool = AsyncMock()
     result = await make_mcp_guard("pdsx")(
         None,
@@ -122,7 +119,7 @@ async def test_guard_blocks_feed_post_create():
         {"collection": "app.bsky.feed.post", "record": {"text": "hi", "reply": {}}},
     )
     assert "refused" in result
-    assert "trusted tool: post" in result
+    assert "reply.parent.uri" in result
     call_tool.assert_not_called()
 
 

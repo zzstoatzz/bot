@@ -1,7 +1,6 @@
 """Shared MCP mutation guard and provenance reporting.
 
-Composed posts and selected records use trusted native tools. Reactions,
-retractions, other-app records and public repository prose are governed here.
+Composed posts, reactions, retractions, other-app records and public repository prose are governed here.
 Every MCP mutation checks the operator override; reads retain their route.
 """
 
@@ -21,11 +20,13 @@ from bot.config import settings
 from bot.core import export_guard, ops_log
 from bot.core.app_records import govern_app_record, governed_shape
 from bot.core.atproto_client import bot_client
+from bot.core.fork_appview import fork_apps
 from bot.core.override import get_override, refusal_text
 from bot.core.policy import private_conversation
 from bot.core.prior_coverage import coverage_note
 from bot.core.public_memory import get_public_memory_block
 from bot.memory.run_evidence import library_call
+from bot.tools.posting import govern_post
 
 logger = logging.getLogger("bot.mcp_guard")
 
@@ -92,11 +93,11 @@ def _pdsx_record_ref(args: dict[str, Any]) -> tuple[str, str, str]:
     collection = str(args.get("collection", "") or "")
     rkey = str(args.get("rkey", "") or "")
     uri = str(args.get("uri", "") or "")
-    parts = uri.removeprefix("at://").split("/")
-    if uri.startswith("at://") and len(parts) == 3:
-        return repo or parts[0], collection or parts[1], rkey or parts[2]
+    parts = uri.replace("at://", "").split("/")
+    if len(parts) == 3:
+        return parts[0], parts[1], parts[2]
     if len(parts) == 2:
-        return repo, collection or parts[0], rkey or parts[1]
+        return repo, parts[0], parts[1]
     return repo, collection, rkey
 
 
@@ -154,6 +155,17 @@ def _structural_refusal(
         )
     if not collection.startswith(_BLOCKED_PREFIX):
         return None
+    if (
+        collection == "app.bsky.feed.post"
+        and name == "update_record"
+        and not str(tool_args.get("uri", "")).startswith("at://")
+    ):
+        return "refused: use the full post AT-URI from this run's publication receipt."
+    if collection == "app.bsky.feed.post" and name in {
+        "create_record",
+        "update_record",
+    }:
+        return None
     if collection in _REACTION_COLLECTIONS and name != "update_record":
         # create is governed by _govern_reaction; delete is un-reacting,
         # which is her own record and benign
@@ -172,7 +184,7 @@ def _structural_refusal(
     return (
         f"refused: raw {name} into {collection} bypasses your "
         "consent layer, policy check, and any operator override. "
-        "composed posts flow through the trusted tool: post. "
+        "use create_record for app.bsky.feed.post. "
         "likes and reposts are ordinary create_record calls into "
         "app.bsky.feed.like / app.bsky.feed.repost — pass "
         "record.subject.uri and the guard verifies and completes the rest. "
@@ -267,7 +279,7 @@ def make_mcp_guard(server: str, run_label: str = ""):
 
     1. **Trusted routes.** Protected collections use their native write
        paths. Reactions and retractions continue through the checks below;
-       raw composed posts cannot bypass the posting tool.
+       composed records are rebuilt from verified fields below.
     2. **The operator override.** Any call that would *change* something
        refuses while safe mode is active. This used to live only in
        `tools/posting.py` and `tools/topchicken.py`, which meant safe mode
@@ -301,9 +313,31 @@ def make_mcp_guard(server: str, run_label: str = ""):
                 if isinstance(projection, str) and projection.lstrip().startswith("."):
                     tool_args = {**tool_args, "select": projection}
 
+        if server == "pdsx" and name in _PDSX_MUTATIONS:
+            if name == "create_record" and tool_args.get("uri"):
+                return "refused: create_record needs collection and record."
+            if (
+                name != "create_record"
+                and tool_args.get("uri")
+                and any(k in tool_args for k in ("collection", "rkey", "repo"))
+            ):
+                return "refused: identify an existing record by uri alone."
+
         if refusal := _structural_refusal(server, name, tool_args):
             return refusal
 
+        collection = _pdsx_collection(tool_args) if server == "pdsx" else ""
+        composed = collection == "app.bsky.feed.post" and name in {
+            "create_record",
+            "update_record",
+        }
+        if (
+            name == "create_record"
+            and isinstance(tool_args.get("record"), dict)
+            and "reply" in tool_args["record"]
+            and any(collection == app.post_collection for app in fork_apps())
+        ):
+            composed = True
         changes = _mutations(server, name, tool_args)
         if changes:
             override = await get_override()
@@ -317,7 +351,7 @@ def make_mcp_guard(server: str, run_label: str = ""):
                 changes=changes,
             )
             loaded = export_guard.needs_review(
-                name,
+                "post" if composed else name,
                 getattr(getattr(ctx, "deps", None), "permissioned", None) or [],
                 mutation=True,
             )
@@ -327,6 +361,9 @@ def make_mcp_guard(server: str, run_label: str = ""):
                 )
             ):
                 return refusal
+
+        if composed:
+            return await govern_post(ctx, call_tool, name, tool_args, collection)
 
         warn_note = ""
         if (

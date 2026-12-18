@@ -35,7 +35,9 @@ def test_usage_keeps_zero_exposure_distinct_and_deduplicates(tmp_path, monkeypat
     assert rows["query_traces"]["requests"] == 1
     assert rows["query_traces"]["calls"] == rows["query_traces"]["raised"] == 1
     assert rows["query_traces"]["unfinished"] == 0
-    assert rows["post"]["requests"] == rows["post"]["calls"] == 0
+    assert (
+        rows["publish_blog_post"]["requests"] == rows["publish_blog_post"]["calls"] == 0
+    )
 
 
 def test_unused_tool_links_to_last_offered_run(tmp_path, monkeypatch):
@@ -48,4 +50,4 @@ def test_unused_tool_links_to_last_offered_run(tmp_path, monkeypatch):
     rows = {t["name"]: t for t in tool_usage.board()["tools"]}
     assert rows["read_memory"]["calls"] == 0
     assert rows["read_memory"]["last_offered_trace_url"].endswith("%27second-trace%27")
-    assert rows["post"]["last_offered_trace_url"] is None
+    assert rows["publish_blog_post"]["last_offered_trace_url"] is None

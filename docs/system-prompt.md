@@ -118,6 +118,8 @@ season and strategy in their task after the market activity check. Check the sav
 
 ## Tool results and enforcement
 
+Posts, replies and quotes use PDSX `create_record`. The operational instructions point to `pdsx-fundamentals` for composition and exact target URIs.
+
 The operational instructions include `core.inquiry.INSTRUCTIONS`. Try to
 disprove the explanation, compare a rebuttal to the actual claim, and check
 an accessible fact that could change the answer. A withheld draft or a retry

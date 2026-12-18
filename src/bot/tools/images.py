@@ -133,7 +133,7 @@ def register(agent):
                 "aspectRatio": {"width": width, "height": height},
                 "bytes": len(data),
                 "note": (
-                    "For Bluesky use post(images=[{blob: this blob, alt: description}]). "
+                    "For Bluesky use create_record with app.bsky.embed.images (image = this blob, alt = description). "
                     "For other records embed the blob verbatim (e.g. grain photo). aspectRatio is "
                     "ready to copy into grain records."
                 ),

@@ -258,6 +258,8 @@ class BotClient:
     async def create_post(
         self,
         text: str,
+        *,
+        send,
         reply_to=None,
         allowed_handles: set[str] | None = None,
         embed: models.AppBskyEmbedImages.Main
@@ -265,35 +267,8 @@ class BotClient:
         | models.AppBskyEmbedRecordWithMedia.Main
         | None = None,
     ):
-        """Create a new post or reply. Splits long text into a self-reply thread.
-
-        *allowed_handles* controls which @mentions become notification-sending
-        facets.  Pass the set of handles who consented to interaction (e.g.
-        the message author + the bot owner).  ``None`` = no filtering (all
-        mentions become facets, legacy behaviour for the ``post`` tool).
-        """
+        """Deliver the reviewed split through the caller's record writer."""
         await self.authenticate()
-
-        if len(text) <= 300:
-            facets = [
-                models.AppBskyRichtextFacet.Main.model_validate(f)
-                for f in create_facets(text, self.client, allowed_handles)
-            ]
-            if reply_to:
-                await self.require_unmuted_thread(reply_to.root.uri)
-                result = self.client.send_post(
-                    text=text,
-                    reply_to=reply_to,
-                    facets=facets,
-                    embed=embed or None,
-                )
-            else:
-                result = self.client.send_post(
-                    text=text, facets=facets, embed=embed or None
-                )
-            record_local_write(result.uri)
-            return result
-
         chunks = _split_text(text)
         root_ref = reply_to.root if reply_to else None
         last_result = None
@@ -307,7 +282,7 @@ class BotClient:
             if i == 0:
                 if reply_to:
                     await self.require_unmuted_thread(reply_to.root.uri)
-                last_result = self.client.send_post(
+                last_result = await send(
                     text=chunk,
                     reply_to=reply_to,
                     facets=facets,
@@ -337,9 +312,7 @@ class BotClient:
                         "state could not be confirmed unmuted. Do not resend the "
                         "whole draft; inspect the published posts first."
                     ) from error
-                last_result = self.client.send_post(
-                    text=chunk, reply_to=thread_ref, facets=facets
-                )
+                last_result = await send(text=chunk, reply_to=thread_ref, facets=facets)
             if last_result:
                 record_local_write(last_result.uri)
 

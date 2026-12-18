@@ -1,6 +1,7 @@
 """Image posts use the same bytes for policy review and the public embed."""
 
 import io
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -91,10 +92,7 @@ async def test_judge_receives_actual_image_bytes_and_caption():
 @pytest.mark.parametrize("quote", [False, True])
 async def test_post_image_uses_policy_and_preserves_reply_refs(reply, blocked, quote):
     data, image = picture()
-    captured = {}
-    posting.register(
-        SimpleNamespace(tool=lambda fn: captured.setdefault(fn.__name__, fn))
-    )
+    publish = partial(posting.publish, send=AsyncMock())
     ctx = SimpleNamespace(deps=PhiDeps(author_handle="friend.bsky.social"))
     with (
         patch.object(
@@ -146,8 +144,8 @@ async def test_post_image_uses_policy_and_preserves_reply_refs(reply, blocked, q
             AsyncMock(return_value=SimpleNamespace(uri=URI + "new", cid="created-cid")),
         ) as create,
     ):
-        result = await captured["post"](
-            ctx,
+        result = await publish(
+            ctx.deps,
             "caption",
             in_reply_to=URI if reply else "",
             images=[image],
@@ -180,10 +178,7 @@ async def test_post_image_uses_policy_and_preserves_reply_refs(reply, blocked, q
 
 @pytest.mark.parametrize("available", [False, True])
 async def test_quote_without_images_requires_verified_source(available):
-    captured = {}
-    posting.register(
-        SimpleNamespace(tool=lambda fn: captured.setdefault(fn.__name__, fn))
-    )
+    publish = partial(posting.publish, send=AsyncMock())
     source = SimpleNamespace(
         uri=URI,
         cid=CID,
@@ -209,7 +204,7 @@ async def test_quote_without_images_requires_verified_source(available):
         patch.object(posting, "coverage_note", AsyncMock(return_value="")),
         patch.object(posting.bot_client, "create_post", AsyncMock()) as create,
     ):
-        result = await captured["post"](ctx, "my response", quote=URI)
+        result = await publish(ctx.deps, "my response", quote=URI)
     if available:
         assert create.await_args is not None
         embed = create.await_args.kwargs["embed"]
@@ -241,7 +236,7 @@ async def test_split_thread_attaches_image_only_to_first_post(reply, quote):
     client.authenticate = AsyncMock()
     client.thread_mute_state = AsyncMock(return_value=(URI, False))
     sdk = Mock(
-        send_post=Mock(
+        send_post=AsyncMock(
             side_effect=[
                 SimpleNamespace(uri=f"at://{DID}/app.bsky.feed.post/{i}", cid=CID)
                 for i in range(10)
@@ -255,7 +250,9 @@ async def test_split_thread_attaches_image_only_to_first_post(reply, quote):
         patch("bot.core.atproto_client.create_facets", return_value=[]),
         patch("bot.core.atproto_client.record_local_write"),
     ):
-        await client.create_post("word " * 150, reply_to=ref, embed=embed)
+        await client.create_post(
+            "word " * 150, send=client.client.send_post, reply_to=ref, embed=embed
+        )
     calls = sdk.send_post.call_args_list
     assert len(calls) > 1
     assert calls[0].kwargs["embed"] == embed

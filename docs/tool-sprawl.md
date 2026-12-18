@@ -7,7 +7,7 @@ Do not maintain a second list of names or tool counts here.
 
 ## Already consolidated
 
-- Replies and top-level posts use one `post` tool.
+- Posts, replies and quotes use guarded PDSX record writes. Composition lives in pdsx-fundamentals.
 - Likes/reposts use guarded PDS record writes; the old native tools are gone.
 - Cosmik writes use Semble/pdsx with `cosmik-records` guidance.
 - Operational requests and receipts use the private operator conversation.

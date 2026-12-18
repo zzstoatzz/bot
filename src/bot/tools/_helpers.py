@@ -39,7 +39,7 @@ class PhiDeps:
     memory: NamespaceMemory | None = None
     # batch-of-notifications context: maps notification post URI -> per-notif data
     # populated by the message handler before calling agent.run; consumed by the
-    # trusted post tool and the reaction-record guard to look up cids,
+    # post and reaction guards to look up cids,
     # parent/root refs, author handles, and post text. Dynamic system prompts
     # use notification_input to preserve distinct event participants.
     notifications_context: dict | None = None

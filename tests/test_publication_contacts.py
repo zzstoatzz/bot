@@ -1,5 +1,6 @@
 """A publication cannot borrow another destination's invitation."""
 
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -86,10 +87,7 @@ async def test_invitation_still_goes_through_judge():
 
 @pytest.mark.parametrize("reply", [False, True])
 async def test_quote_destination_reaches_shared_gate_even_with_invited_parent(reply):
-    registered = {}
-    posting.register(
-        SimpleNamespace(tool=lambda fn: registered.setdefault(fn.__name__, fn))
-    )
+    publish = partial(posting.publish, send=AsyncMock())
     ctx = SimpleNamespace(
         deps=PhiDeps(
             author_handle="friend.test",
@@ -127,8 +125,8 @@ async def test_quote_destination_reaches_shared_gate_even_with_invited_parent(re
         ) as gate,
         patch.object(posting.bot_client, "create_post", AsyncMock()) as create,
     ):
-        await registered["post"](
-            ctx, "a question", quote=STRANGER, in_reply_to=INVITED if reply else ""
+        await publish(
+            ctx.deps, "a question", quote=STRANGER, in_reply_to=INVITED if reply else ""
         )
     contacts = gate.call_args.kwargs["contacts"]
     assert {"uri": STRANGER, "evidence": ""} in contacts

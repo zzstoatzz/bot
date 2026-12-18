@@ -6,6 +6,7 @@ mention never appeared in Bluesky's notification list and phi never saw it.
 """
 
 import asyncio
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -195,16 +196,8 @@ def test_block_says_where_the_thread_lives_and_where_replies_go():
     assert not lines[bsky_line - 1].startswith("on ")
 
 
-def _post_tool() -> dict:
-    captured = {}
-    posting.register(
-        SimpleNamespace(tool=lambda fn: captured.setdefault(fn.__name__, fn))
-    )
-    return captured
-
-
 async def test_reply_to_a_delve_post_is_written_on_delve():
-    tools = _post_tool()
+    publish = partial(posting.publish, send=AsyncMock())
     notifs = {
         DELVE_POST: {
             "uri": DELVE_POST,
@@ -235,7 +228,7 @@ async def test_reply_to_a_delve_post_is_written_on_delve():
             posting, "create_app_reply", AsyncMock(return_value=written)
         ) as app_reply,
     ):
-        result = await tools["post"](ctx, "yes! who first?", in_reply_to=DELVE_POST)
+        result = await publish(ctx.deps, "yes! who first?", in_reply_to=DELVE_POST)
 
     bsky_post.assert_not_awaited()
     coverage.assert_not_awaited()
@@ -250,7 +243,7 @@ async def test_reply_to_a_delve_post_is_written_on_delve():
 
 
 async def test_delve_replies_are_one_text_post():
-    tools = _post_tool()
+    publish = partial(posting.publish, send=AsyncMock())
     ctx = SimpleNamespace(deps=PhiDeps(author_handle="zzstoatzz.io"))
     with (
         patch.object(
@@ -258,10 +251,10 @@ async def test_delve_replies_are_one_text_post():
         ),
         patch.object(posting, "create_app_reply", AsyncMock()) as app_reply,
     ):
-        quoted = await tools["post"](
-            ctx, "look", in_reply_to=DELVE_POST, quote=BSKY_POST
+        quoted = await publish(
+            ctx.deps, "look", in_reply_to=DELVE_POST, quote=BSKY_POST
         )
-        long = await tools["post"](ctx, "word " * 80, in_reply_to=DELVE_POST)
+        long = await publish(ctx.deps, "word " * 80, in_reply_to=DELVE_POST)
     assert quoted.startswith("refused: replies on delve.town are text only")
     assert long.startswith("refused: a reply on delve.town is one post")
     app_reply.assert_not_awaited()

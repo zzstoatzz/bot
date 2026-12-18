@@ -133,7 +133,8 @@ def _build_operational_instructions() -> str:
                 "Missing permission → report_operator (note: key). New handle → manage_account first."
             ),
             (
-                "Composed posts → post. Targets → exact observed URIs. "
+                "Bluesky posts, replies and quotes → PDSX create_record with app.bsky.feed.post. "
+                "See pdsx-fundamentals for record shapes. Use exact observed URIs. "
                 "Thread context → read-thread. Current words supersede stored notes."
             ),
             "Public correction → save_memory tagged correction (claim, fix, post URI).",
@@ -180,7 +181,7 @@ def _app_frame(entries: list[dict]) -> str:
     if not app:
         return ""
     return (
-        f"on {app}, an atproto app separate from Bluesky. post(in_reply_to=...) "
+        f"on {app}, an atproto app separate from Bluesky. create_record in the parent collection with reply.parent.uri "
         f"on these URIs publishes your reply on {app}, in this thread; "
         "nobody on Bluesky sees it."
     )
@@ -208,11 +209,11 @@ def _format_notifications_block(notifications_context: dict) -> str:
     Groups thread-style notifications (mention/reply/quote) by thread root so
     multiple posts in one conversation render as one section. Engagement items
     (like/repost/follow) are listed separately at the end. Each item shows its
-    URI in brackets so the agent can pass it to the trusted posting tools.
+    URI in brackets so the agent can pass it to the record guard.
 
     Cited posts (reason="cited") are rendered nested under the notification
     that referenced them, so phi sees them as structured, addressable refs —
-    not just URLs inside prose. post(in_reply_to=...) accepts these URIs.
+    not just URLs inside prose. create_record in the parent collection with reply.parent.uri accepts these URIs.
     """
     if not notifications_context:
         return ""
@@ -993,7 +994,7 @@ class PhiAgent:
 
         The unit of work is "the set of new notifications since the last poll."
         The agent looks at all of them at once, decides what (if anything) to do
-        about each, and acts via the trusted post tool or governed reaction
+        about each, and acts via governed PDSX post or reaction
         record-creates. Side effects happen as tool calls during the run; the
         return value is just a summary string for logging.
 

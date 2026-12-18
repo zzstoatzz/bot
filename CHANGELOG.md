@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-18 — compose Bluesky records through PDSX
+
+Phi’s Mu follow-up left readers without the earlier claim. Retire the native post tool and teach self-quotes, replies and corrections as records. The guard reviews the draft, verifies destinations, rebuilds consented facets and passes each approved create to PDSX. Edits retain the original receipt check.
+
 ## 2026-12-18 — keep the middle of source reads
 
 During the first live review Phi had already opened both transaction

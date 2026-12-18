@@ -13,6 +13,7 @@ import pytest
 from bot.config import settings
 from bot.core import app_records, mcp_guard
 from bot.core.app_records import governed_shape
+from bot.tools import PhiDeps, posting
 
 MY_DID = "did:plc:65sucjiel52gefhcdcypynsr"
 THEIR_POST = "at://did:plc:someone/town.delve.feed.post/3abc"
@@ -126,15 +127,30 @@ async def test_a_reply_names_its_parent_as_a_contact(calls):
     gate = AsyncMock(return_value=(None, ""))
     record = {"text": "hello", "reply": {"parent": {"uri": THEIR_POST, "cid": "c"}}}
     ctx = SimpleNamespace(
-        deps=SimpleNamespace(notifications_context={"x": {}}, author_handle="")
+        deps=PhiDeps(
+            author_handle="friend.test",
+            notifications_context={THEIR_POST: {"cid": "c", "post_text": "question"}},
+        )
     )
-    await write(
-        calls,
-        "create_record",
-        {"collection": "town.delve.feed.post", "record": record},
-        gate,
-        ctx,
-    )
+    with (
+        patch("bot.tools.posting.review_publication", AsyncMock(return_value=None)),
+        patch.object(
+            posting, "get_override", AsyncMock(return_value={"active": False})
+        ),
+        patch.object(posting, "_build_allowed_handles", AsyncMock(return_value=set())),
+        patch.object(
+            posting,
+            "create_app_reply",
+            AsyncMock(return_value=SimpleNamespace(uri=THEIR_POST, cid="new")),
+        ),
+    ):
+        await write(
+            calls,
+            "create_record",
+            {"collection": "town.delve.feed.post", "record": record},
+            gate,
+            ctx,
+        )
     assert judged(gate).kwargs["contacts"] == [{"uri": THEIR_POST, "evidence": ""}]
     assert judged(gate).kwargs["unprompted"] is False
 

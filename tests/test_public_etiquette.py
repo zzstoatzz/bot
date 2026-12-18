@@ -1,3 +1,4 @@
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -160,10 +161,7 @@ async def test_profile_text_update_is_classified_but_image_patch_is_not(monkeypa
 async def test_complete_split_preview_is_checked_before_any_publication(monkeypatch):
     from bot.tools import posting
 
-    registered = {}
-    posting.register(
-        SimpleNamespace(tool=lambda fn: registered.setdefault(fn.__name__, fn))
-    )
+    deliver = partial(posting.publish, send=AsyncMock())
     monkeypatch.setattr(
         posting,
         "get_override",
@@ -185,9 +183,7 @@ async def test_complete_split_preview_is_checked_before_any_publication(monkeypa
     from bot.tools._helpers import PhiDeps
 
     draft = "j" * 210 + "\n" + "https://example.org/" + "s" * 170
-    result = await registered["post"](
-        SimpleNamespace(deps=PhiDeps(author_handle="")), draft
-    )
+    result = await deliver(PhiDeps(author_handle=""), draft)
     assert "PUBLIC ACTION REJECTED" in result
     assert judge.await_count == 1
     assert judge.await_args is not None

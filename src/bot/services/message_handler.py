@@ -391,7 +391,7 @@ class MessageHandler:
 
                 # Expand cited posts: when a notification cites another post
                 # (link facet or quote-embed), surface that post as a sibling
-                # entry so post(in_reply_to=...) can target it through the safe path.
+                # entry so reply.parent.uri can target it through the safe path.
                 cited_added = 0
                 for src_uri, entry in list(notifications_context.items()):
                     for ref in entry.get("cited_refs") or []:
@@ -506,7 +506,7 @@ class MessageHandler:
     async def daily_reflection(self):
         """Generate and post a daily reflection if phi has something to say.
 
-        The agent uses the `post` tool inside its run if it decides to post.
+        The agent publishes through guarded PDSX records during the run.
         """
         with logfire.span("daily reflection"):
             try:

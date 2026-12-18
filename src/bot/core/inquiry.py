@@ -35,7 +35,21 @@ SOURCES = {
     "pub_search",
     "tangled_read_file",
 }
-PUBLICATIONS = {"post", "publish_blog_post"}
+PUBLICATIONS = {"publish_blog_post"}
+RECORD_WRITES = {"create_record", "update_record"}
+
+
+def is_publication(call: ToolCallPart) -> bool:
+    if call.tool_name in PUBLICATIONS:
+        return True
+    if call.tool_name not in RECORD_WRITES:
+        return False
+    args = call.args_as_dict()
+    if call.tool_name == "create_record":
+        return args.get("collection") == "app.bsky.feed.post"
+    return "/app.bsky.feed.post/" in str(args.get("uri", ""))
+
+
 WITHHELD = "Withheld before publication. "
 
 INSTRUCTIONS = """Try to disprove your explanation. Before contradicting someone,
@@ -107,14 +121,15 @@ def observations(ctx: RunContext[PhiDeps]) -> list[dict]:
                 calls[part.tool_call_id] = part
             if (
                 not isinstance(part, ToolReturnPart)
-                or part.tool_name not in SOURCES | PUBLICATIONS
+                or part.tool_name not in SOURCES | PUBLICATIONS | RECORD_WRITES
             ):
                 continue
             call = calls.get(part.tool_call_id)
             if not call:
                 continue
-            if part.tool_name in PUBLICATIONS and part.model_response_str().startswith(
-                WITHHELD
+            if part.tool_name not in SOURCES and (
+                not is_publication(call)
+                or part.model_response_str().startswith(WITHHELD)
             ):
                 continue
             pairs.append((call, part))
@@ -175,6 +190,21 @@ async def assess(ctx: RunContext[PhiDeps], stage: str, candidate: str) -> str | 
     return None
 
 
+async def review_publication(
+    ctx: RunContext[PhiDeps], stage: str, args: Any
+) -> str | None:
+    draft = json.dumps(args, ensure_ascii=False, default=str)
+    if challenge := await assess(ctx, stage, draft):
+        return (
+            WITHHELD
+            + challenge
+            + " Don't resubmit by rephrasing. If the reviewer keeps asking "
+            "for a check you already made, stop retrying and report_friction "
+            "when available."
+        )
+    return None
+
+
 class Inquiry(AbstractCapability[PhiDeps]):
     async def wrap_tool_execute(
         self,
@@ -185,16 +215,10 @@ class Inquiry(AbstractCapability[PhiDeps]):
         args: ValidatedToolArgs,
         handler: WrapToolExecuteHandler,
     ) -> Any:
-        if tool_def.name in PUBLICATIONS:
-            draft = json.dumps(args, ensure_ascii=False, default=str)
-            if challenge := await assess(ctx, tool_def.name, draft):
-                return (
-                    WITHHELD
-                    + challenge
-                    + " Don't resubmit by rephrasing. If the reviewer keeps asking "
-                    "for a check you already made, stop retrying and report_friction "
-                    "when available."
-                )
+        if tool_def.name in PUBLICATIONS and (
+            held := await review_publication(ctx, tool_def.name, args)
+        ):
+            return held
         return await handler(args)
 
 

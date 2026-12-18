@@ -20,8 +20,8 @@ communication fails closed when the judge is unavailable. Factual integrity and 
 
 | Route | Implemented boundary |
 |---|---|
-| `post` | Verified targets, contact authority, mention consent, mute checks, prior coverage, whole split preview, policy judge and operator override |
-| `post(edit=…)` | One plain-text correction to a single Bluesky post created this run. Recheck owner, original version, five-minute window, reply contact, judge, mute and override. Conditional write, public history and AppView confirmation. Raw updates remain blocked. |
+| PDSX create_record for app.bsky.feed.post | Verified targets, contact authority, mention consent, mute checks, prior coverage, whole split preview, policy judge and operator override |
+| PDSX update_record for app.bsky.feed.post | One plain-text correction to a single Bluesky post created this run. Recheck owner, original version, five-minute window, reply contact, judge, mute and override. Conditional write, public history and AppView confirmation. Raw updates remain blocked. |
 | `publish_blog_post` | Operator override, policy judge with received context, document validation and duplicate-title check; revisions require the read CID |
 | `write_bio` | Operator override and factual profile policy review |
 | PDSX like/repost creation | Verified target, own-post refusal, policy review and current thread mute check; subject CID is completed by the guard |
@@ -52,7 +52,7 @@ returns a refusal. The write does not run when the reviewer is unavailable.
 | Write | Handling |
 |---|---|
 | `reply_operator_dm`, `report_operator` | Not reviewed against material the operator may read; the operator is the only reader |
-| `post`, `publish_blog_post`, `write_bio`, repository prose, record deletion | Their own policy gate handles the conversation as authorization evidence. Other private sources still receive export review |
+| Governed posts, `publish_blog_post`, `write_bio`, repository prose, record deletion | Their own policy gate handles the conversation as authorization evidence. Other private sources still receive export review |
 | `save_memory` | Declines in a private run: the atlas publishes note openings |
 | Every other native write and MCP mutation | Export review |
 
@@ -64,7 +64,7 @@ fetched URL. The reviewer is a model and can miss a loose paraphrase.
 `core/mcp_tools.py` attaches `make_mcp_guard` to every server. The guard in
 `core/mcp_guard.py` first routes protected record collections to their trusted
 native tools, then checks the operator override for mutations and records
-provenance. Raw composed feed posts cannot bypass `post`. Reactions and
+provenance. The guard rebuilds posts from reviewed fields, verifies supplied references and regenerates facets. PDSX creates each part. Edits use the original receipt CID for a local conditional write. Reactions and
 retractions have governed routes rather than a blanket feed-write prohibition.
 
 Unknown verbs count as mutations. Reads pass through under the override. Semble

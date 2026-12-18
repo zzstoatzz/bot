@@ -9,7 +9,7 @@ an uncited paraphrase is the case this exists for.
 
 Private operator conversations and Typeahead watch findings are sources.
 
-`post`, `publish_blog_post`, `write_bio`, repository prose and record
+Governed posts, `publish_blog_post`, `write_bio`, repository prose and record
 deletion already pass the private conversation to their own policy gate.
 This guard checks other permissioned material for those writes.
 """

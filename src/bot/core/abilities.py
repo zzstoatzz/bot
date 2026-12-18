@@ -238,10 +238,6 @@ RISK: dict[str, Risk] = {
         "reason": "writes or retires an individual public strategy rule used by market retrieval.",
     },
     # --- high: reaches others, spends money, or cannot be undone -----------
-    "post": {
-        "magnitude": "high",
-        "reason": "a reply lands in someone's notifications and cannot be un-notified; a top-level post is read by people who were not in the conversation that produced it.",
-    },
     "publish_blog_post": {
         "magnitude": "high",
         "reason": "publishes a document to greengale under her name and she has no tool to delete one afterwards.",
@@ -266,6 +262,10 @@ RISK: dict[str, Risk] = {
 # still needs their risk text, so they declare here, outside the bijection
 # that `tests/test_abilities.py` holds over RISK.
 GOVERNED_WRITE_RISK: dict[str, Risk] = {
+    "post": {
+        "magnitude": "high",
+        "reason": "a reply lands in someone's notifications and cannot be un-notified; a top-level post is read by people who were not in the conversation that produced it.",
+    },
     "like": {
         "magnitude": "moderate",
         "reason": "notifies one person that phi read them, which is a social act she cannot un-send even after unliking.",

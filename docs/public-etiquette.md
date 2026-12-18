@@ -18,8 +18,8 @@ composed public communication when unavailable. See [safety](safety.md).
 
 ## Investigation review
 
-The main agent's `Inquiry` capability reviews each `post` (including edits)
-and `publish_blog_post` before the native handler can write. A tool-free
+The PDSX mutation guard reviews post records and edits before delivery.
+The agent’s `Inquiry` capability applies the same check to `publish_blog_post`. A tool-free
 reviewer on the policy model compares the proposed inference with the
 question and observed reads. It can flag a misreading or identify a specific
 accessible check that matters to the answer. A challenge returns to Phi.

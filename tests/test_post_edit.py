@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from types import SimpleNamespace as NS
 from unittest.mock import AsyncMock, Mock
 
@@ -15,8 +16,7 @@ PARENT = "at://did:plc:invited/app.bsky.feed.post/parent"
 
 @pytest.fixture
 def edit(monkeypatch):
-    tools = {}
-    posting.register(NS(tool=lambda f: tools.setdefault(f.__name__, f)))
+
     deps = PhiDeps(
         author_handle="",
         notifications_context={
@@ -28,7 +28,6 @@ def edit(monkeypatch):
             }
         },
     )
-    ctx = NS(deps=deps)
     old = NS(
         uri=URI,
         cid="original",
@@ -78,8 +77,8 @@ def edit(monkeypatch):
         monkeypatch.setattr(posting, name, value)
     posting._receipt(deps, old, "before", False)
     return NS(
-        post=tools["post"],
-        ctx=ctx,
+        post=partial(posting.publish, send=AsyncMock()),
+        ctx=deps,
         bot=bot,
         put=put,
         judge=judge,
@@ -93,7 +92,7 @@ def edit(monkeypatch):
 async def test_edit_uses_actual_receipt_preserves_record_and_rechecks_policy(
     edit, reply
 ):
-    edit.ctx.deps.run_cache.clear()
+    edit.ctx.run_cache.clear()
     if reply:
         ref = {"uri": PARENT, "cid": "parent"}
         edit.prior["value"]["reply"] = {"parent": ref, "root": ref}
@@ -142,7 +141,7 @@ async def test_refused_edit_never_creates_or_changes_a_post(edit, case):
     text = "after"
     options = {}
     if case == "no receipt":
-        edit.ctx.deps.run_cache.clear()
+        edit.ctx.run_cache.clear()
     if case == "foreign":
         edit.bot.client.me.did = "someone else"
     if case == "expired":
