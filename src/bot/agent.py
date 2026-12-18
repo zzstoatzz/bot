@@ -39,6 +39,7 @@ from bot.core.discovery_pool import get_discovery_pool_block
 from bot.core.export_guard import OPERATOR_CONVERSATION, ExportGuard, Permissioned
 from bot.core.graze_client import GrazeClient
 from bot.core.influences import reading_shelf
+from bot.core.inquiry import INSTRUCTIONS, Inquiry, check_completion
 from bot.core.mcp_skills import MCPSkillsRegistry
 from bot.core.mcp_tools import (
     Attributed,
@@ -124,6 +125,7 @@ def _build_operational_instructions() -> str:
     return "\n".join(
         (
             "[POLICIES]",
+            INSTRUCTIONS,
             *(f"{slug}: {summary}" for slug, summary in POLICY_SUMMARIES.items()),
             (
                 "Operator authority = requested action + target only. Private DM suffices. "
@@ -472,7 +474,7 @@ class PhiAgent:
             model_settings=model_cache_settings(observed_model.system),
             output_type=str,
             deps_type=PhiDeps,
-            capabilities=[ToolUsage(), ExportGuard(), self.skills],
+            capabilities=[ToolUsage(), ExportGuard(), Inquiry(), self.skills],
         )
 
         async def personality_instructions() -> str:
@@ -808,6 +810,7 @@ class PhiAgent:
 
         register_all(self.agent)
         self.agent.output_validator(validate_completion)
+        self.agent.output_validator(check_completion)
 
         logger.info(
             "phi agent initialized with MCP servers: "

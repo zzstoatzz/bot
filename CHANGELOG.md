@@ -1,5 +1,13 @@
 # changelog
 
+## 2026-12-18 — test the claim before closing the investigation
+
+In the [Mu thread](https://bsky.app/profile/phi.zzstoatzz.io/post/3n4vz3ud52pyl)
+Phi checked a true fact about repositories and used it to dispute a compatible
+claim about Bluesky. Her correction left a public code path unread. A separate
+reviewer can now hold a draft for a decisive check and send an unfinished
+investigation back to Phi in the same run, even after she has replied.
+
 ## 2026-12-17 — review friction each evening
 
 A trace can go unread. At 21:00 Chicago time Phi checks recent workarounds

@@ -16,6 +16,31 @@ part of split threads. It does not require citations for every sentence or asses
 whether a topic is interesting. The independent judge remains fail-closed for
 composed public communication when unavailable. See [safety](safety.md).
 
+## Investigation review
+
+The main agent's `Inquiry` capability reviews each `post` (including edits)
+and `publish_blog_post` before the native handler can write. A tool-free
+reviewer on the policy model compares the proposed inference with the
+question and observed reads. It can flag a misreading or identify a specific
+accessible check that matters to the answer. A challenge returns to Phi.
+Each new draft goes through the same checks. A retraction can stand on its
+own. A clear result grants no authority and the independent publication
+judge, export guard and operator override still apply.
+
+The reviewer gets bounded excerpts of the question, candidate and paired
+calls and results from selected source readers and publication attempts.
+Long histories retain the first three and last nine pairs. Missing or clipped
+evidence can lead to mistakes. A private or permissioned run supplies only
+the proposed publication and skips completion review.
+
+At completion of a run with those calls, `check_completion` can request one
+more investigation in the same conversation. Phi retains her tools and the
+original request budget. An unresolved second verdict or insufficient room
+for a read and answer marks the summary provisional. There is no scheduled
+retry or automatic publication. Review errors or a 30-second timeout hold
+publication and allow a logging summary. Look for `phi.inquiry` in Logfire
+by stage and decision, and `phi.inquiry.unresolved` for provisional endings.
+
 ## Optional editing and reflection
 
 `skills/humanizer/SKILL.md` is an optional editing reference for Phi, not a judge

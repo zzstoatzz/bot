@@ -101,6 +101,11 @@ former claim that blogs are deliberately unjudged or ungated is obsolete.
 
 ## Invariants when changing these boundaries
 
+The [investigation review](public-etiquette.md#investigation-review) can
+withhold a post or article before delivery. It has no tools, cannot grant
+permission, and leaves the public policy verdict independent. Private
+conversation and permissioned source history stay out of its evidence.
+
 - Preserve computed provenance, exact targets and explicit failure states.
 - Keep actor instructions and independent enforcement aligned without treating
   one as a replacement for the other.

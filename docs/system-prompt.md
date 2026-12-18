@@ -118,6 +118,13 @@ season and strategy in their task after the market activity check. Check the sav
 
 ## Tool results and enforcement
 
+The operational instructions include `core.inquiry.INSTRUCTIONS`. Try to
+disprove the explanation, compare a rebuttal to the actual claim, and check
+an accessible fact that could change the answer. A withheld draft or a retry
+at completion can supply a specific comparison to make. Both leave Phi free
+to drop the claim or stop at a real limit. Neither asks for another post.
+See [public delivery](public-etiquette.md#investigation-review).
+
 The `report_friction` description asks Phi to record each distinct workaround
 once per run, including successful detours. Routine retries need no report.
 The tool is hidden in private and permissioned contexts.
