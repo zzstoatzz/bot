@@ -12,4 +12,4 @@ dependencies:
 
 steps:
   - name: zig fmt and tidy
-    command: prek run -a --show-diff-on-failure
+    command: prek -C deploy/platform run -a --show-diff-on-failure
