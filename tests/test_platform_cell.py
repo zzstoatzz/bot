@@ -66,6 +66,27 @@ def test_projection_and_retry_after_lost_receipt(tmp_path):
         assert not db.execute("SELECT 1 FROM queue").fetchall()
 
 
+def test_stuck_ci_is_forwarded_without_its_details():
+    uid = str(uuid4())
+    data = {
+        "event": "spindle.ci.stuck",
+        "key": "spindle-ci-stuck/spindle.run.private-deploy.yml",
+        "summary": "sensitive",
+    }
+    event = {
+        "eventId": uid,
+        "timestamp": "2026-12-25T07:24:00Z",
+        "name": "alert.fired",
+        "data": data,
+    }
+    item = relay.project(event)
+    assert item is not None
+    assert item["id"] == uid and item["category"] == "service_health"
+    assert set(item) == {"id", "at_ms", "category"}
+    recovered = event | {"data": data | {"event": "spindle.ci.recovered"}}
+    assert relay.project(recovered) is None
+
+
 def test_monitor_episodes_rearm_after_clear(tmp_path):
     db = database(tmp_path / "queue")
     rule = {

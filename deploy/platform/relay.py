@@ -88,6 +88,7 @@ def project(event):
     for kind, prefix, category in (
         ("prefect.flow-run.Failed", "flow-run-failure/", "flow_failure"),
         ("fleet-health.unhealthy", "fleet-unhealthy/", "fleet_unhealthy"),
+        ("spindle.ci.stuck", "spindle-ci-stuck/", "service_health"),
     ):
         if data["event"] == kind and data["key"].startswith(prefix):
             return envelope(event["eventId"], event["timestamp"], category)
