@@ -24,7 +24,7 @@ fn head() !u64 {
     return std.fmt.parseInt(u64, try z.get("head") orelse "0", 10);
 }
 fn number(n: u64) !Str {
-    return std.fmt.allocPrint(a, "{d}", .{n});
+    return a.print("{d}", .{n});
 }
 const Category = enum { flow_failure, fleet_unhealthy, resource_pressure, monitor_error, service_health, delivery_check };
 const Input = struct { id: Str, at_ms: i64, category: Category };
@@ -106,7 +106,7 @@ const Handler = struct {
         const args = params.arguments orelse return error.NoArguments;
         if (args != .object or args.object.count() != 1) return error.InvalidArguments;
         const raw = args.object.get("request_id") orelse return error.InvalidArguments;
-        if (raw != .string or raw.string.len != 32 or std.mem.indexOfNone(u8, raw.string, "0123456789abcdef") != null) return error.InvalidArguments;
+        if (raw != .string or raw.string.len != 32 or std.mem.findNone(u8, raw.string, "0123456789abcdef") != null) return error.InvalidArguments;
         const key = try std.mem.concat(a, u8, &.{ "test:", raw.string });
         const id = if (try z.get(key)) |prior| prior else blk: {
             const now = z.now();
@@ -114,7 +114,7 @@ const Handler = struct {
             var digest: [32]u8 = undefined;
             std.crypto.hash.sha2.Sha256.hash(key, &digest, .{});
             const h = std.fmt.bytesToHex(digest[0..16].*, .lower);
-            const ref = try std.fmt.allocPrint(a, "{s}-{s}-{s}-{s}-{s}", .{ h[0..8], h[8..12], h[12..16], h[16..20], h[20..32] });
+            const ref = try a.print("{s}-{s}-{s}-{s}-{s}", .{ h[0..8], h[8..12], h[12..16], h[16..20], h[20..32] });
             var buf: [40]u8 = undefined;
             const rec = Entry{ .id = ref, .at = m.tasks.formatIso(&buf, now), .category = "delivery_check", .received = now };
             const seq = try head() + 1;
@@ -146,7 +146,7 @@ fn serve(req: z.Request) !u64 {
     var srv = try m.Server(Handler).init(.failing, a, &handler, .{ .info = .{ .name = "platform", .version = "0.1" }, .extensions = if (tester or writer) &.{} else &.{registry.extension()}, .request_state_secrets = &.{&key} });
     var out: std.Io.Writer.Allocating = .init(a);
     const headers = try std.mem.replaceOwned(u8, a, req.headers, "\n", "\r\n");
-    var ex: m.Exchange = .{ .io = .failing, .arena = a, .outlet = &out, .sink = .{ .ptr = &out.writer, .vtable = &.{ .begin = begin, .end = end } }, .headers = .{ .raw = try std.fmt.allocPrint(a, "POST /mcp HTTP/1.1\r\n{s}\r\n\r\n", .{headers}) } };
+    var ex: m.Exchange = .{ .io = .failing, .arena = a, .outlet = &out, .sink = .{ .ptr = &out.writer, .vtable = &.{ .begin = begin, .end = end } }, .headers = .{ .raw = try a.print("POST /mcp HTTP/1.1\r\n{s}\r\n\r\n", .{headers}) } };
     const result = try srv.handle(&ex, req.body);
     if (result == .accepted) return z.respond(202, "text/plain", "");
     return z.respond(200, "application/json", out.written());
