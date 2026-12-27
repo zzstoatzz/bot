@@ -1,88 +1,163 @@
-"""Typeahead outage DMs: what is sent, once each, with no model involved."""
+"""Typeahead's searches reach Phi as a record she reads; nothing here sends."""
+
+import inspect
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
 
-from bot.core import operator_reports
+from bot.core import operator_reports, typeahead_health
+from bot.core.typeahead_health import SearchHealth, render
 from bot.services import typeahead_watch
-from bot.services.typeahead_watch import SearchHealth, Watch
+from bot.services.typeahead_watch import Watch
+
+T0 = 1_798_340_000.0
 
 
-def health(state: str, since: int | None = None, failed: int = 0) -> SearchHealth:
-    counts = {"answered": 48, "failed": failed}
+def reading(state="ok", failed=0, answered=600, hour_failed=0) -> SearchHealth:
     return SearchHealth.model_validate(
-        {"state": state, "since": since, "last_10_minutes": counts, "last_hour": counts}
+        {
+            "state": state,
+            "last_10_minutes": {"answered": answered, "failed": failed},
+            "last_hour": {"answered": answered * 6, "failed": hour_failed},
+        }
     )
 
 
 @pytest.fixture
-def sent(monkeypatch):
-    messages: dict[str, str] = {}
-    allowed = {"yes": True}
-
-    async def send_report(key, text):
-        messages.setdefault(key, text)
-        return {"state": "sent"}
-
-    async def available():
-        return allowed["yes"]
-
-    monkeypatch.setattr(operator_reports, "send_report", send_report)
-    monkeypatch.setattr(typeahead_watch, "available", available)
-    return messages, allowed
-
-
-async def test_an_incident_is_sent_once_per_state_and_closed(sent):
-    messages, _ = sent
-    watch = Watch()
-    await watch.step(health("ok"), 0)
-    assert messages == {}
-    for now in (60, 120):
-        await watch.step(health("failing", 1000, 6), now)
-    await watch.step(health("down", 1000, 40), 180)
-    await watch.step(health("ok"), 240)
-    await watch.step(health("ok"), 300)
-    assert list(messages) == [
-        "note:typeahead-1000-failing",
-        "note:typeahead-1000-down",
-        "note:typeahead-1000-ok",
-    ]
-    assert (
-        "6 of 48 failed in the last 10 minutes"
-        in messages["note:typeahead-1000-failing"]
+def world(monkeypatch, tmp_path):
+    monkeypatch.setattr(operator_reports, "JOURNAL", tmp_path / "reports.sqlite3")
+    monkeypatch.setattr(
+        typeahead_health, "read_server", AsyncMock(return_value="machine b, engine 1")
     )
+    monkeypatch.setattr(typeahead_watch, "available", AsyncMock(return_value=True))
+    agent = AsyncMock()
+    agent.process_typeahead.return_value = True
+    return Watch(agent), agent.process_typeahead
 
 
-async def test_silence_is_reported_after_five_minutes_not_before(sent):
-    messages, _ = sent
-    watch = Watch()
-    await watch.step(None, 60)
-    await watch.step(None, 300)
-    assert messages == {}
-    await watch.step(None, 360)
-    await watch.step(None, 420)
-    assert list(messages) == ["note:typeahead-unreachable-60"]
-    await watch.step(health("ok"), 480)
-    assert len(messages) == 2
-    await watch.step(None, 540)
-    assert len(messages) == 2
+async def step(watch: Watch, health: SearchHealth | None, now: float) -> None:
+    with patch.object(typeahead_health, "read_health", AsyncMock(return_value=health)):
+        await watch.step(now)
+    if watch.run:
+        await watch.run
 
 
-async def test_a_paused_phi_sends_nothing_and_sends_it_on_resume(sent):
-    messages, allowed = sent
-    watch = Watch()
-    allowed["yes"] = False
-    await watch.step(health("failing", 1000, 6), 0)
-    assert messages == {}
-    allowed["yes"] = True
-    await watch.step(health("failing", 1000, 6), 60)
-    assert list(messages) == ["note:typeahead-1000-failing"]
+async def test_each_change_wakes_phi_once(world):
+    watch, wake = world
+    readings = [
+        reading(),
+        reading("failing", 50),
+        reading("failing", 60),
+        reading("down", 200),
+        reading("down", 200),
+        reading("ok"),
+        reading("ok"),
+    ]
+    for i, health in enumerate(readings):
+        await step(watch, health, T0 + i * 600)
+    assert [call.args for call in wake.await_args_list] == [
+        ("ok", "failing"),
+        ("failing", "down"),
+        ("down", "ok"),
+    ]
 
 
-async def test_reading_accepts_a_503_with_a_body_and_nothing_else(monkeypatch):
+async def test_a_failed_run_has_not_seen_the_change(world):
+    watch, wake = world
+    wake.return_value = False
+    await step(watch, reading("failing", 50), T0)
+    await step(watch, reading("failing", 50), T0 + 60)
+    assert wake.await_count == 1
+    wake.return_value = True
+    await step(watch, reading("failing", 50), T0 + 300)
+    await step(watch, reading("failing", 50), T0 + 900)
+    assert wake.await_count == 2
+
+
+async def test_an_episode_over_before_phi_could_run_does_not_wake_her(
+    world, monkeypatch
+):
+    watch, wake = world
+    monkeypatch.setattr(typeahead_watch, "available", AsyncMock(return_value=False))
+    await step(watch, reading("failing", 50), T0)
+    await step(watch, reading("ok"), T0 + 600)
+    monkeypatch.setattr(typeahead_watch, "available", AsyncMock(return_value=True))
+    await step(watch, reading("ok"), T0 + 660)
+    wake.assert_not_awaited()
+
+
+async def test_a_restart_does_not_repeat_a_wake(world):
+    watch, wake = world
+    await step(watch, reading("failing", 50), T0)
+    await step(Watch(watch.agent), reading("failing", 50), T0 + 600)
+    assert wake.await_count == 1
+
+
+async def test_phi_picks_when_to_look_again(world):
+    watch, wake = world
+
+    async def look_later(before, after):
+        if wake.await_count == 1:
+            typeahead_health.set_look(T0 + 1800)
+        return True
+
+    wake.side_effect = look_later
+    for minutes in (0, 10, 20, 30, 40, 50):
+        await step(watch, reading("failing", 50), T0 + minutes * 60)
+    assert [call.args for call in wake.await_args_list] == [
+        ("ok", "failing"),
+        ("failing", "failing"),
+    ]
+
+
+async def test_five_unanswered_reads_are_an_observation(world):
+    watch, wake = world
+    for i in range(4):
+        await step(watch, None, T0 + i * 60)
+    wake.assert_not_awaited()
+    await step(watch, None, T0 + 240)
+    wake.assert_awaited_once_with("ok", "no answer")
+    assert "failures are unknown" in render(T0 + 250, [])
+
+
+async def test_the_block_shows_whether_failures_continue(world, monkeypatch):
+    watch, _ = world
+    await step(watch, reading("ok"), T0 - 600)
+    await step(watch, reading("failing", 105, 1300, 108), T0)
+    monkeypatch.setattr(
+        typeahead_health, "read_server", AsyncMock(return_value="machine a, engine 2")
+    )
+    await step(watch, reading("failing", 0, 102, 56), T0 + 1200)
+    block = render(T0 + 1210, [(T0 - 60, "[Commit abc] change"), (T0 - 90000, "old")])
+    assert "0 of 102 searches failed in 10 minutes, 56 of 612 in an hour" in block
+    assert "0/600" in block and "105/1300" in block and "0/102" in block
+    assert "machine b" in block and "machine a" in block
+    assert "[Commit abc] change" in block and "old" not in block.split("around it")[1]
+    assert f"note:typeahead-{int(T0)}" in block
+
+
+async def test_the_block_leaves_after_a_day_and_remembers_past_episodes(world):
+    watch, _ = world
+    assert render(T0, []) == ""
+    await step(watch, reading("failing", 50), T0)
+    await step(watch, reading("ok"), T0 + 1200)
+    assert "over for 1h" in render(T0 + 4800, [])
+    assert render(T0 + 1200 + 25 * 3600, []) == ""
+    await step(watch, reading("down", 300), T0 + 3 * 86400)
+    assert "at most 50 of 600 failed" in render(T0 + 3 * 86400, [])
+
+
+async def test_unreadable_changes_are_not_shown_as_none(world):
+    watch, _ = world
+    await step(watch, reading("failing", 50), T0)
+    assert "repository changes unavailable" in render(T0, None)
+
+
+async def test_a_503_with_counts_is_a_reading_and_other_pages_are_not(monkeypatch):
     answers = iter(
         [
-            httpx.Response(503, json=health("down", 1000, 40).model_dump()),
+            httpx.Response(503, json=reading("down", 40).model_dump()),
             httpx.Response(502, text="bad gateway"),
             httpx.Response(404, json={"error": "NotFound"}),
         ]
@@ -90,9 +165,14 @@ async def test_reading_accepts_a_503_with_a_body_and_nothing_else(monkeypatch):
     transport = httpx.MockTransport(lambda _request: next(answers))
     real = httpx.AsyncClient
     monkeypatch.setattr(
-        typeahead_watch.httpx, "AsyncClient", lambda **_: real(transport=transport)
+        typeahead_health.httpx, "AsyncClient", lambda **_: real(transport=transport)
     )
-    first = await typeahead_watch.read()
+    first = await typeahead_health.read_health()
     assert first and first.state == "down"
-    assert await typeahead_watch.read() is None
-    assert await typeahead_watch.read() is None
+    assert await typeahead_health.read_health() is None
+    assert await typeahead_health.read_health() is None
+
+
+def test_the_watch_has_no_way_to_message_anyone():
+    source = inspect.getsource(typeahead_watch) + inspect.getsource(typeahead_health)
+    assert "send_report" not in source and "send_message" not in source

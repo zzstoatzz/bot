@@ -47,6 +47,7 @@ of what any historical request received.
 | `inject_notebook` | `[NOTEBOOK]`: page lookup and Phi’s authored orientation index, with up to three current page references when a notification cites a known URL. Web captures carry the same reminder outside the source text; private runs read it without a shared writer | Full index counts as a read of that SQLite revision, with usage against 2,500 characters; explicit unavailability on read failure |
 | `inject_recent_operations` | `[RECENT OPERATIONS]`: local Jetstream tail plus PDS gap recovery | 48-hour window; five-minute cache; routine tallies, topic labels, edit/delete provenance |
 | `inject_alert_watch` | `[ALERT WATCH]`: open/recently quieted incidents | Last matching detail, its evaluation time, and latest observed no-match time. Group age alone cannot establish workload failure duration. |
+| `inject_typeahead_search` | `[TYPEAHEAD SEARCH]`: failed-search counts over time, what changed around them, earlier episodes and prior private reports | Only while an episode is open or within a day of its end. Typeahead's label can outlast the failures; the counts show whether they continue. |
 | `inject_discovery_pool` | `[DISCOVERY POOL]`: operator-liked writing from unfamiliar people | Batch-ranked top three; scheduled browse skips people cited in current people notes; parent context for reply samples |
 | `inject_notifications` | `[NEW NOTIFICATIONS]`: counts by delivered reason, with thread context and delivered posts labeled separately. Citations retain media descriptions. Image groups carry the source URI. Citations and history add no deliveries | Current batch; delivered versions and hydration status remain distinct from verified reply targets |
 | `inject_recent_encounters` | `[RECENT ENCOUNTERS]`: captured events, mute state and prior replies | Newest eight within 48 hours; exact incoming event text is referenced rather than repeated; metadata and coverage remain |
@@ -80,6 +81,10 @@ known JSON blob. Their cockpit endpoints and underlying records remain available
   needing operator action warrant a `report_operator` DM.
 - **Alert:** event material seeds recall; a fresh workflow read distinguishes an
   old failure event from current workload recovery.
+- **Typeahead search:** one sentence names the change. The latest private messages
+  come along so she knows what was already said. The run counts as private: no
+  episodic summary, and writes get export review. `look_again`, offered only here,
+  wakes her at a time she picks.
 - **Reflection:** Review goal progress, blockers and resumption evidence. `[SERVICE HEALTH]` supplements recent exchanges.
 - **Weekly likes review:** Active influence records supply authors, links, reasons and selection provenance. Reading, private drafts, criticism and possible long-form publication share this slot. No automatic publication or personality rewrite.
 - **Character retrospective:** the dated `[SELF]` record is supplied for review.

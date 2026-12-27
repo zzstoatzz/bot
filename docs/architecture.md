@@ -25,7 +25,7 @@ in `.agents/skills/`, with a `.claude/skills` discovery symlink for Claude Code.
 | Private Platform mode | Loopback MCP Events and a durable cursor | Replace the direct alert receiver and review locally without tools |
 | Private noti watch | Zig MCP cursor, every ten seconds | Classify privately and report actionable interruptions only after trial and enablement |
 | Failed automatic recovery | Private MCP event from the Prefect alerts server | Recheck Pollz and send a private report if it is still down |
-| Typeahead outage | `/health/search` on typeahead, every minute | Message the operator with fixed sentences; no model is involved and Phi is not woken |
+| Typeahead search | Failed searches start, change label or stop on `/health/search`, observed every minute | Read `[TYPEAHEAD SEARCH]` with the private conversation and decide whether the operator should hear about it |
 | Pull review | Explicit review trigger | Read and review the identified patch |
 | Chicken scout/precheck | External Prefect schedules/control triggers | Assess the current play-money market and act within trade restrictions |
 | Publication curation / likes review | External weekly triggers | Curate recommendations / revisit likes and chosen works for writing practice |

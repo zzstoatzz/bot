@@ -40,6 +40,8 @@ OPERATOR_ONLY = frozenset({"reply_operator_dm", "report_operator"})
 REVIEWED_BY_POLICY_GATE = etiquette.PUBLIC_TOOLS | {"delete_record"}
 # save_memory answers for itself: it declines in a private run.
 DECLINES_ITSELF = frozenset({"save_memory"})
+# A number of minutes, kept locally: nothing it could disclose.
+CARRIES_NO_TEXT = frozenset({"look_again"})
 
 
 @dataclass(frozen=True)
@@ -102,7 +104,7 @@ def needs_review(
     tool: str, permissioned: list[Permissioned], *, mutation: bool
 ) -> list[Permissioned]:
     """The loaded items this write could carry past their readers."""
-    if not mutation or tool in DECLINES_ITSELF:
+    if not mutation or tool in DECLINES_ITSELF | CARRIES_NO_TEXT:
         return []
     if tool in REVIEWED_BY_POLICY_GATE:
         return [item for item in permissioned if item.source != OPERATOR_CONVERSATION]

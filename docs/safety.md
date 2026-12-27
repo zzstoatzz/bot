@@ -162,18 +162,13 @@ network call; uncertain delivery is held for investigation, never blindly retrie
 A reopened incident has a distinct identity. Private message bodies are not stored
 in this journal or included in public-action evidence.
 
-One report skips the policy judge: typeahead's outage messages
-(`services/typeahead_watch.py`). Their sentences are fixed in code and carry only
-counts from typeahead's public health page, and they have to arrive when a model
-provider is down. Pause and operator override still hold them back.
-
 An unsolicited report is two or three sentences: what Phi observed and when, and
 what she needs. Its tool description says so and the judge blocks a longer one.
 The limit is written guidance, not a character count in code.
 
 For an alert, a delivery check returns the latest observation and the last
 matching row with its evaluation time. The judge receives the same fields
-before a send. The `apps` pub-search latency alert supplies request counts,
+before a send. For a `note:typeahead-` key both receive `[TYPEAHEAD SEARCH]`. The `apps` pub-search latency alert supplies request counts,
 times, durations and the longest measured search step in the slowest trace.
 Its [Logfire query](../deploy/logfire/pub-search-latency.sql) evaluates each
 search mode over 30 minutes. Repeated matches can reuse requests.

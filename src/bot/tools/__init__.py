@@ -26,6 +26,7 @@ def register_all(agent):
         self_record,
         topchicken,
         traces,
+        typeahead,
         workflows,
         xrpc,
     )
@@ -50,6 +51,7 @@ def register_all(agent):
     media.register(agent)
     topchicken.register(agent)
     traces.register(agent)
+    typeahead.register(agent)
     workflows.register(agent)
     xrpc.register(agent)
 

@@ -26,7 +26,12 @@ from pydantic_ai.usage import RunUsage, UsageLimits
 from pydantic_ai_skills import SkillsCapability
 
 from bot.config import settings
-from bot.core import context_diagnostics, context_pipeline, ops_log
+from bot.core import (
+    context_diagnostics,
+    context_pipeline,
+    operator_reports,
+    ops_log,
+)
 from bot.core.alert_watch import render_alert_watch
 from bot.core.atproto_client import bot_client, get_identity_block
 from bot.core.cache_stability import (
@@ -64,6 +69,7 @@ from bot.core.reply_coverage import encounter_replies
 from bot.core.self_record import get_self_block
 from bot.core.self_state import get_inventory_block, get_state_block
 from bot.core.tool_usage import ToolUsage
+from bot.core.typeahead_health import typeahead_block, typeahead_task
 from bot.core.workflow_state import get_workflow_state_block
 from bot.memory.encounters import (
     ENCOUNTER_NAMESPACE,
@@ -624,6 +630,12 @@ class PhiAgent:
             return render_alert_watch(incidents, time.time())
 
         @_run_scoped
+        async def inject_typeahead_search(ctx: RunContext[PhiDeps]) -> str:
+            """[TYPEAHEAD SEARCH] — an open or day-old episode of failed searches.
+            Observations only; whether to say anything is hers."""
+            return await typeahead_block()
+
+        @_run_scoped
         async def inject_discovery_pool(ctx: RunContext[PhiDeps]) -> str:
             """[DISCOVERY POOL] — strangers the operator has been liking; warm leads.
 
@@ -746,10 +758,12 @@ class PhiAgent:
             notifs = notification_input(ctx.deps)
             if notifs:
                 query = notification_recall(ctx.deps)
+            elif ctx.deps.event_material:
+                query = ctx.deps.event_material
             elif private := ctx.deps.private_message_context:
                 query = incoming_text(private)
             else:
-                query = ctx.deps.event_material or ctx.deps.run_prompt
+                query = ctx.deps.run_prompt
             if not query.strip():
                 return ""
             try:
@@ -1249,6 +1263,35 @@ class PhiAgent:
                 event_material=material,
             ),
         )
+
+    async def process_typeahead(self, before: str, after: str) -> bool:
+        """Typeahead's searches changed. The facts ride in [TYPEAHEAD SEARCH];
+        the private conversation comes along so she knows what was already said
+        about it. True when the run finished, so she has seen this change."""
+        try:
+            conversation = await operator_reports.recent_conversation()
+        except Exception as exc:
+            logger.warning("private history unreadable (%s)", type(exc).__name__)
+            conversation = "Private conversation unavailable for this run."
+        label = "typeahead search"
+        summary = await self._run_agent(
+            label=label,
+            prompt=typeahead_task(before, after, conversation),
+            deps=PhiDeps(
+                author_handle="",
+                memory=self.memory,
+                event_material=await typeahead_block(),
+                private_message_context=conversation,
+                permissioned=[
+                    Permissioned(
+                        OPERATOR_CONVERSATION,
+                        conversation,
+                        frozenset({settings.owner_did}),
+                    )
+                ],
+            ),
+        )
+        return not summary.startswith(f"{label} failed:")
 
     async def process_pull_review(self, material: str = "") -> str:
         """Review a pull request someone else opened on the operator's repo.

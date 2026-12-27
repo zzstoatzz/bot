@@ -9,6 +9,7 @@ from pydantic_ai import RunContext
 from bot.core import operator_reports
 from bot.core.override import get_override, refusal_text
 from bot.core.policy import check_action
+from bot.core.typeahead_health import KEY_PREFIX, typeahead_block
 from bot.status import bot_status
 from bot.tools._helpers import PhiDeps
 
@@ -62,6 +63,8 @@ def register(agent):
                     "last_match_detail_at": incident.get("detail_at"),
                 }
                 if "note" not in incident
+                else {"typeahead_searches": await typeahead_block()}
+                if key.startswith(KEY_PREFIX)
                 else {}
             )
             if text.strip() and report["state"] == "not-sent":

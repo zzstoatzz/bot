@@ -1,11 +1,20 @@
 # changelog
 
-## 2026-12-26 — message the operator when typeahead searches fail
+## 2026-12-26 — show Phi typeahead's failing searches instead of sending canned DMs
 
-Searches failed for three hours and the alert reached a channel nobody reads,
-while the private alert feed carried only a category. Phi now reads
-typeahead's own health page and sends its numbers as a DM. No model takes part,
-so it arrives during a provider outage too.
+Searches failed for three hours and the alert reached a channel nobody reads.
+Since Platform mode retired `[ALERT WATCH]` on 12-13, no run of Phi's saw it
+either. The first fix, live for a few hours (`a3c8899`), polled typeahead and
+sent fixed sentences from thresholds with no model or judge. Its first DM said
+searches were failing and that 0 of 102 had failed. That is the shape removed on
+07-25 (`2160fbd`): a signal wired to an order to speak.
+
+Phi now keeps a record of typeahead's own counts and reads it as
+`[TYPEAHEAD SEARCH]` while an episode is open and for a day after. A change wakes
+her with one sentence and her private conversation with the operator. She decides
+whether to use `report_operator`, and the judge sees the same counts. Nothing
+sends without her, so a model outage can mean silence: typeahead raises its own
+alerts outside this process, as relay coverage does since 11-09.
 
 ## 2026-12-18 — compose Bluesky records through PDSX
 

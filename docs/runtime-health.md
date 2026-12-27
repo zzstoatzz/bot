@@ -44,10 +44,14 @@ has no tools. Only an allowed private report can reach the operator.
 
 ## Typeahead watch
 
-Phi reads https://typeahead.waow.tech/health/search every minute and messages the
-operator when typeahead says searches are failing or down, when it says they
-work again, and when the page gives no usable answer for five minutes. Each
-state of an incident is sent once, through the receipt ledger. Typeahead decides
-what counts as failing; see its docs/operating.md. Set
-TYPEAHEAD_WATCH_ENABLED=false and restart to turn it off. Nothing is sent while
-heavypad is down: typeahead also raises its alerts itself.
+Phi records https://typeahead.waow.tech/health/search every minute in the private
+operator reports database: counts in `typeahead_samples`, episodes in
+`typeahead_episodes`, and each change of the machine or engine answering searches in
+`typeahead_servers`. Typeahead's label opens and closes an episode, and five
+minutes without a usable answer counts as one. A changed label wakes Phi once,
+and `look_again` lets her pick a later time herself. A run that fails is retried every five minutes while the change stands. Pause,
+voice reset and operator override hold the wake back; recording continues.
+
+The watch sends nothing itself. When her model is down no DM goes out, and none
+goes out when heavypad is down: typeahead raises its own alerts for both. Set
+TYPEAHEAD_WATCH_ENABLED=false and restart to turn it off.

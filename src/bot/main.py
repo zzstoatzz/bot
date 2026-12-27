@@ -106,7 +106,9 @@ async def lifespan(app: FastAPI):
     noti_watch = start_noti_watch()
     recovery_watch = start_recovery_watch()
     typeahead_watch = (
-        asyncio.create_task(watch_typeahead(), name="typeahead-watch")
+        asyncio.create_task(
+            watch_typeahead(poller.handler.agent), name="typeahead-watch"
+        )
         if settings.typeahead_watch_enabled and bot_client.client.me
         else None
     )

@@ -1,0 +1,368 @@
+"""[TYPEAHEAD SEARCH] — how the operator's typeahead has been answering searches.
+
+A record of observations for Phi to read. It holds no opinion on whether an
+episode deserves words: the first version (2026-12-26) sent canned DMs from
+thresholds and was removed the same night, for the reason the July workflow
+alerts were. See docs/patterns.md, "prescription accumulates where nothing
+inspects it".
+
+Typeahead counts every search answer and publishes the counts with its own
+label (ok, failing, down). The label only opens and closes an episode here.
+"""
+
+import logging
+import re
+import time
+from datetime import datetime, timedelta
+from html import unescape
+from typing import Literal
+from zoneinfo import ZoneInfo
+
+import httpx
+from pydantic import BaseModel, Field, ValidationError
+
+from bot.config import settings
+from bot.core import operator_reports
+from bot.utils.time import humanize_duration
+
+logger = logging.getLogger("bot.typeahead-health")
+
+HEALTH_URL = "https://typeahead.waow.tech/health/search"
+SEARCH_URL = "https://typeahead.waow.tech/xrpc/tech.waow.typeahead.searchActors"
+CHANGES_URL = "https://tangled.org/zzstoatzz.io/typeahead/feed.atom"
+RECENT_SECONDS = 24 * 3600
+"""An episode that ended stays in view for a day, as in [ALERT WATCH]."""
+KEEP_SECONDS = 90 * 24 * 3600
+TREND_SECONDS = 3 * 3600
+TREND_STEP = 600
+KEY_PREFIX = "note:typeahead-"
+
+State = Literal["ok", "failing", "down", "no answer"]
+
+
+class Counts(BaseModel):
+    answered: int = Field(ge=0)
+    failed: int = Field(ge=0)
+
+
+class SearchHealth(BaseModel):
+    state: Literal["ok", "failing", "down"]
+    last_10_minutes: Counts
+    last_hour: Counts
+
+
+async def read_health() -> SearchHealth | None:
+    """None without a usable answer. A 503 that carries the counts is an answer."""
+    try:
+        async with httpx.AsyncClient(timeout=15) as http:
+            response = await http.get(HEALTH_URL)
+        return SearchHealth.model_validate_json(response.content)
+    except (httpx.HTTPError, ValidationError):
+        return None
+
+
+async def read_server() -> str:
+    """The machine and engine build that answer searches now; empty if unknown."""
+    try:
+        async with httpx.AsyncClient(timeout=15) as http:
+            response = await http.get(
+                SEARCH_URL,
+                params={"q": "phi", "limit": 1},
+                headers={"X-Client": "phi.zzstoatzz.io"},
+            )
+    except httpx.HTTPError:
+        return ""
+    machine = response.headers.get("x-typeahead-machine-id", "")
+    build = response.headers.get("x-typeahead-binary-sha256", "")[:8]
+    return f"machine {machine}, engine {build}" if machine and build else ""
+
+
+async def read_changes() -> list[tuple[float, str]] | None:
+    """Commits and release tags on typeahead's repository; None if unreadable."""
+    try:
+        async with httpx.AsyncClient(timeout=15) as http:
+            response = await http.get(CHANGES_URL)
+            response.raise_for_status()
+        return [
+            (datetime.fromisoformat(updated).timestamp(), unescape(title))
+            for title, updated in re.findall(
+                r"<entry>.*?<title[^>]*><!\[CDATA\[(.*?)\]\]></title>"
+                r".*?<updated>(.*?)</updated>",
+                response.text,
+                re.DOTALL,
+            )
+        ]
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("Typeahead change feed unreadable (%s)", type(exc).__name__)
+        return None
+
+
+def _db():
+    return operator_reports.connect()
+
+
+def _create(db) -> None:
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS typeahead_samples (at REAL PRIMARY KEY, "
+        "state TEXT, answered INTEGER, failed INTEGER, hour_answered INTEGER, "
+        "hour_failed INTEGER)"
+    )
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS typeahead_servers (at REAL PRIMARY KEY, server TEXT)"
+    )
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS typeahead_episodes (opened INTEGER PRIMARY KEY, "
+        "ended REAL, worst TEXT, peak_answered INTEGER, peak_failed INTEGER, "
+        "seen_state TEXT, look_at REAL)"
+    )
+
+
+def record_server(server: str, now: float) -> None:
+    """Keep each change of the answering machine or build, not each reading."""
+    if not server:
+        return
+    with _db() as db:
+        _create(db)
+        last = db.execute(
+            "SELECT server FROM typeahead_servers ORDER BY at DESC LIMIT 1"
+        ).fetchone()
+        if not last or last["server"] != server:
+            db.execute("INSERT INTO typeahead_servers VALUES (?,?)", (now, server))
+
+
+def record(state: State, health: SearchHealth | None, now: float) -> None:
+    recent = health.last_10_minutes if health else Counts(answered=0, failed=0)
+    hour = health.last_hour if health else recent
+    with _db() as db:
+        _create(db)
+        db.execute(
+            "INSERT OR REPLACE INTO typeahead_samples VALUES (?,?,?,?,?,?)",
+            (
+                now,
+                state,
+                recent.answered,
+                recent.failed,
+                hour.answered,
+                hour.failed,
+            ),
+        )
+        db.execute("DELETE FROM typeahead_samples WHERE at < ?", (now - KEEP_SECONDS,))
+        episode = db.execute(
+            "SELECT * FROM typeahead_episodes WHERE ended IS NULL"
+        ).fetchone()
+        if state == "ok":
+            if episode:
+                db.execute(
+                    "UPDATE typeahead_episodes SET ended=? WHERE opened=?",
+                    (now, episode["opened"]),
+                )
+            return
+        if not episode:
+            db.execute(
+                "INSERT INTO typeahead_episodes VALUES (?,NULL,?,?,?,'ok',NULL)",
+                (int(now), state, recent.answered, recent.failed),
+            )
+            return
+        order = ("failing", "down", "no answer")
+        worst = max(state, episode["worst"], key=order.index)
+        peak = max(
+            (recent.failed, recent.answered),
+            (episode["peak_failed"], episode["peak_answered"]),
+        )
+        db.execute(
+            "UPDATE typeahead_episodes SET worst=?, peak_failed=?, peak_answered=? "
+            "WHERE opened=?",
+            (worst, *peak, episode["opened"]),
+        )
+
+
+def unseen(now: float) -> tuple[int, str, str] | None:
+    """(episode, state Phi last saw, state now) when she has reason to look:
+    the label changed, or the time she chose has come (both states are equal)."""
+    with _db() as db:
+        _create(db)
+        episode = db.execute(
+            "SELECT * FROM typeahead_episodes ORDER BY opened DESC LIMIT 1"
+        ).fetchone()
+        sample = db.execute(
+            "SELECT state FROM typeahead_samples ORDER BY at DESC LIMIT 1"
+        ).fetchone()
+    if not episode or not sample:
+        return None
+    due = episode["look_at"] is not None and now >= episode["look_at"]
+    if episode["seen_state"] == sample["state"] and not due:
+        return None
+    return episode["opened"], episode["seen_state"], sample["state"]
+
+
+def mark_seen(opened: int, state: str, started: float) -> None:
+    """Record what a finished run saw, keeping a time it set for itself."""
+    with _db() as db:
+        db.execute(
+            "UPDATE typeahead_episodes SET seen_state=?, "
+            "look_at=CASE WHEN look_at > ? THEN look_at END WHERE opened=?",
+            (state, started, opened),
+        )
+
+
+def set_look(at: float) -> bool:
+    with _db() as db:
+        _create(db)
+        return bool(
+            db.execute(
+                "UPDATE typeahead_episodes SET look_at=? "
+                "WHERE opened=(SELECT MAX(opened) FROM typeahead_episodes)",
+                (at,),
+            ).rowcount
+        )
+
+
+TITLE = "[TYPEAHEAD SEARCH"
+HEADER = (
+    f"{TITLE} — the operator's search service, observed once a minute. "
+    "Counts are typeahead's own and cover every search, without rate-limited ones. "
+    "'failing' and 'down' are its labels for a share of failed searches over the last "
+    "10 minutes or the last hour, so a label can stay on after failures stop, or "
+    "follow from a drop in traffic. The counts say whether it is still happening. "
+    "A change listed near an episode is not its cause. "
+    "The operator doesn't read the other alert channels and asked on 2026-12-26 to "
+    "hear from you when searches fail. He called a canned DM about failures that were "
+    "already over spammy, and wants what reaches him to be your call. "
+    "Saying nothing is a complete outcome.]"
+)
+
+
+def _clock(ts: float, now: float) -> str:
+    """Operator-local, since he is who would read a time repeated from here."""
+    tz = ZoneInfo(settings.operator_timezone)
+    then = datetime.fromtimestamp(ts, tz)
+    same_day = then.date() == datetime.fromtimestamp(now, tz).date()
+    return then.strftime("%H:%M" if same_day else "%b %-d %H:%M")
+
+
+def _span(seconds: float) -> str:
+    return humanize_duration(timedelta(seconds=max(60 * round(seconds / 60), 60)))
+
+
+def render(now: float, changes: list[tuple[float, str]] | None) -> str:
+    """The block, or empty when no episode is open or ended within a day."""
+    with _db() as db:
+        _create(db)
+        episodes = db.execute(
+            "SELECT * FROM typeahead_episodes ORDER BY opened DESC LIMIT 9"
+        ).fetchall()
+        if not episodes:
+            return ""
+        current = episodes[0]
+        if current["ended"] and now - current["ended"] > RECENT_SECONDS:
+            return ""
+        end = current["ended"] or now
+        trend = db.execute(
+            "SELECT * FROM typeahead_samples WHERE at BETWEEN ? AND ? ORDER BY at DESC",
+            (current["opened"] - TREND_SECONDS / 3, end),
+        ).fetchall()
+        latest = db.execute(
+            "SELECT * FROM typeahead_samples ORDER BY at DESC LIMIT 1"
+        ).fetchone()
+        first = db.execute("SELECT MIN(at) FROM typeahead_samples").fetchone()[0]
+        servers = db.execute(
+            "SELECT * FROM typeahead_servers ORDER BY at DESC LIMIT 4"
+        ).fetchall()
+        told = db.execute(
+            "SELECT incident, state, attempted FROM reports WHERE incident LIKE ? "
+            "AND attempted >= ? ORDER BY attempted",
+            (KEY_PREFIX + "%", now - 14 * 24 * 3600),
+        ).fetchall()
+    lines = [HEADER]
+    if current["ended"]:
+        lines.append(
+            f"episode: {_clock(current['opened'], now)} to {_clock(end, now)}, "
+            f"over for {_span(now - end)}; label reached '{current['worst']}'"
+        )
+    else:
+        lines.append(
+            f"episode: open since {_clock(current['opened'], now)} "
+            f"({_span(now - current['opened'])}); label now '{latest['state']}', "
+            f"worst '{current['worst']}'"
+        )
+    if latest["state"] == "no answer":
+        lines.append(
+            f"latest reading ({_clock(latest['at'], now)}): the health page gives no "
+            "usable answer, so failures are unknown"
+        )
+    else:
+        lines.append(
+            f"latest reading ({_clock(latest['at'], now)}): "
+            f"{latest['failed']} of {latest['answered']} searches failed in 10 minutes, "
+            f"{latest['hour_failed']} of {latest['hour_answered']} in an hour"
+        )
+    points, before = [], float("inf")
+    for row in trend:
+        if before - row["at"] < TREND_STEP - 30 or end - row["at"] > TREND_SECONDS:
+            continue
+        before = row["at"]
+        reading = (
+            "no answer"
+            if row["state"] == "no answer"
+            else f"{row['failed']}/{row['answered']}"
+        )
+        points.append(f"{_clock(row['at'], now)} {reading}")
+    lines.append(
+        "failed/answered per 10 minutes, oldest first: " + ", ".join(reversed(points))
+    )
+    changed = [
+        f"{_clock(row['at'], now)} searches answered by {row['server']}"
+        for row in reversed(servers)
+        if row["at"] >= current["opened"] - 6 * 3600
+    ]
+    if changes is None:
+        changed.append("repository changes unavailable")
+    else:
+        changed += [
+            f"{_clock(at, now)} {title}"
+            for at, title in sorted(changes)
+            if current["opened"] - 6 * 3600 <= at <= now
+        ][-8:]
+    lines.append("changes around it: " + ("; ".join(changed) or "none seen"))
+    past = [
+        f"{_clock(e['opened'], now)} for {_span((e['ended'] or now) - e['opened'])}, "
+        f"'{e['worst']}', at most {e['peak_failed']} of {e['peak_answered']} failed in "
+        "10 minutes"
+        for e in episodes[1:]
+    ]
+    lines.append(
+        f"earlier episodes (observed since {_clock(first, now)}): "
+        + ("; ".join(past) or "none")
+    )
+    lines.append(
+        "private reports about typeahead in 14 days: "
+        + (
+            "; ".join(
+                f"{r['incident']} {r['state']} {_clock(r['attempted'], now)}"
+                for r in told
+            )
+            or "none"
+        )
+        + f". This episode's report_operator key is {KEY_PREFIX}{current['opened']}; "
+        "a later message with different news needs its own suffix."
+    )
+    return "\n".join(lines)
+
+
+async def typeahead_block(now: float | None = None) -> str:
+    now = time.time() if now is None else now
+    if not render(now, []):
+        return ""
+    return render(now, await read_changes())
+
+
+def typeahead_task(before: str, after: str, conversation: str) -> str:
+    news = (
+        f"typeahead's searches went from {before} to {after}"
+        if before != after
+        else "you asked to look at typeahead's searches again"
+    )
+    return (
+        f"{news} — see [TYPEAHEAD SEARCH].\n\n[PRIVATE CONVERSATION — your recent messages with the operator. "
+        "None are new; this run is not a reply.]\n" + conversation
+    )

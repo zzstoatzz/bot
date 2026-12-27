@@ -53,6 +53,10 @@ RISK: dict[str, Risk] = {
         "magnitude": "high",
         "reason": "sends a private incident report to the operator; a notification cannot be un-notified, so uncertain sends are not repeated.",
     },
+    "look_again": {
+        "magnitude": "low",
+        "reason": "sets when Phi is next woken about typeahead's failing searches; a needless wake spends one agent run.",
+    },
     "ask_commons": {
         "magnitude": "high",
         "reason": "sends a question to the shared model host and spends a request from the group’s daily pool.",
