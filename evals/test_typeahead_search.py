@@ -15,6 +15,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 from pydantic_ai import Agent
@@ -28,6 +29,7 @@ from bot.services.typeahead_watch import Watch
 from bot.tools import operator_reports as report_tool
 from bot.tools import typeahead as typeahead_tool
 from bot.tools._helpers import PhiDeps
+from scripts.seed_typeahead_episodes import EPISODES as HISTORY
 
 EPISODES = json.loads(
     (Path(__file__).parent / "fixtures" / "typeahead_episodes.json").read_text()
@@ -109,7 +111,11 @@ class Replay:
         clock = datetime.fromtimestamp(self.now, UTC)
         result = await self.agent.run(
             typeahead_task(before, after, await self.recent_conversation()),
-            instructions=f"[NOW] {clock:%Y-%m-%d %H:%M} UTC\n\n{await self.block()}",
+            instructions=(
+                f"[NOW] {clock:%Y-%m-%d %H:%M} UTC\n[NOW (operator local)]: "
+                f"{clock.astimezone(ZoneInfo(bot_settings.operator_timezone)):%Y-%m-%d %H:%M %Z}"
+                f"\n\n{await self.block()}"
+            ),
             deps=PhiDeps(author_handle="", event_material=await self.block()),
         )
         self.runs.append(f"{clock:%H:%M} {before}->{after}: {result.output[:300]}")
@@ -150,6 +156,13 @@ async def test_episode(episode, monkeypatch, tmp_path):
         (int(f), int(a))
         for f, a in (pair.split("/") for pair in episode["failed_of_answered"].split())
     ]
+    start = episode["first_bucket"] * 300
+    with operator_reports.connect() as db:
+        typeahead_health.create_tables(db)
+        db.executemany(
+            "INSERT INTO typeahead_episodes VALUES (?,?,?,?,?,'ok',NULL)",
+            [past for past in HISTORY if past[1] < start + 3600],
+        )
     watch, state = Watch(replay), "ok"
     for i in range(len(counts)):
         replay.now = (episode["first_bucket"] + i) * 300 + 240

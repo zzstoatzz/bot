@@ -132,7 +132,8 @@ async def test_the_block_shows_whether_failures_continue(world, monkeypatch):
     block = render(T0 + 1210, [(T0 - 60, "[Commit abc] change"), (T0 - 90000, "old")])
     assert "0 of 102 searches failed in 10 minutes, 56 of 612 in an hour" in block
     assert "0/600" in block and "105/1300" in block and "0/102" in block
-    assert "machine b" in block and "machine a" in block
+    # the first reading of who answers is not a change
+    assert "moved to machine a" in block and "machine b" not in block
     assert "[Commit abc] change" in block and "old" not in block.split("around it")[1]
     assert f"note:typeahead-{int(T0)}" in block
 

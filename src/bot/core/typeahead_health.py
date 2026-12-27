@@ -101,7 +101,7 @@ def _db():
     return operator_reports.connect()
 
 
-def _create(db) -> None:
+def create_tables(db) -> None:
     db.execute(
         "CREATE TABLE IF NOT EXISTS typeahead_samples (at REAL PRIMARY KEY, "
         "state TEXT, answered INTEGER, failed INTEGER, hour_answered INTEGER, "
@@ -122,7 +122,7 @@ def record_server(server: str, now: float) -> None:
     if not server:
         return
     with _db() as db:
-        _create(db)
+        create_tables(db)
         last = db.execute(
             "SELECT server FROM typeahead_servers ORDER BY at DESC LIMIT 1"
         ).fetchone()
@@ -134,7 +134,7 @@ def record(state: State, health: SearchHealth | None, now: float) -> None:
     recent = health.last_10_minutes if health else Counts(answered=0, failed=0)
     hour = health.last_hour if health else recent
     with _db() as db:
-        _create(db)
+        create_tables(db)
         db.execute(
             "INSERT OR REPLACE INTO typeahead_samples VALUES (?,?,?,?,?,?)",
             (
@@ -180,7 +180,7 @@ def unseen(now: float) -> tuple[int, str, str] | None:
     """(episode, state Phi last saw, state now) when she has reason to look:
     the label changed, or the time she chose has come (both states are equal)."""
     with _db() as db:
-        _create(db)
+        create_tables(db)
         episode = db.execute(
             "SELECT * FROM typeahead_episodes ORDER BY opened DESC LIMIT 1"
         ).fetchone()
@@ -207,7 +207,7 @@ def mark_seen(opened: int, state: str, started: float) -> None:
 
 def set_look(at: float) -> bool:
     with _db() as db:
-        _create(db)
+        create_tables(db)
         return bool(
             db.execute(
                 "UPDATE typeahead_episodes SET look_at=? "
@@ -225,10 +225,12 @@ HEADER = (
     "10 minutes or the last hour, so a label can stay on after failures stop, or "
     "follow from a drop in traffic. The counts say whether it is still happening. "
     "A change listed near an episode is not its cause. "
-    "The operator doesn't read the other alert channels and asked on 2026-12-26 to "
-    "hear from you when searches fail. He called a canned DM about failures that were "
-    "already over spammy, and wants what reaches him to be your call. "
-    "Saying nothing is a complete outcome.]"
+    "The operator doesn't read the other alert channels, so what you leave out he won't "
+    "know. On 2026-12-26 searches failed on and off for three hours and he wished he "
+    "had heard; the same night he called a DM about failures already over spammy. Most "
+    "episodes are a few failures that end by themselves. Which kind this is, and "
+    "whether he should hear about it now, later or not at all, is your call. "
+    f"Times are his, {settings.operator_timezone}.]"
 )
 
 
@@ -247,7 +249,7 @@ def _span(seconds: float) -> str:
 def render(now: float, changes: list[tuple[float, str]] | None) -> str:
     """The block, or empty when no episode is open or ended within a day."""
     with _db() as db:
-        _create(db)
+        create_tables(db)
         episodes = db.execute(
             "SELECT * FROM typeahead_episodes ORDER BY opened DESC LIMIT 9"
         ).fetchall()
@@ -264,10 +266,10 @@ def render(now: float, changes: list[tuple[float, str]] | None) -> str:
         latest = db.execute(
             "SELECT * FROM typeahead_samples ORDER BY at DESC LIMIT 1"
         ).fetchone()
-        first = db.execute("SELECT MIN(at) FROM typeahead_samples").fetchone()[0]
         servers = db.execute(
             "SELECT * FROM typeahead_servers ORDER BY at DESC LIMIT 4"
         ).fetchall()
+        first = db.execute("SELECT MIN(at) FROM typeahead_servers").fetchone()[0]
         told = db.execute(
             "SELECT incident, state, attempted FROM reports WHERE incident LIKE ? "
             "AND attempted >= ? ORDER BY attempted",
@@ -283,7 +285,12 @@ def render(now: float, changes: list[tuple[float, str]] | None) -> str:
         lines.append(
             f"episode: open since {_clock(current['opened'], now)} "
             f"({_span(now - current['opened'])}); label now '{latest['state']}', "
-            f"worst '{current['worst']}'"
+            f"worst '{current['worst']}'. You are woken when the label changes"
+            + (
+                f" and at {_clock(current['look_at'], now)}, as you asked"
+                if (current["look_at"] or 0) > now
+                else ", and not before unless you set look_again"
+            )
         )
     if latest["state"] == "no answer":
         lines.append(
@@ -311,9 +318,9 @@ def render(now: float, changes: list[tuple[float, str]] | None) -> str:
         "failed/answered per 10 minutes, oldest first: " + ", ".join(reversed(points))
     )
     changed = [
-        f"{_clock(row['at'], now)} searches answered by {row['server']}"
+        f"{_clock(row['at'], now)} searches moved to {row['server']}"
         for row in reversed(servers)
-        if row["at"] >= current["opened"] - 6 * 3600
+        if row["at"] >= current["opened"] - 6 * 3600 and row["at"] != first
     ]
     if changes is None:
         changed.append("repository changes unavailable")
@@ -330,10 +337,7 @@ def render(now: float, changes: list[tuple[float, str]] | None) -> str:
         "10 minutes"
         for e in episodes[1:]
     ]
-    lines.append(
-        f"earlier episodes (observed since {_clock(first, now)}): "
-        + ("; ".join(past) or "none")
-    )
+    lines.append("earlier episodes: " + ("; ".join(past) or "none"))
     lines.append(
         "private reports about typeahead in 14 days: "
         + (
