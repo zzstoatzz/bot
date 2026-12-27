@@ -41,3 +41,13 @@ After reviewing a day of decisions, set NOTI_DM_ENABLED=true and restart.
 Events logged before the first 24 hours or over an hour old stay silent.
 Pause, voice reset and operator override suspend processing. The classifier
 has no tools. Only an allowed private report can reach the operator.
+
+## Typeahead watch
+
+Phi reads https://typeahead.waow.tech/health/search every minute and messages the
+operator when typeahead says searches are failing or down, when it says they
+work again, and when the page gives no usable answer for five minutes. Each
+state of an incident is sent once, through the receipt ledger. Typeahead decides
+what counts as failing; see its docs/operating.md. Set
+TYPEAHEAD_WATCH_ENABLED=false and restart to turn it off. Nothing is sent while
+heavypad is down: typeahead also raises its alerts itself.

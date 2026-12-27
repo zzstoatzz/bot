@@ -162,6 +162,11 @@ network call; uncertain delivery is held for investigation, never blindly retrie
 A reopened incident has a distinct identity. Private message bodies are not stored
 in this journal or included in public-action evidence.
 
+One report skips the policy judge: typeahead's outage messages
+(`services/typeahead_watch.py`). Their sentences are fixed in code and carry only
+counts from typeahead's public health page, and they have to arrive when a model
+provider is down. Pause and operator override still hold them back.
+
 An unsolicited report is two or three sentences: what Phi observed and when, and
 what she needs. Its tool description says so and the judge blocks a longer one.
 The limit is written guidance, not a character count in code.

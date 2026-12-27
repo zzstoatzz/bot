@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-26 — message the operator when typeahead searches fail
+
+Searches failed for three hours and the alert reached a channel nobody reads,
+while the private alert feed carried only a category. Phi now reads
+typeahead's own health page and sends its numbers as a DM. No model takes part,
+so it arrives during a provider outage too.
+
 ## 2026-12-18 — compose Bluesky records through PDSX
 
 Phi’s Mu follow-up left readers without the earlier claim. Retire the native post tool and teach self-quotes, replies and corrections as records. The guard reviews the draft, verifies destinations, rebuilds consented facets and passes each approved create to PDSX. Edits retain the original receipt check.

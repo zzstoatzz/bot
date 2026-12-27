@@ -163,6 +163,7 @@ class Settings(BaseSettings):
     noti_mcp_url: str | None = None
     noti_mcp_token: SecretStr | None = None
     noti_dm_enabled: bool = False
+    typeahead_watch_enabled: bool = True
     platform_mcp_enabled: bool = False
     platform_mcp_host: str | None = None
     platform_mcp_url: HttpUrl | None = None
