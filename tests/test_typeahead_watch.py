@@ -57,9 +57,9 @@ async def test_each_change_wakes_phi_once(world):
     for i, health in enumerate(readings):
         await step(watch, health, T0 + i * 600)
     assert [call.args for call in wake.await_args_list] == [
-        ("ok", "failing"),
-        ("failing", "down"),
-        ("down", "ok"),
+        ("typeahead's searches went from ok to failing",),
+        ("typeahead's searches went from failing to down",),
+        ("typeahead's searches went from down to ok",),
     ]
 
 
@@ -97,7 +97,7 @@ async def test_a_restart_does_not_repeat_a_wake(world):
 async def test_phi_picks_when_to_look_again(world):
     watch, wake = world
 
-    async def look_later(before, after):
+    async def look_later(news):
         if wake.await_count == 1:
             typeahead_health.set_look(T0 + 1800)
         return True
@@ -106,8 +106,18 @@ async def test_phi_picks_when_to_look_again(world):
     for minutes in (0, 10, 20, 30, 40, 50):
         await step(watch, reading("failing", 50), T0 + minutes * 60)
     assert [call.args for call in wake.await_args_list] == [
-        ("ok", "failing"),
-        ("failing", "failing"),
+        ("typeahead's searches went from ok to failing",),
+        ("you asked to look at typeahead's searches again",),
+    ]
+
+
+async def test_a_jump_between_looks_wakes_phi(world):
+    watch, wake = world
+    for i, failed in enumerate((6, 0, 11, 52, 60, 102)):
+        await step(watch, reading("failing", failed), T0 + i * 600)
+    assert [call.args[0] for call in wake.await_args_list] == [
+        "typeahead's searches went from ok to failing",
+        "typeahead's failures at least doubled since you last looked",
     ]
 
 
@@ -117,7 +127,7 @@ async def test_five_unanswered_reads_are_an_observation(world):
         await step(watch, None, T0 + i * 60)
     wake.assert_not_awaited()
     await step(watch, None, T0 + 240)
-    wake.assert_awaited_once_with("ok", "no answer")
+    wake.assert_awaited_once_with("typeahead's searches went from ok to no answer")
     assert "failures are unknown" in render(T0 + 250, [])
 
 

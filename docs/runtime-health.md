@@ -48,7 +48,8 @@ Phi records https://typeahead.waow.tech/health/search every minute in the privat
 operator reports database: counts in `typeahead_samples`, episodes in
 `typeahead_episodes`, and each change of the machine or engine answering searches in
 `typeahead_servers`. Typeahead's label opens and closes an episode, and five
-minutes without a usable answer counts as one. A changed label wakes Phi once,
+minutes without a usable answer counts as one. A changed label, or at least twice the
+failures she last saw, wakes Phi once,
 and `look_again` lets her pick a later time herself. A run that fails is retried every five minutes while the change stands. Pause,
 voice reset and operator override hold the wake back; recording continues.
 

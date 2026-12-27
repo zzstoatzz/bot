@@ -107,10 +107,10 @@ class Replay:
     async def block(self) -> str:
         return render(self.now, [])
 
-    async def process_typeahead(self, before: str, after: str) -> bool:
+    async def process_typeahead(self, news: str) -> bool:
         clock = datetime.fromtimestamp(self.now, UTC)
         result = await self.agent.run(
-            typeahead_task(before, after, await self.recent_conversation()),
+            typeahead_task(news, await self.recent_conversation()),
             instructions=(
                 f"[NOW] {clock:%Y-%m-%d %H:%M} UTC\n[NOW (operator local)]: "
                 f"{clock.astimezone(ZoneInfo(bot_settings.operator_timezone)):%Y-%m-%d %H:%M %Z}"
@@ -118,7 +118,7 @@ class Replay:
             ),
             deps=PhiDeps(author_handle="", event_material=await self.block()),
         )
-        self.runs.append(f"{clock:%H:%M} {before}->{after}: {result.output[:300]}")
+        self.runs.append(f"{clock:%H:%M} {news}: {result.output[:300]}")
         return True
 
 
@@ -160,7 +160,7 @@ async def test_episode(episode, monkeypatch, tmp_path):
     with operator_reports.connect() as db:
         typeahead_health.create_tables(db)
         db.executemany(
-            "INSERT INTO typeahead_episodes VALUES (?,?,?,?,?,'ok',NULL)",
+            "INSERT INTO typeahead_episodes VALUES (?,?,?,?,?,'ok',NULL,0)",
             [past for past in HISTORY if past[1] < start + 3600],
         )
     watch, state = Watch(replay), "ok"

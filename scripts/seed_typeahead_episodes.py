@@ -37,7 +37,7 @@ def main() -> None:
     with operator_reports.connect() as db:
         typeahead_health.create_tables(db)
         db.executemany(
-            "INSERT OR IGNORE INTO typeahead_episodes VALUES (?,?,?,?,?,'ok',NULL)",
+            "INSERT OR IGNORE INTO typeahead_episodes VALUES (?,?,?,?,?,'ok',NULL,0)",
             EPISODES,
         )
         count = db.execute("SELECT COUNT(*) FROM typeahead_episodes").fetchone()[0]

@@ -24,8 +24,8 @@ def register(agent):
         minutes: Annotated[int, Field(ge=5, le=720, description="From now")],
     ) -> str:
         """Wake yourself once more about typeahead's searches. You are woken
-        anyway when the label changes, but failures can grow, drag on or stop
-        while it stays the same. A new time replaces the last one."""
+        anyway when the label changes or failures double, but they can drag on
+        or stop without either. A new time replaces the last one."""
         at = time.time() + minutes * 60
         if not typeahead_health.set_look(at):
             return "No typeahead episode is on record; nothing was set."

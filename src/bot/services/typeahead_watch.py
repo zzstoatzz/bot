@@ -38,23 +38,21 @@ class Watch:
             health.record_server(await health.read_server(), now)
             self.server_due = now + 3600
         health.record(state, reading, now)
-        change = health.unseen(now)
+        news = health.unseen(now)
         if (
-            change
+            news
             and now >= self.wake_due
             and (self.run is None or self.run.done())
             and await available()
         ):
             self.wake_due = now + RETRY_SECONDS
-            self.run = asyncio.create_task(
-                self.wake(now, *change), name="typeahead-wake"
-            )
+            self.run = asyncio.create_task(self.wake(news, now), name="typeahead-wake")
 
-    async def wake(self, now: float, opened: int, before: str, after: str) -> None:
-        """Only a run that finished has seen the change; a failed one is retried."""
+    async def wake(self, news: health.News, started: float) -> None:
+        """Only a run that finished has seen the news; a failed one is retried."""
         with logfire.span("typeahead search changed"):
-            if await self.agent.process_typeahead(before, after):
-                health.mark_seen(opened, after, now)
+            if await self.agent.process_typeahead(news.text):
+                health.mark_seen(news, started)
 
 
 async def watch(agent) -> None:

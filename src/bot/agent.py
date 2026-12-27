@@ -1264,7 +1264,7 @@ class PhiAgent:
             ),
         )
 
-    async def process_typeahead(self, before: str, after: str) -> bool:
+    async def process_typeahead(self, news: str) -> bool:
         """Typeahead's searches changed. The facts ride in [TYPEAHEAD SEARCH];
         the private conversation comes along so she knows what was already said
         about it. True when the run finished, so she has seen this change."""
@@ -1276,7 +1276,7 @@ class PhiAgent:
         label = "typeahead search"
         summary = await self._run_agent(
             label=label,
-            prompt=typeahead_task(before, after, conversation),
+            prompt=typeahead_task(news, conversation),
             deps=PhiDeps(
                 author_handle="",
                 memory=self.memory,

@@ -15,7 +15,7 @@ import re
 import time
 from datetime import datetime, timedelta
 from html import unescape
-from typing import Literal
+from typing import Literal, NamedTuple
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -113,7 +113,7 @@ def create_tables(db) -> None:
     db.execute(
         "CREATE TABLE IF NOT EXISTS typeahead_episodes (opened INTEGER PRIMARY KEY, "
         "ended REAL, worst TEXT, peak_answered INTEGER, peak_failed INTEGER, "
-        "seen_state TEXT, look_at REAL)"
+        "seen_state TEXT, look_at REAL, seen_failed INTEGER)"
     )
 
 
@@ -159,7 +159,7 @@ def record(state: State, health: SearchHealth | None, now: float) -> None:
             return
         if not episode:
             db.execute(
-                "INSERT INTO typeahead_episodes VALUES (?,NULL,?,?,?,'ok',NULL)",
+                "INSERT INTO typeahead_episodes VALUES (?,NULL,?,?,?,'ok',NULL,0)",
                 (int(now), state, recent.answered, recent.failed),
             )
             return
@@ -176,9 +176,22 @@ def record(state: State, health: SearchHealth | None, now: float) -> None:
         )
 
 
-def unseen(now: float) -> tuple[int, str, str] | None:
-    """(episode, state Phi last saw, state now) when she has reason to look:
-    the label changed, or the time she chose has come (both states are equal)."""
+class News(NamedTuple):
+    """Why Phi has reason to look, and what a finished run will have seen."""
+
+    text: str
+    episode: int
+    state: str
+    failed: int
+
+
+def unseen(now: float) -> News | None:
+    """The label changed, failures at least doubled, or the time she chose came.
+
+    Doubling is about her attention, not about whether it matters: in the replay
+    of December 26 she looked at 0 of 1078 and at 6 of 872, and the 102 failures
+    between those looks were old by the time she read about them.
+    """
     with _db() as db:
         create_tables(db)
         episode = db.execute(
@@ -189,19 +202,25 @@ def unseen(now: float) -> tuple[int, str, str] | None:
         ).fetchone()
     if not episode or not sample:
         return None
-    due = episode["look_at"] is not None and now >= episode["look_at"]
-    if episode["seen_state"] == sample["state"] and not due:
+    seen, state = episode["seen_state"], sample["state"]
+    if seen != state:
+        text = f"typeahead's searches went from {seen} to {state}"
+    elif state != "ok" and episode["peak_failed"] >= 2 * max(episode["seen_failed"], 1):
+        text = "typeahead's failures at least doubled since you last looked"
+    elif episode["look_at"] is not None and now >= episode["look_at"]:
+        text = "you asked to look at typeahead's searches again"
+    else:
         return None
-    return episode["opened"], episode["seen_state"], sample["state"]
+    return News(text, episode["opened"], state, episode["peak_failed"])
 
 
-def mark_seen(opened: int, state: str, started: float) -> None:
+def mark_seen(news: News, started: float) -> None:
     """Record what a finished run saw, keeping a time it set for itself."""
     with _db() as db:
         db.execute(
-            "UPDATE typeahead_episodes SET seen_state=?, "
+            "UPDATE typeahead_episodes SET seen_state=?, seen_failed=?, "
             "look_at=CASE WHEN look_at > ? THEN look_at END WHERE opened=?",
-            (state, started, opened),
+            (news.state, news.failed, started, news.episode),
         )
 
 
@@ -285,7 +304,7 @@ def render(now: float, changes: list[tuple[float, str]] | None) -> str:
         lines.append(
             f"episode: open since {_clock(current['opened'], now)} "
             f"({_span(now - current['opened'])}); label now '{latest['state']}', "
-            f"worst '{current['worst']}'. You are woken when the label changes"
+            f"worst '{current['worst']}'. You are woken when the label changes or failures double"
             + (
                 f" and at {_clock(current['look_at'], now)}, as you asked"
                 if (current["look_at"] or 0) > now
@@ -360,13 +379,9 @@ async def typeahead_block(now: float | None = None) -> str:
     return render(now, await read_changes())
 
 
-def typeahead_task(before: str, after: str, conversation: str) -> str:
-    news = (
-        f"typeahead's searches went from {before} to {after}"
-        if before != after
-        else "you asked to look at typeahead's searches again"
-    )
+def typeahead_task(news: str, conversation: str) -> str:
     return (
-        f"{news} — see [TYPEAHEAD SEARCH].\n\n[PRIVATE CONVERSATION — your recent messages with the operator. "
+        f"{news} — see [TYPEAHEAD SEARCH]."
+        "\n\n[PRIVATE CONVERSATION — your recent messages with the operator. "
         "None are new; this run is not a reply.]\n" + conversation
     )
