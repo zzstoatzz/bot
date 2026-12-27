@@ -113,7 +113,8 @@ def create_tables(db) -> None:
     db.execute(
         "CREATE TABLE IF NOT EXISTS typeahead_episodes (opened INTEGER PRIMARY KEY, "
         "ended REAL, worst TEXT, peak_answered INTEGER, peak_failed INTEGER, "
-        "seen_state TEXT, look_at REAL, seen_failed INTEGER)"
+        "seen_state TEXT, look_at REAL, seen_failed INTEGER, "
+        "peak_share REAL, seen_share REAL)"
     )
 
 
@@ -159,8 +160,8 @@ def record(state: State, health: SearchHealth | None, now: float) -> None:
             return
         if not episode:
             db.execute(
-                "INSERT INTO typeahead_episodes VALUES (?,NULL,?,?,?,'ok',NULL,0)",
-                (int(now), state, recent.answered, recent.failed),
+                "INSERT INTO typeahead_episodes VALUES (?,NULL,?,?,?,'ok',NULL,0,?,0)",
+                (int(now), state, recent.answered, recent.failed, _share(recent)),
             )
             return
         order = ("failing", "down", "no answer")
@@ -170,10 +171,15 @@ def record(state: State, health: SearchHealth | None, now: float) -> None:
             (episode["peak_failed"], episode["peak_answered"]),
         )
         db.execute(
-            "UPDATE typeahead_episodes SET worst=?, peak_failed=?, peak_answered=? "
-            "WHERE opened=?",
-            (worst, *peak, episode["opened"]),
+            "UPDATE typeahead_episodes SET worst=?, peak_failed=?, peak_answered=?, "
+            "peak_share=MAX(peak_share, ?) WHERE opened=?",
+            (worst, *peak, _share(recent), episode["opened"]),
         )
+
+
+def _share(counts: Counts) -> float:
+    """The failed share, or 0 when too few searches ran to call it one."""
+    return counts.failed / counts.answered if counts.answered >= 20 else 0.0
 
 
 class News(NamedTuple):
@@ -183,14 +189,17 @@ class News(NamedTuple):
     episode: int
     state: str
     failed: int
+    share: float
 
 
 def unseen(now: float) -> News | None:
-    """The label changed, failures at least doubled, or the time she chose came.
+    """The label or the failures changed a lot, or the time she chose came.
 
     Doubling is about her attention, not about whether it matters: in the replay
     of December 26 she looked at 0 of 1078 and at 6 of 872, and the 102 failures
-    between those looks were old by the time she read about them.
+    between those looks were old by the time she read about them. The count alone
+    misses an outage that empties the service: on December 13 a busy 166 of 1177
+    came before a quiet 153 of 153, so half as many searches working counts too.
     """
     with _db() as db:
         create_tables(db)
@@ -207,20 +216,31 @@ def unseen(now: float) -> News | None:
         text = f"typeahead's searches went from {seen} to {state}"
     elif state != "ok" and episode["peak_failed"] >= 2 * max(episode["seen_failed"], 1):
         text = "typeahead's failures at least doubled since you last looked"
+    elif state != "ok" and (
+        episode["peak_share"] > episode["seen_share"]
+        and 1 - episode["peak_share"] <= (1 - episode["seen_share"]) / 2
+    ):
+        text = "the share of typeahead's searches that work at least halved since you last looked"
     elif episode["look_at"] is not None and now >= episode["look_at"]:
         text = "you asked to look at typeahead's searches again"
     else:
         return None
-    return News(text, episode["opened"], state, episode["peak_failed"])
+    return News(
+        text,
+        episode["opened"],
+        state,
+        episode["peak_failed"],
+        episode["peak_share"],
+    )
 
 
 def mark_seen(news: News, started: float) -> None:
     """Record what a finished run saw, keeping a time it set for itself."""
     with _db() as db:
         db.execute(
-            "UPDATE typeahead_episodes SET seen_state=?, seen_failed=?, "
+            "UPDATE typeahead_episodes SET seen_state=?, seen_failed=?, seen_share=?, "
             "look_at=CASE WHEN look_at > ? THEN look_at END WHERE opened=?",
-            (news.state, news.failed, started, news.episode),
+            (news.state, news.failed, news.share, started, news.episode),
         )
 
 
@@ -304,7 +324,8 @@ def render(now: float, changes: list[tuple[float, str]] | None) -> str:
         lines.append(
             f"episode: open since {_clock(current['opened'], now)} "
             f"({_span(now - current['opened'])}); label now '{latest['state']}', "
-            f"worst '{current['worst']}'. You are woken when the label changes or failures double"
+            f"worst '{current['worst']}'. You are woken when the label changes, "
+            "failures double or the share that works halves"
             + (
                 f" and at {_clock(current['look_at'], now)}, as you asked"
                 if (current["look_at"] or 0) > now

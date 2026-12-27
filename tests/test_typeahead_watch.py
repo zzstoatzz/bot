@@ -121,6 +121,20 @@ async def test_a_jump_between_looks_wakes_phi(world):
     ]
 
 
+async def test_a_quiet_total_outage_wakes_phi(world):
+    """December 13: the busy window before it had more failures, not a worse share."""
+    watch, wake = world
+    counts = ((166, 1177), (55, 99), (40, 95), (78, 108), (153, 153), (190, 190))
+    for i, (failed, answered) in enumerate(counts):
+        await step(watch, reading("down", failed, answered), T0 + i * 600)
+    halved = "the share of typeahead's searches that work at least halved since you last looked"
+    assert [call.args[0] for call in wake.await_args_list] == [
+        "typeahead's searches went from ok to down",
+        halved,
+        halved,
+    ]
+
+
 async def test_five_unanswered_reads_are_an_observation(world):
     watch, wake = world
     for i in range(4):

@@ -160,7 +160,7 @@ async def test_episode(episode, monkeypatch, tmp_path):
     with operator_reports.connect() as db:
         typeahead_health.create_tables(db)
         db.executemany(
-            "INSERT INTO typeahead_episodes VALUES (?,?,?,?,?,'ok',NULL,0)",
+            "INSERT INTO typeahead_episodes VALUES (?,?,?,?,?,'ok',NULL,0,0,0)",
             [past for past in HISTORY if past[1] < start + 3600],
         )
     watch, state = Watch(replay), "ok"
