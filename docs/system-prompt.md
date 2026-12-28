@@ -113,7 +113,9 @@ evidence to earlier Semble sources and verifies warranted typed connections on t
 The daily reflection wake compares the first-party Typeahead source list against
 its private baseline, including one-hit labels. A separate reader-only pass checks
 new candidates. Every run can read the public caller counts directly at /stats without credentials.
-Operator DM runs must use `reply_operator_dm` or return exactly `SILENT`.
+Operator DM runs can answer with `reply_operator_dm` or return exactly `SILENT`.
+When the channel offers `react_operator_dm`, one emoji on an eligible
+operator message is also a complete response.
 The output validator checks the private journal and returns only the outcome.
 
 Private DM reactions are context only. A fresh reaction on an older turn

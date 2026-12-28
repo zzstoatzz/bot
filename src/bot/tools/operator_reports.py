@@ -1,10 +1,14 @@
 """Report actionable incidents privately to the configured operator."""
 
 import time
+from copy import deepcopy
+from dataclasses import replace
 from typing import Annotated
 
+from emoji import is_emoji
 from pydantic import Field
 from pydantic_ai import RunContext
+from pydantic_ai.tools import ToolDefinition
 
 from bot.core import operator_reports
 from bot.core.override import get_override, refusal_text
@@ -12,6 +16,17 @@ from bot.core.policy import check_action
 from bot.core.typeahead_health import KEY_PREFIX, typeahead_block
 from bot.status import bot_status
 from bot.tools._helpers import PhiDeps
+
+
+async def _prepare_reaction(
+    ctx: RunContext[PhiDeps], definition: ToolDefinition
+) -> ToolDefinition | None:
+    capability = ctx.deps.dm_reactions
+    if not ctx.deps.private_message_id or not capability or not capability.targets:
+        return None
+    schema = deepcopy(definition.parameters_json_schema)
+    schema["properties"]["message_id"]["enum"] = sorted(capability.targets)
+    return replace(definition, parameters_json_schema=schema)
 
 
 def register(agent):
@@ -131,8 +146,50 @@ def register(agent):
         if verdict["verdict"] != "allow":
             return {"error": "Private reply withheld", "verdict": verdict}
         try:
-            return await operator_reports.send_report(
-                f"dm-reply:{ctx.deps.private_message_id}", text
+            return await operator_reports.respond(
+                ctx.deps.private_message_id, text=text
             )
         except Exception:
             return {"error": "Delivery uncertain; do not resend."}
+
+    @agent.tool(prepare=_prepare_reaction)
+    async def react_operator_dm(
+        ctx: RunContext[PhiDeps],
+        message_id: Annotated[
+            str,
+            Field(description="ID of a visible operator message in this conversation"),
+        ],
+        emoji: Annotated[
+            str, Field(min_length=1, max_length=64, description="One Unicode emoji")
+        ],
+    ) -> dict:
+        """React privately instead of replying in text. One response per batch.
+        Choose silence if a reaction could imply unwanted agreement."""
+        capability = ctx.deps.dm_reactions
+        if (
+            not ctx.deps.private_message_id
+            or not capability
+            or message_id not in capability.targets
+        ):
+            return {"error": "Reaction unavailable for this message."}
+        if not is_emoji(emoji):
+            return {"error": "Choose one Unicode emoji."}
+        override = await get_override()
+        if override["active"]:
+            return {"error": refusal_text(override)}
+        verdict = await check_action(
+            action=f"Private reaction {emoji} to operator message ID {message_id}",
+            provenance=ctx.deps.private_message_context,
+            tool="react_operator_dm",
+        )
+        if verdict["verdict"] != "allow":
+            return {"error": "Private reaction withheld", "verdict": verdict}
+        try:
+            return await operator_reports.respond(
+                ctx.deps.private_message_id,
+                reaction=capability,
+                target=message_id,
+                emoji=emoji,
+            )
+        except Exception:
+            return {"error": "Delivery uncertain; do not resend or follow with text."}

@@ -36,7 +36,7 @@ logger = logging.getLogger("bot.export_guard")
 
 # Writes that reach the operator and nobody else.
 OPERATOR_CONVERSATION = "private operator conversation"
-OPERATOR_ONLY = frozenset({"reply_operator_dm", "report_operator"})
+OPERATOR_ONLY = frozenset({"react_operator_dm", "reply_operator_dm", "report_operator"})
 REVIEWED_BY_POLICY_GATE = etiquette.PUBLIC_TOOLS | {"delete_record"}
 # save_memory answers for itself: it declines in a private run.
 DECLINES_ITSELF = frozenset({"save_memory"})

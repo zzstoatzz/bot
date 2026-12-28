@@ -11,6 +11,7 @@ what rides along with a message is a pointer to another record or page, not a
 file.
 """
 
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Literal
@@ -53,6 +54,12 @@ class Reaction:
     actor_id: str
     emoji: str
     created_at: str | None = None
+
+
+@dataclass(frozen=True)
+class ReactionCapability:
+    targets: frozenset[str]
+    send: Callable[[str, str], Awaitable[None]]
 
 
 @dataclass

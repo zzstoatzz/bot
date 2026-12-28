@@ -1,6 +1,6 @@
 # inbound messages
 
-proposal (2026-10-15). the first step ships with this doc; the rest is not built.
+Private messages and reactions are live paths. The remaining channels are proposed.
 
 ## the bug that started it
 
@@ -47,6 +47,12 @@ SQLite stores presented reaction identities and pending message IDs together.
 A failed attempt keeps its batch ahead of new arrivals. A delivery receipt or
 explicit silence completes the batch. A crash after delivery is reconciled
 from the receipt. Only actual new messages count for recall or workflow IDs.
+
+The adapter supplies an optional `ReactionCapability` with eligible operator
+message IDs and an already bound sender. On Bluesky the account must be able
+to chat and the target must have no existing reaction by Phi. The tool schema
+lists only those IDs, and execution checks membership again. Text and reaction
+share one durable response slot. The operator override and judge apply to both.
 
 ## prior art: letta channels
 

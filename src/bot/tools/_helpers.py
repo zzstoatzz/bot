@@ -10,6 +10,7 @@ from pydantic_ai import RunContext
 from bot.config import settings
 from bot.core.export_guard import Permissioned
 from bot.core.identity import pds_for
+from bot.core.inbound import ReactionCapability
 from bot.memory import NamespaceMemory
 from bot.utils.thread import post_line
 
@@ -55,6 +56,7 @@ class PhiDeps:
     include_notebook_cues: bool = True
     private_message_id: str = ""
     private_message_context: str = ""
+    dm_reactions: ReactionCapability | None = None
     # Everything this run loaded that only some people may read. Appended by
     # the code that loads it; see core/export_guard.py.
     permissioned: list[Permissioned] = field(default_factory=list)

@@ -95,11 +95,13 @@ async def test_incoming_operator_messages_are_deduplicated(journal, monkeypatch)
         ),
     )
     monkeypatch.setattr(reports, "chat", lambda: api)
-    history, ids = await reports.incoming_messages()
+    turn = await reports.incoming_messages()
+    assert turn
+    history, ids = turn.history, turn.ids
     assert ids == ["incoming"]
     assert [m["id"] for m in history] == ["ours", "incoming"]
     reports.mark_messages_handled(ids)
-    assert await reports.incoming_messages() == ([], [])
+    assert await reports.incoming_messages() is None
 
 
 async def test_private_entrypoint_runs_with_memory_attached():

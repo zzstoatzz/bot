@@ -55,7 +55,9 @@ async def test_inbox_requires_a_decision(monkeypatch, result, handled):
     )
     monkeypatch.setattr(poller.bot_status, "paused", False)
     monkeypatch.setattr(
-        reports, "incoming_messages", AsyncMock(return_value=([], ["m"]))
+        reports,
+        "incoming_messages",
+        AsyncMock(return_value=reports.PrivateTurn([], ["m"])),
     )
     mark = Mock()
     monkeypatch.setattr(reports, "mark_messages_handled", mark)

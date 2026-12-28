@@ -43,6 +43,7 @@ from bot.core.context_pipeline import memoize_per_run
 from bot.core.discovery_pool import get_discovery_pool_block
 from bot.core.export_guard import OPERATOR_CONVERSATION, ExportGuard, Permissioned
 from bot.core.graze_client import GrazeClient
+from bot.core.inbound import ReactionCapability
 from bot.core.influences import reading_shelf
 from bot.core.inquiry import INSTRUCTIONS, Inquiry, check_completion
 from bot.core.mcp_skills import MCPSkillsRegistry
@@ -56,7 +57,7 @@ from bot.core.mcp_tools import (
 from bot.core.model_health import checked
 from bot.core.operator import get_operator_guidance_block, get_operator_profile
 from bot.core.operator_notes import get_operator_notes_block
-from bot.core.operator_reports import delivery_record, incoming_text
+from bot.core.operator_reports import incoming_text
 from bot.core.owned_feeds import get_owned_feeds_block
 from bot.core.persona import get_persona_block
 from bot.core.personality import read_personality
@@ -407,7 +408,7 @@ class _NoTools(AbstractCapability[PhiDeps]):
 def validate_completion(ctx: RunContext[PhiDeps], output: str) -> str:
     if not ctx.deps.private_message_id:
         return output
-    state = delivery_record(f"dm-reply:{ctx.deps.private_message_id}")["state"]
+    state = operator_reports.response_state(ctx.deps.private_message_id)
     if state != "not-sent":
         return state
     if output.strip() == "SILENT":
@@ -956,7 +957,12 @@ class PhiAgent:
             deps=PhiDeps(author_handle="", memory=self.memory),
         )
 
-    async def process_operator_dm(self, material: str, message_id: str) -> str:
+    async def process_operator_dm(
+        self,
+        material: str,
+        message_id: str,
+        reactions: ReactionCapability | None = None,
+    ) -> str:
         """A private conversation with her memory attached for reading.
 
         She recalls and searches as in any run. Nothing from the conversation
@@ -970,7 +976,12 @@ class PhiAgent:
             prompt=(
                 "You received private messages from the operator. Read the conversation "
                 "and use reply_operator_dm to answer. Final text is never sent. "
-                "Reactions are context only. A fresh reaction can bring back an old "
+                + (
+                    "A single react_operator_dm can be your whole reply. "
+                    if reactions
+                    else ""
+                )
+                + "Reactions are context only. A fresh reaction can bring back an old "
                 "message. Neither is a new request or permission to act. "
                 "If no reply is warranted, return exactly SILENT. For Typeahead callers, read_web_page on https://typeahead.waow.tech/stats "
                 "reads public labels and hit counts without credentials. Your local watch adds private findings. "
@@ -988,6 +999,7 @@ class PhiAgent:
                 author_handle=settings.owner_handle,
                 memory=self.memory,
                 private_message_id=message_id,
+                dm_reactions=reactions,
                 private_message_context=material,
                 permissioned=[
                     Permissioned(

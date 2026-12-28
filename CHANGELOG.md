@@ -1,5 +1,17 @@
 # changelog
 
+## 2026-12-28 — private reactions can stand on their own
+
+An emoji can acknowledge a message without calling for another one. Phi
+sees current reactions when the operator next writes, including reactions
+on older messages. An operator reaction on the exact incident report stops
+unattended escalation without closing the incident or granting permission.
+
+Phi can answer with one reaction where the conversation supports it.
+Text and emoji share a single reviewed delivery slot so an uncertain send
+cannot become a second notification. See [#33](https://tangled.org/zzstoatzz.io/bot/issues/33)
+and [inbound messages](docs/inbound-messages.md).
+
 ## 2026-12-26 — show Phi typeahead's failing searches instead of sending canned DMs
 
 Searches failed for three hours and the alert reached a channel nobody reads.

@@ -73,9 +73,9 @@ async def test_quiet_poll_records_contact_even_if_removed(monkeypatch):
         messages=[message(actor=OWNER)], cursor=None
     )
     monkeypatch.setattr(reports, "chat", lambda: api)
-    assert await reports.incoming_messages() == ([], [])
+    assert await reports.incoming_messages() is None
     api.get_messages.return_value.messages = [message()]
-    assert await reports.incoming_messages() == ([], [])
+    assert await reports.incoming_messages() is None
     assert reports.delivery_record("alert")["acknowledged"] == 2
 
 

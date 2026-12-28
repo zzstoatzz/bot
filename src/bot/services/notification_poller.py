@@ -251,12 +251,15 @@ class NotificationPoller:
             ):
                 return
             async with self._semaphore:
-                history, ids = await operator_reports.incoming_messages()
-                if not ids:
+                turn = await operator_reports.incoming_messages()
+                if not turn:
                     return
-                material = operator_reports.conversation_material(history, ids)
-                result = await self.handler.agent.process_operator_dm(material, ids[-1])
-                state = operator_reports.delivery_record(f"dm-reply:{ids[-1]}")["state"]
+                ids = turn.ids
+                material = operator_reports.conversation_material(turn.history, ids)
+                result = await self.handler.agent.process_operator_dm(
+                    material, ids[-1], turn.reactions
+                )
+                state = operator_reports.response_state(ids[-1])
                 if state == "not-sent" and result != "SILENT":
                     self._next_dm_poll = time.monotonic() + 300
                     logger.error("operator DM run failed; incoming messages retained")

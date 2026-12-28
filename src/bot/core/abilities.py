@@ -41,6 +41,10 @@ RISK: dict[str, Risk] = {
         "magnitude": "none",
         "reason": "reads private workflow receipts and current run state only in the operator DM; does not dispatch, retry, merge, or deploy work.",
     },
+    "react_operator_dm": {
+        "magnitude": "high",
+        "reason": "a private reaction can notify the operator and imply agreement to a request.",
+    },
     "reply_operator_dm": {
         "magnitude": "high",
         "reason": "sends one private reply to an incoming operator DM; it reaches their notifications and cannot be un-notified.",

@@ -1,17 +1,24 @@
 """Private operator reports: durable delivery receipts and acknowledgement evidence."""
 
 import asyncio
+import hashlib
 import json
 import sqlite3
 import time
 from contextlib import contextmanager
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from bot.config import settings
 from bot.core.atproto_client import bot_client
-from bot.core.inbound import InboundMessage, Reaction, bsky_reactions, from_bsky_chat
+from bot.core.inbound import (
+    InboundMessage,
+    Reaction,
+    ReactionCapability,
+    bsky_reactions,
+    from_bsky_chat,
+)
 from bot.status import bot_status
 
 JOURNAL = Path("/data/operator-reports.sqlite3")
@@ -26,6 +33,9 @@ def connect():
     db.execute("""CREATE TABLE IF NOT EXISTS reports (
         incident TEXT PRIMARY KEY, attempted REAL NOT NULL, state TEXT NOT NULL,
         convo TEXT, message TEXT, sent REAL, acknowledged REAL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS dm_responses (
+        batch TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, state TEXT NOT NULL,
+        attempted REAL NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS report_contacts (
         incident TEXT PRIMARY KEY, source TEXT NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS dm_turns (
@@ -47,6 +57,19 @@ def chat():
     return client.chat.bsky.convo
 
 
+async def _send_text(text: str):
+    api = chat()
+    conversation = await asyncio.to_thread(
+        api.get_convo_for_members, {"members": [settings.owner_did]}
+    )
+    message = await asyncio.to_thread(
+        api.send_message,
+        {"convo_id": conversation.convo.id, "message": {"text": text}},
+    )
+    sent = datetime.fromisoformat(message.sent_at).timestamp()
+    return conversation.convo.id, message.id, sent
+
+
 async def send_report(incident: str, text: str) -> dict:
     """Reserve before delivery; uncertain sends are never automatically repeated."""
     async with LOCK:
@@ -61,19 +84,11 @@ async def send_report(incident: str, text: str) -> dict:
                 (incident, datetime.now(UTC).timestamp(), "pending"),
             )
         try:
-            api = chat()
-            conversation = await asyncio.to_thread(
-                api.get_convo_for_members, {"members": [settings.owner_did]}
-            )
-            message = await asyncio.to_thread(
-                api.send_message,
-                {"convo_id": conversation.convo.id, "message": {"text": text}},
-            )
-            sent = datetime.fromisoformat(message.sent_at).timestamp()
+            convo, message_id, sent = await _send_text(text)
             with connect() as db:
                 db.execute(
                     "UPDATE reports SET state=?,convo=?,message=?,sent=? WHERE incident=?",
-                    ("sent", conversation.convo.id, message.id, sent, incident),
+                    ("sent", convo, message_id, sent, incident),
                 )
         except Exception:
             # The service may have accepted the message before the response failed.
@@ -86,9 +101,64 @@ async def send_report(incident: str, text: str) -> dict:
         return {
             "incident": incident,
             "state": "sent",
-            "message": message.id,
+            "message": message_id,
             "sent": sent,
         }
+
+
+def _response(db, batch: str):
+    return db.execute(
+        """SELECT state, fingerprint FROM dm_responses WHERE batch=?
+           UNION ALL SELECT state, NULL FROM reports WHERE incident=?""",
+        (batch, f"dm-reply:{batch}"),
+    ).fetchone()
+
+
+def response_state(batch: str) -> str:
+    with connect() as db:
+        row = _response(db, batch)
+    return row["state"] if row else "not-sent"
+
+
+async def respond(
+    batch: str,
+    *,
+    text: str = "",
+    reaction: ReactionCapability | None = None,
+    target: str = "",
+    emoji: str = "",
+) -> dict:
+    """Text and reactions consume the same private turn, including on timeout."""
+    if not batch or bool(text) == bool(reaction):
+        raise ValueError("Expected one private response")
+    if reaction and (target not in reaction.targets or not emoji):
+        raise ValueError("Invalid reaction")
+    fingerprint = hashlib.sha256(json.dumps([text, target, emoji]).encode()).hexdigest()
+    async with LOCK:
+        with connect() as db:
+            existing = _response(db, batch)
+            if existing:
+                if existing["fingerprint"] != fingerprint:
+                    return {"error": "This turn already has a response. Do not resend."}
+                return {"state": existing["state"]}
+            db.execute(
+                "INSERT INTO dm_responses VALUES (?,?,'pending',?)",
+                (batch, fingerprint, time.time()),
+            )
+        try:
+            if reaction:
+                await reaction.send(target, emoji)
+            else:
+                await _send_text(text)
+        except Exception:
+            with connect() as db:
+                db.execute(
+                    "UPDATE dm_responses SET state='uncertain' WHERE batch=?", (batch,)
+                )
+            raise
+        with connect() as db:
+            db.execute("UPDATE dm_responses SET state='sent' WHERE batch=?", (batch,))
+        return {"state": "sent"}
 
 
 def delivery_record(incident: str) -> dict:
@@ -206,19 +276,55 @@ async def recent_conversation() -> str:
     return conversation_material(history, [])
 
 
-async def incoming_messages() -> tuple[list[dict], list[str]]:
+@dataclass(frozen=True)
+class PrivateTurn:
+    history: list[dict]
+    ids: list[str]
+    reactions: ReactionCapability | None = None
+
+
+def bsky_capability(
+    convo: str, history: list[dict], account: str
+) -> ReactionCapability | None:
+    targets = frozenset(
+        m["id"]
+        for m in history
+        if m["author"] == settings.owner_did
+        and not any(r["actor_id"] == account for r in m.get("reactions", []))
+    )
+    if not targets:
+        return None
+
+    async def send(target: str, emoji: str) -> None:
+        if (
+            target not in targets
+            or not bot_client.client.me
+            or bot_client.client.me.did != account
+        ):
+            raise ValueError("Invalid account or target")
+        result = await asyncio.to_thread(
+            chat().add_reaction,
+            {"convo_id": convo, "message_id": target, "value": emoji},
+        )
+        if result.message.id != target:
+            raise ValueError("Unconfirmed reaction target")
+
+    return ReactionCapability(targets, send)
+
+
+async def incoming_messages() -> PrivateTurn | None:
     """Read the existing operator conversation since private reporting began."""
     with connect() as db:
         start = db.execute(
             "SELECT MIN(sent) FROM reports WHERE state='sent'"
         ).fetchone()[0]
     if start is None:
-        return [], []
+        return None
     available = await asyncio.to_thread(
         chat().get_convo_availability, {"members": [settings.owner_did]}
     )
     if not available.convo:
-        return [], []
+        return None
     cursor = None
     history: list[InboundMessage] = []
     for _ in range(10):
@@ -241,9 +347,15 @@ async def incoming_messages() -> tuple[list[dict], list[str]]:
     else:
         raise RuntimeError("Private history incomplete; refusing partial dispatch")
     account = bot_client.client.me
-    return select_turn(
+    history_view, ids = select_turn(
         history, account.did if account else settings.bluesky_handle, available.convo.id
     )
+    if not ids:
+        return None
+    reactions = None
+    if account and available.can_chat and account.did != settings.owner_did:
+        reactions = bsky_capability(available.convo.id, history_view, account.did)
+    return PrivateTurn(history_view, ids, reactions)
 
 
 def _finish(db, scope, pending, presented):
@@ -305,12 +417,7 @@ def select_turn(
                 _reaction_contact(db, convo, reaction)
         row = db.execute("SELECT * FROM dm_turns WHERE scope=?", (scope,)).fetchone()
         pending = json.loads(row["pending"]) if row else []
-        if (
-            pending
-            and db.execute(
-                "SELECT 1 FROM reports WHERE incident=?", (f"dm-reply:{pending[-1]}",)
-            ).fetchone()
-        ):
+        if pending and _response(db, pending[-1]):
             _finish(db, scope, pending, row["presented"])
             row = db.execute(
                 "SELECT * FROM dm_turns WHERE scope=?", (scope,)

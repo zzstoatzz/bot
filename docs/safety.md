@@ -51,7 +51,7 @@ returns a refusal. The write does not run when the reviewer is unavailable.
 
 | Write | Handling |
 |---|---|
-| `reply_operator_dm`, `report_operator` | Not reviewed against material the operator may read; the operator is the only reader |
+| `reply_operator_dm`, `react_operator_dm`, `report_operator` | Not reviewed against material the operator may read; the operator is the only reader |
 | Governed posts, `publish_blog_post`, `write_bio`, repository prose, record deletion | Their own policy gate handles the conversation as authorization evidence. Other private sources still receive export review |
 | `save_memory` | Declines in a private run: the atlas publishes note openings |
 | Every other native write and MCP mutation | Export review |
@@ -173,7 +173,7 @@ times, durations and the longest measured search step in the slowest trace.
 Its [Logfire query](../deploy/logfire/pub-search-latency.sql) evaluates each
 search mode over 30 minutes. Repeated matches can reuse requests.
 
-Both private-message tools require concise, plain-language communication about
+Both text delivery tools require concise, plain-language communication about
 the affected work and the operator's decision. The judge rejects diagnostic
 dumps and unnecessary process narration, while allowing requested technical
 answers. Before an unsolicited report, the judge reads the latest 20 private
@@ -202,7 +202,10 @@ persisted after a successful run; pause/override prevents dispatch. The run uses
 the public notification/extraction pipeline and automatic episodic summaries.
 The run reads her memory (recall, search, recent encounters) and writes none:
 `save_memory` declines there, because the atlas publishes note openings.
-Private conversations remain visible in authorized operational traces. A batch closes on an explicit SILENT decision or a journaled reply attempt.
+The optional `react_operator_dm` uses the same override and independent
+judge as text. A successful reaction, pending attempt or uncertain result
+consumes the same response slot. A reaction cannot create an incident
+receipt. Private conversations remain visible in authorized operational traces. A batch closes on an explicit SILENT decision or a journaled reply attempt.
 Pending and uncertain attempts remain held for inspection. Unsent prose triggers
 a correction within the run. Failed runs without a receipt retain the input.
 

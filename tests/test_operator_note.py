@@ -22,7 +22,9 @@ from bot.tools.posting import _build_allowed_handles
 def report(monkeypatch):
     registered = {}
 
-    def tool(fn):
+    def tool(fn=None, **kwargs):
+        if fn is None:
+            return tool
         registered[fn.__name__] = fn
         return fn
 

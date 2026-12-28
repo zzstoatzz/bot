@@ -39,6 +39,7 @@ def reviewer(monkeypatch, finding: Finding | Exception) -> AsyncMock:
         ("update_goal_progress", True, [], []),
         ("search_memory", False, [DM], []),
         ("update_goal_progress", True, [DM], [DM]),
+        ("react_operator_dm", True, [DM, SPACE], [SPACE]),
         ("reply_operator_dm", True, [DM, SPACE], [SPACE]),
         ("post", True, [DM], []),
         ("post", True, [DM, SPACE], [SPACE]),
@@ -48,6 +49,7 @@ def reviewer(monkeypatch, finding: Finding | Exception) -> AsyncMock:
         "nothing loaded",
         "a read",
         "a public write",
+        "a reaction still protects another space",
         "the operator may read his own conversation, not another space",
         "post is reviewed by the policy gate",
         "other private evidence still requires disclosure review",
@@ -112,6 +114,7 @@ async def test_a_native_write_does_not_run_when_refused(monkeypatch):
     [
         ("search_memory", [DM]),
         ("update_goal_progress", []),
+        ("react_operator_dm", [DM]),
         ("reply_operator_dm", [DM]),
     ],
 )
