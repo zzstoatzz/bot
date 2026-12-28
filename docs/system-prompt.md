@@ -116,6 +116,10 @@ new candidates. Every run can read the public caller counts directly at /stats w
 Operator DM runs must use `reply_operator_dm` or return exactly `SILENT`.
 The output validator checks the private journal and returns only the outcome.
 
+Private DM reactions are context only. A fresh reaction on an older turn
+does not make that message a new request or authorize action. Only new
+operator messages supply recall text.
+
 The operator DM also sees Phi’s local research findings from SQLite. The public notebook index and Semble receive none.
 
 Chicken tool schemas load on demand via `search_tools`. Scheduled chicken scouts and pre-lock reviews receive the current round, wallet,

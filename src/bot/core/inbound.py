@@ -47,6 +47,14 @@ class Attachment:
     url: str = ""
 
 
+@dataclass(frozen=True)
+class Reaction:
+    target_id: str
+    actor_id: str
+    emoji: str
+    created_at: str | None = None
+
+
 @dataclass
 class InboundMessage:
     channel: str
@@ -58,6 +66,7 @@ class InboundMessage:
     references: list[Reference] = field(default_factory=list)
     attachments: list[Attachment] = field(default_factory=list)
     reply_to: str = ""
+    reactions: list[Reaction] = field(default_factory=list)
 
     def as_material(self) -> dict:
         """Plain dict for prompt material; empty extras are omitted."""
@@ -142,6 +151,15 @@ def _embed_parts(embed) -> tuple[list[Reference], list[Attachment]]:
     return [], []
 
 
+def bsky_reactions(message) -> list[Reaction]:
+    return list(
+        dict.fromkeys(
+            Reaction(message.id, r.sender.did, r.value, r.created_at)
+            for r in getattr(message, "reactions", None) or ()
+        )
+    )
+
+
 def from_bsky_chat(message) -> InboundMessage | None:
     """A chat.bsky.convo messageView, or None for deleted/system messages.
 
@@ -164,6 +182,7 @@ def from_bsky_chat(message) -> InboundMessage | None:
         sent=datetime.fromisoformat(sent_at).timestamp(),
         text=text,
         mentions=_mentions(message),
+        reactions=bsky_reactions(message),
         references=references,
         attachments=attachments,
         reply_to=getattr(reply, "id", "") or "",

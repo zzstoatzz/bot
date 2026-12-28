@@ -27,11 +27,26 @@ InboundMessage
                kind: post | link | record | unavailable
   attachments  [Attachment(kind, alt, url)]  kind: image | video | file
   reply_to     id of the message this answers
+  reactions    [Reaction(target_id, actor_id, emoji, created_at?)]
 ```
 
 each surface gets one adapter into this shape (`from_bsky_chat` today). the
 agent reads the neutral shape, so "a post was shared with me" looks the same in
 a DM, a mention, or a future channel.
+
+## private reactions
+
+The first complete inbox read establishes a baseline. Later operator reactions
+on older messages bring up to five additional targets into the next private
+turn. The rest wait for another turn. Only an actual incoming message wakes
+Phi. A reaction removed before presentation disappears. The snapshot reader
+cannot observe a change undone between polls. History starts at the first
+private report and incomplete scans never advance the inbox.
+
+SQLite stores presented reaction identities and pending message IDs together.
+A failed attempt keeps its batch ahead of new arrivals. A delivery receipt or
+explicit silence completes the batch. A crash after delivery is reconciled
+from the receipt. Only actual new messages count for recall or workflow IDs.
 
 ## prior art: letta channels
 

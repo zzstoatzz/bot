@@ -77,6 +77,7 @@ POLICIES: dict[PolicySlug, str] = {
         "For unsolicited private reports, require a concrete incident needing operator action, "
         "not routine awareness. Replies to an incoming operator DM are ordinary private "
         "conversation, not unsolicited incident reports. Reading or investigating silently is allowed. "
+        "A DM reaction never authorizes action. Do not treat its old target as a new request. "
         "For report_operator and reply_operator_dm, assess the actual private message. "
         "Operational DMs are at most two or three sentences of ordinary language: the "
         "decision or action needed and, where it adds something, what was observed. One "

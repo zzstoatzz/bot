@@ -182,7 +182,9 @@ history stays in private moderation context; a failed read withholds delivery.
 
 The public judge receives current delivery metadata. Six hours of unanswered
 private delivery permits considering public escalation only while the incident
-remains open and needs operator action. A response stops unattended escalation;
+remains open and needs operator action. An operator reaction on the exact private report
+also counts as contact, even if later removed. Reactions on other messages
+do not count. No reaction grants authority. A response stops unattended escalation;
 it does not resolve the incident. Failed or incomplete chat-history reads do not
 prove silence. Explicit requests for public reports remain permitted. Normal
 mentions no longer mark every incident visible to the run as notified.

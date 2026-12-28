@@ -3,13 +3,15 @@
 import asyncio
 import json
 import sqlite3
+import time
 from contextlib import contextmanager
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 
 from bot.config import settings
 from bot.core.atproto_client import bot_client
-from bot.core.inbound import from_bsky_chat
+from bot.core.inbound import InboundMessage, Reaction, bsky_reactions, from_bsky_chat
 from bot.status import bot_status
 
 JOURNAL = Path("/data/operator-reports.sqlite3")
@@ -24,6 +26,12 @@ def connect():
     db.execute("""CREATE TABLE IF NOT EXISTS reports (
         incident TEXT PRIMARY KEY, attempted REAL NOT NULL, state TEXT NOT NULL,
         convo TEXT, message TEXT, sent REAL, acknowledged REAL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS report_contacts (
+        incident TEXT PRIMARY KEY, source TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS dm_turns (
+        scope TEXT PRIMARY KEY, shown TEXT NOT NULL, pending TEXT NOT NULL,
+        presented TEXT NOT NULL)""")
+    db.execute("CREATE TABLE IF NOT EXISTS inbox (id TEXT PRIMARY KEY)")
     try:
         with db:
             yield db
@@ -91,38 +99,58 @@ def delivery_record(incident: str) -> dict:
     return dict(row) if row else {"incident": incident, "state": "not-sent"}
 
 
+def _contact(db, convo: str, target: str, at: float, source: str) -> None:
+    rows = db.execute(
+        """UPDATE reports SET acknowledged=? WHERE convo=? AND message=?
+           AND state='sent' AND acknowledged IS NULL RETURNING incident""",
+        (at, convo, target),
+    ).fetchall()
+    db.executemany(
+        "INSERT INTO report_contacts VALUES (?,?)", [(r[0], source) for r in rows]
+    )
+
+
+def _reaction_contact(db, convo: str, reaction: Reaction) -> None:
+    if reaction.actor_id == settings.owner_did:
+        at = (
+            datetime.fromisoformat(reaction.created_at).timestamp()
+            if reaction.created_at
+            else time.time()
+        )
+        _contact(db, convo, reaction.target_id, at, "reaction")
+
+
 async def report_state(incident: str) -> dict:
     state = delivery_record(incident)
     if state["state"] != "sent" or state["acknowledged"]:
         return state
-    # Any operator response since the ping stops automatic public escalation.
-    # It is evidence of contact, not evidence that the incident is resolved.
+    convo, target = state["convo"], state["message"]
     cursor = None
     for _ in range(10):
-        params = {"convo_id": state["convo"], "limit": 100}
+        params = {"convo_id": convo, "limit": 100}
         if cursor:
             params["cursor"] = cursor
         result = await asyncio.to_thread(chat().get_messages, params)
         for message in result.messages:
-            sent_at = getattr(message, "sent_at", None)
-            if not sent_at:
-                continue
-            ts = datetime.fromisoformat(sent_at).timestamp()
-            if ts <= state["sent"]:
-                return state
             sender = getattr(message, "sender", None)
-            if sender and sender.did == settings.owner_did:
+            sent_at = getattr(message, "sent_at", None)
+            if not sender or not sent_at:
+                continue
+            if getattr(message, "id", None) == target:
                 with connect() as db:
-                    db.execute(
-                        "UPDATE reports SET acknowledged=? WHERE incident=?",
-                        (ts, incident),
-                    )
-                state["acknowledged"] = ts
-                return state
+                    for reaction in bsky_reactions(message):
+                        _reaction_contact(db, convo, reaction)
+                return delivery_record(incident)
+            ts = datetime.fromisoformat(sent_at).timestamp()
+            if ts < state["sent"]:
+                break
+            if ts > state["sent"] and sender.did == settings.owner_did:
+                with connect() as db:
+                    _contact(db, convo, target, ts, "message")
+                return delivery_record(incident)
         cursor = result.cursor
         if not cursor:
-            return state
-    # Incomplete history cannot prove absence of a response.
+            break
     return {**state, "state": "history-incomplete"}
 
 
@@ -181,11 +209,9 @@ async def recent_conversation() -> str:
 async def incoming_messages() -> tuple[list[dict], list[str]]:
     """Read the existing operator conversation since private reporting began."""
     with connect() as db:
-        db.execute("CREATE TABLE IF NOT EXISTS inbox (id TEXT PRIMARY KEY)")
         start = db.execute(
             "SELECT MIN(sent) FROM reports WHERE state='sent'"
         ).fetchone()[0]
-        handled = {row[0] for row in db.execute("SELECT id FROM inbox")}
     if start is None:
         return [], []
     available = await asyncio.to_thread(
@@ -194,7 +220,7 @@ async def incoming_messages() -> tuple[list[dict], list[str]]:
     if not available.convo:
         return [], []
     cursor = None
-    history: list[dict] = []
+    history: list[InboundMessage] = []
     for _ in range(10):
         params = {"convo_id": available.convo.id, "limit": 100}
         if cursor:
@@ -208,28 +234,130 @@ async def incoming_messages() -> tuple[list[dict], list[str]]:
             if inbound.sent < start:
                 reached_start = True
                 continue
-            history.append(inbound.as_material())
+            history.append(inbound)
         if reached_start or not page.cursor:
             break
         cursor = page.cursor
     else:
         raise RuntimeError("Private history incomplete; refusing partial dispatch")
-    history.sort(key=lambda message: message["sent"])
-    unseen = [
-        message["id"]
-        for message in history
-        if message["author"] == settings.owner_did and message["id"] not in handled
-    ]
+    account = bot_client.client.me
+    return select_turn(
+        history, account.did if account else settings.bluesky_handle, available.convo.id
+    )
+
+
+def _finish(db, scope, pending, presented):
+    db.executemany("INSERT OR IGNORE INTO inbox VALUES (?)", [(id,) for id in pending])
+    db.execute(
+        "UPDATE dm_turns SET shown=?, pending='[]', presented='[]' WHERE scope=?",
+        (presented, scope),
+    )
+
+
+def _window(history: list[dict], unseen: list[str]) -> list[dict]:
     if not unseen:
+        return []
+    first = next(i for i, m in enumerate(history) if m["id"] == unseen[0])
+    start = max(0, first - 10)
+    earlier = [
+        m
+        for m in history[:start]
+        if any(r.get("fresh") for r in m.get("reactions", []))
+    ]
+    return earlier[:5] + history[start:]
+
+
+def select_turn(
+    messages: list[InboundMessage], account: str, convo: str
+) -> tuple[list[dict], list[str]]:
+    """Project one complete conversation snapshot onto the next operator turn."""
+    if not messages:
         return [], []
-    # Keep every new message, plus a bounded preceding conversation window.
-    first = next(i for i, message in enumerate(history) if message["id"] == unseen[0])
-    return history[max(0, first - 10) :], unseen
+    channel = messages[0].channel
+    scope = json.dumps([channel, account, convo, settings.owner_did])
+    history = []
+    active: dict[str, dict] = {}
+    contacts = []
+    for message in sorted(messages, key=lambda m: m.sent):
+        if message.channel != channel:
+            raise ValueError("Mixed channels in private conversation")
+        material = message.as_material()
+        reactions = []
+        for r in dict.fromkeys(message.reactions):
+            if r.target_id != message.id or r.actor_id not in (
+                account,
+                settings.owner_did,
+            ):
+                continue
+            item = asdict(r)
+            reactions.append(item)
+            if r.actor_id == settings.owner_did:
+                active[json.dumps([message.id, r.emoji, r.created_at])] = item
+                contacts.append(r)
+        if reactions:
+            material["reactions"] = reactions
+        else:
+            material.pop("reactions", None)
+        history.append(material)
+    with connect() as db:
+        if channel == "bluesky-dm":
+            for reaction in contacts:
+                _reaction_contact(db, convo, reaction)
+        row = db.execute("SELECT * FROM dm_turns WHERE scope=?", (scope,)).fetchone()
+        pending = json.loads(row["pending"]) if row else []
+        if (
+            pending
+            and db.execute(
+                "SELECT 1 FROM reports WHERE incident=?", (f"dm-reply:{pending[-1]}",)
+            ).fetchone()
+        ):
+            _finish(db, scope, pending, row["presented"])
+            row = db.execute(
+                "SELECT * FROM dm_turns WHERE scope=?", (scope,)
+            ).fetchone()
+            pending = []
+        shown = set(json.loads(row["shown"])) & active.keys() if row else set(active)
+        handled = {row[0] for row in db.execute("SELECT id FROM inbox")}
+        unseen = [
+            m["id"]
+            for m in history
+            if m["author"] == settings.owner_did and m["id"] not in handled
+        ]
+        retry = [id for id in pending if id in unseen]
+        if retry:
+            unseen = retry
+            history = [
+                m
+                for m in history
+                if m["author"] != settings.owner_did
+                or m["id"] in handled
+                or m["id"] in retry
+            ]
+        for key in active.keys() - shown:
+            active[key]["fresh"] = True
+        visible = _window(history, unseen)
+        targets = {m["id"] for m in visible}
+        presented = shown | {k for k, r in active.items() if r["target_id"] in targets}
+        db.execute(
+            "INSERT OR REPLACE INTO dm_turns VALUES (?,?,?,?)",
+            (
+                scope,
+                json.dumps(sorted(shown)),
+                json.dumps(unseen),
+                json.dumps(sorted(presented)),
+            ),
+        )
+    return visible, unseen
 
 
 def mark_messages_handled(ids: list[str]) -> None:
     with connect() as db:
-        db.executemany("INSERT OR IGNORE INTO inbox VALUES (?)", [(id,) for id in ids])
+        row = db.execute(
+            "SELECT * FROM dm_turns WHERE pending=?", (json.dumps(ids),)
+        ).fetchone()
+        if not row:
+            raise RuntimeError("Unknown private turn")
+        _finish(db, row["scope"], ids, row["presented"])
 
 
 def conversation_material(history: list[dict], new_ids: list[str]) -> str:
@@ -252,7 +380,13 @@ def conversation_material(history: list[dict], new_ids: list[str]) -> str:
                     "text": message["text"],
                     **{
                         key: message[key]
-                        for key in ("mentions", "references", "attachments", "reply_to")
+                        for key in (
+                            "mentions",
+                            "references",
+                            "attachments",
+                            "reply_to",
+                            "reactions",
+                        )
                         if message.get(key)
                     },
                 }

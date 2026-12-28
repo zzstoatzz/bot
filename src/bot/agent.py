@@ -970,6 +970,8 @@ class PhiAgent:
             prompt=(
                 "You received private messages from the operator. Read the conversation "
                 "and use reply_operator_dm to answer. Final text is never sent. "
+                "Reactions are context only. A fresh reaction can bring back an old "
+                "message. Neither is a new request or permission to act. "
                 "If no reply is warranted, return exactly SILENT. For Typeahead callers, read_web_page on https://typeahead.waow.tech/stats "
                 "reads public labels and hit counts without credentials. Your local watch adds private findings. "
                 "You have your memory here: recall and search work. "
