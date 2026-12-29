@@ -189,3 +189,19 @@ async def test_typeahead_research_cannot_publish_or_write_notebook(
     await review_module.review_typeahead(list(source.toolsets))
     assert seen == ["read_web_page"]
     keep.assert_called_once_with({"quiet.example": "Unconfirmed."}, ["quiet.example"])
+
+
+async def test_reflection_keeps_maintenance_private_and_reviews_goals(monkeypatch):
+    monkeypatch.setattr(
+        agent_module, "_check_services_impl", AsyncMock(return_value="degraded")
+    )
+    agent = Mock(spec=agent_module.PhiAgent)
+    agent._recent_conversations_block = AsyncMock(return_value="")
+    agent._run_scheduled = AsyncMock()
+    await agent_module.PhiAgent.process_reflection(agent)
+    assert agent._run_scheduled.await_args is not None
+    request = agent._run_scheduled.await_args.kwargs
+    assert "degraded" in str(request["context_blocks"])
+    assert "filing receipts in your run summary" in request["task"]
+    assert "stay silent" in request["task"]
+    assert "update_goal_progress" in request["task"]

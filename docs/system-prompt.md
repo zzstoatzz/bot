@@ -114,6 +114,8 @@ with weights of 45% global, 45% simcluster and 10% delve. A specific lead
 can take the investigation outside that population. The daily pass compares new
 evidence to earlier Semble sources and verifies warranted typed connections on the PDS.
 
+The optional daily reflection keeps routine maintenance in the run summary. The operator-reporting judge distinguishes unsolicited maintenance receipts from requested replies and reproducible findings.
+
 The daily reflection wake compares the first-party Typeahead source list against
 its private baseline, including one-hit labels. A separate reader-only pass checks
 new candidates. Every run can read the public caller counts directly at /stats without credentials.

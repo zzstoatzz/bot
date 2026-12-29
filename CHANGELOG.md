@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-29 — keep routine maintenance in the run summary
+
+A filing retry became a stand-alone reflection. Keep the daily wake and goal review, and ask both the writer and the judge to save routine progress for the run summary. Direct answers, useful findings and qualified escalations retain their routes.
+
 ## 2026-12-29 — file public sources directly on the PDS
 
 A failed Semble session held up annotations and shelving even though Phi could write her own records. PDSX now handles all library changes under independent review, including the existing snapshot, override and privacy checks. The cosmik-records skill teaches the shapes and uses public Semble queries for discovery.

@@ -1130,7 +1130,9 @@ class PhiAgent:
         return await self._run_scheduled(
             name="daily reflection",
             task=(
-                "end of day. post a reflection if you have one, or don't.\n\n"
+                "end of day. what stayed with you that someone else might care about? "
+                "a reflection is optional. Keep routine tool failures, retries, workarounds "
+                "and filing receipts in your run summary. If that is all, stay silent.\n\n"
                 "Review your goals against today's evidence. Use update_goal_progress "
                 "for meaningful changes. Keep the next step concrete, pause work "
                 "that must wait with blocked_by, and clear it when verified. "

@@ -63,6 +63,10 @@ POLICIES: dict[PolicySlug, str] = {
         "work is not an escalation merely because it mentions infrastructure. "
         "Classify by purpose, audience, and evidence; changing technical nouns or "
         "framing the same incident as a personal lesson does not change its status. "
+        "Block unsolicited feed posts whose only news is routine maintenance, "
+        "a tool failure, a retry, a workaround or a filing receipt. Allow answers "
+        "to direct questions and independently useful, reproducible findings under "
+        "this rule. Preserve the escalation path below. "
         "Block unsolicited public incident reports unless application-verified delivery "
         "context marks that specific incident eligible after unanswered private contact, "
         "and the proposed report demonstrates an unresolved need for operator action. "
@@ -197,9 +201,9 @@ POLICIES: dict[PolicySlug, str] = {
 # as tool results anyway. phi holds the norm; the judge holds the letter.
 POLICY_SUMMARIES: dict[PolicySlug, str] = {
     "operator-reporting": (
-        "Operational reports go by report_operator DM: an alert key, or a note: key. "
-        "Public escalation needs verified unanswered private contact and an "
-        "unresolved need for action, or your explicit request."
+        "Routine upkeep stays in the run summary. Use report_operator DM for incidents. "
+        "Public escalation needs your explicit request or verified unanswered private "
+        "contact and unresolved need for action."
     ),
     "conversational-norms": (
         "Respect cues that no response is wanted; contact permission is not a request. "
