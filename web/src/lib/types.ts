@@ -5,7 +5,18 @@
 // --- PDS records ---
 
 export interface Goal {
-	kind?: 'goal' | 'interest';
+	kind?: 'goal' | 'practice' | 'interest';
+	status?: 'active' | 'paused' | 'completed' | 'retired';
+	metabolism?: string;
+	cadence?: 'daily' | 'weekly' | 'event';
+	activity_at?: string;
+	checked_at?: string;
+	check_result?: string;
+	last_step?: string;
+	next_review_at?: string;
+	proposed_by?: 'phi' | 'operator';
+	set_by?: string;
+	source_uri?: string;
 	retired_at?: string;
 	blocked_by?: string;
 	evidence_uris?: string[];

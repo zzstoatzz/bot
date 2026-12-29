@@ -10,7 +10,11 @@ test('goals follow Phi to the server in her DID document', async () => {
 		return Response.json(requests.length === 1
 			? { service: [{ type: 'AtprotoPersonalDataServer', serviceEndpoint: 'https://moved.example' }] }
 			: requests.length === 2
-			? { cursor: 'next+', records: [{ uri: 'old', value: { retired_at: 'yesterday' } }] }
+			? { cursor: 'next+', records: [
+				{ uri: 'old', value: { retired_at: 'yesterday' } },
+				{ uri: 'closed', value: { status: 'retired' } },
+				{ uri: 'done', value: { status: 'completed' } }
+			] }
 			: { records: [{ uri: `at://${PHI_DID}/io.zzstoatzz.phi.goal/abc`, value: { title: 'Test goal' } }] });
 	}) as typeof fetch;
 	try {
@@ -28,6 +32,8 @@ test('goals follow Phi to the server in her DID document', async () => {
 
 test('scope and pause are independent', () => {
 	expect(goalLabel({})).toBe('goal');
+	expect(goalLabel({ kind: 'practice' })).toBe('practice');
+	expect(goalLabel({ status: 'paused' })).toBe('paused goal');
 	expect(goalLabel({ kind: 'interest' })).toBe('practice');
 	expect(goalLabel({ blocked_by: 'no round' })).toBe('paused goal');
 	expect(goalLabel({ kind: 'interest', blocked_by: 'break' })).toBe('paused practice');

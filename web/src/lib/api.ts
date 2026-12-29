@@ -71,7 +71,9 @@ function rkey(uri: string): string {
 
 export async function getGoals(): Promise<Goal[]> {
 	const records = await listPdsRecords<Omit<Goal, 'rkey'>>(PHI_DID, 'io.zzstoatzz.phi.goal', 'all');
-	return records.filter(r => !r.value.retired_at).map(r => ({ ...r.value, rkey: rkey(r.uri) }));
+	return records
+		.filter(({ value }) => !value.retired_at && value.status !== 'completed' && value.status !== 'retired')
+		.map(r => ({ ...r.value, rkey: rkey(r.uri) }));
 }
 
 export async function getBlogDocs(limit = 50): Promise<BlogDoc[]> {

@@ -266,6 +266,23 @@
 			<h1>{goalE.goal.title}</h1>
 			{#if goalE.goal.blocked_by?.trim()}<p class="content">{goalE.goal.blocked_by}</p>{/if}
 			<p class="content">{goalE.goal.description}</p>
+			{#if goalE.goal.cadence && goalE.goal.metabolism}
+				<div class="block">
+					<div class="block-label chrome">working plan</div>
+					<div class="muted">{goalE.goal.metabolism}</div>
+				</div>
+			{/if}
+			{#if goalE.goal.activity_at && goalE.goal.last_step}
+				<div class="block">
+					<div class="block-label chrome">last activity · {whenTooltip(goalE.goal.activity_at)}</div>
+					<div class="muted">{goalE.goal.last_step}</div>
+				</div>
+			{/if}
+			{#if goalE.goal.set_by}
+				<div class="muted">
+					{goalE.goal.proposed_by === 'phi' ? 'proposed by Phi · operator approved' : goalE.goal.proposed_by === 'operator' ? 'set by the operator' : 'operator approved'}
+				</div>
+			{/if}
 			{#if goalE.goal.progress_signal}
 				<div class="block">
 					<div class="block-label chrome">how i'll know it's working</div>
@@ -274,7 +291,7 @@
 			{/if}
 			<div class="meta">
 				<span class="faint" title={whenTooltip(goalTs)}
-					>last touched {relativeWhen(goalTs)}</span
+					>record edited {relativeWhen(goalTs)}</span
 				>
 			</div>
 			<div class="actions">

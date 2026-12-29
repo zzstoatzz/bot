@@ -175,12 +175,20 @@
 								<details class="goal">
 									<summary>
 										<span class="goal-title"><small>{goalLabel(goal)}</small>{goal.title}</span>
-										<time datetime={goal.updated_at} title={absoluteCT(goal.updated_at)}
-											>{relativeWhen(goal.updated_at, now)}</time
-										>
+										{#if goal.activity_at}
+											<time datetime={goal.activity_at} title={absoluteCT(goal.activity_at)}
+												>{relativeWhen(goal.activity_at, now)}</time
+											>
+										{/if}
 									</summary>
 									{#if goal.blocked_by?.trim()}<p>{goal.blocked_by}</p>{/if}
+									{#if goal.checked_at && goal.check_result}
+										<p>checked {absoluteCT(goal.checked_at)} · {goal.check_result}</p>
+									{/if}
 									<p>{goal.description}</p>
+									{#if goal.next_review_at && goal.status === 'active'}
+										<p>next {goal.cadence} review · {absoluteCT(goal.next_review_at)}</p>
+									{/if}
 									{#if goal.progress_signal}
 										<p class="progress">{goal.progress_signal}</p>
 									{/if}
