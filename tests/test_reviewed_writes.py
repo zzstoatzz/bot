@@ -51,7 +51,12 @@ async def route(monkeypatch):
             "futureField": 42,
             "pinnedPost": {"uri": "pinned"},
         },
-        f"{STANCE}/self": {"text": "old"},
+        f"{STANCE}/self": {
+            "text": "old",
+            "adoptedAt": "2026-08-07T06:23:09Z",
+            "expiresAt": "2026-08-10T06:23:09Z",
+            "createdAt": "2026-08-07T06:23:09Z",
+        },
         f"{RULE}/rule-old": {**STRATEGY, "game": "topchicken", "retired": False},
     }
     repo = Mock()
@@ -147,7 +152,12 @@ async def test_revisions_are_unkeyed_and_append_only(route):
 async def test_persona_stamps_and_invalidation(route):
     assert "updated" in await route.run(update(STANCE, {"text": "new", "days": 7}))
     patch = route.writes[-1][1]
-    assert "days" not in patch
+    stored = route.records[f"{STANCE}/self"]
+    assert "days" not in stored
+    assert stored["createdAt"] == "2026-08-07T06:23:09Z"
+    assert stored["adoptedAt"] != stored["createdAt"]
+    assert stored["expiresAt"] != "2026-08-10T06:23:09Z"
+    assert json.loads(route.judge.await_args.kwargs["action"])["after"] == stored
     assert datetime.fromisoformat(patch["expiresAt"]) - datetime.fromisoformat(
         patch["adoptedAt"]
     ) == timedelta(days=7)

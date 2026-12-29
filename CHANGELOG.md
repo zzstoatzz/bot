@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-29 — distinguish the rule index from stored records
+
+Phi checked the live skills and found the example rule only in the legacy doctrine. Explain both lookup modes and when to create an individual override. Clarify that updating an expired persona renews both timestamps while preserving its original creation date.
+
 ## 2026-12-29 — use reviewed PDSX records for profile, voice and strategy
 
 A second profile writer duplicated the judge and left field limits uneven.

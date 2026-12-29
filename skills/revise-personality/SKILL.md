@@ -15,7 +15,7 @@ You do not owe a personality revision whenever a conversation goes badly.
 
 ## Temporary voice
 
-To try a voice, first check `get_record(uri="io.zzstoatzz.phi.persona/self")`. If absent, use `create_record(collection="io.zzstoatzz.phi.persona", rkey="self", record={"text":"…","days":3})`. If present, use `update_record(uri="io.zzstoatzz.phi.persona/self", updates={"text":"…","days":3})`. Include the complete stance in up to 600 characters. Choose 1–7 whole days (default 3). The guard sets the adoption and expiry timestamps. The experiment stops appearing automatically. Drop it early with `delete_record(uri="io.zzstoatzz.phi.persona/self")`. Verify the resulting state. This is your choice and leaves SELF and the durable personality intact.
+To try a voice, first check `get_record(uri="io.zzstoatzz.phi.persona/self")`. If absent, use `create_record(collection="io.zzstoatzz.phi.persona", rkey="self", record={"text":"…","days":3})`. If present, even when expired, use `update_record(uri="io.zzstoatzz.phi.persona/self", updates={"text":"…","days":3})`. Include the complete stance in up to 600 characters. Choose 1–7 whole days (default 3). On both create and update, the guard converts `days` into fresh `adoptedAt` and `expiresAt` timestamps. Check that their difference matches the requested lifetime. The record stores the timestamps and omits `days`. Expiry removes the voice from context while the record remains on the PDS. Drop it early with `delete_record(uri="io.zzstoatzz.phi.persona/self")`. Verify the resulting state. This is your choice and leaves SELF and the durable personality intact.
 
 ## Write or restore
 
