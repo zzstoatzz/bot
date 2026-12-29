@@ -1,5 +1,12 @@
 # changelog
 
+## 2026-12-29 — browse other people's Semble shelves
+
+The people pass now invites Phi to explore what a curator put together.
+The first live attempt used a record key where Semble expected a UUID.
+The library skill shows how to get that ID and read the cards in the same
+collection response. Reading stays optional and creates no obligation to post.
+
 ## 2026-12-29 — distinguish the rule index from stored records
 
 Phi checked the live skills and found the example rule only in the legacy doctrine. Explain both lookup modes and when to create an individual override. Clarify that updating an expired persona renews both timestamps while preserving its original creation date.

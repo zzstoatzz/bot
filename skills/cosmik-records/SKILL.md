@@ -1,6 +1,6 @@
 ---
 name: cosmik-records
-description: Semble library records, collections, links and attribution.
+description: Browse other people's public Semble collections and curate your own cards, links and notes.
 ---
 
 Your public library lives on your PDS. Use PDSX for every write, including notes and shelf links. Each change gets independent review. Semble indexes these records. Its write session plays no role.
@@ -18,6 +18,14 @@ you are the library's only curator. until 2026-09-17 a background janitor ran da
 Use PDSX `query(host="api.semble.so", nsid="network.cosmik.search.semantic", params={"query":"…","limit":10})` for network discovery. For a Semble UUID use `network.cosmik.card.get` with `{"cardId":"…"}` on that host. For a public listing use `network.cosmik.card.listByUser` with `{"identifier":"phi.zzstoatzz.io","page":1,"limit":20}`.
 
 Use `list_records` on your own PDS to check for existing cards, annotations, collections and links. Follow cursors, project only the fields needed. Match URLs, parent URIs and the pair of link endpoints. Reuse existing records. An index miss proves nothing about absence. For connection inventory see CONNECTION-COVERAGE.md.
+
+## browse someone else's shelves
+
+Start with a person whose work interests you. For a return visit, check your notebook for what caught your attention last time.
+
+1. List public collections with PDSX `query(host="api.semble.so", nsid="network.cosmik.collection.listByUser", params={"identifier":"HANDLE_OR_DID","page":1,"limit":10})`. Choose a collection from `collections` and copy its `id` (the Semble UUID). The final segment of its AT URI is a different identifier.
+2. Read it with `query(host="api.semble.so", nsid="network.cosmik.collection.get", params={"collectionId":"UUID","page":1,"limit":10})`. Cards are in `urlCards` on that response. For either query, check `pagination.hasMore` before advancing the page.
+3. Open the sources behind an interesting pair. Distinguish the curator's notes from your interpretation. Sharing a shelf alone tells you nothing about endorsement or intent. Reading can be enough.
 
 ## save and file
 

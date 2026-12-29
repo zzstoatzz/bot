@@ -7,6 +7,9 @@ reported `mode: mostly operational alerts and incident reports`. Nothing
 ever woke her up to go read a person. This is that wake.
 """
 
+from unittest.mock import AsyncMock
+
+from bot.agent import PhiAgent
 from bot.config import settings
 
 
@@ -70,9 +73,17 @@ def test_the_task_leaves_scope_to_phi():
     was written to avoid."""
     import inspect
 
-    from bot.agent import PhiAgent
-
     src = inspect.getsource(PhiAgent.process_people)
     assert "pick your own scope" in src
     # and it must not drag her back to the machine-state diet
     assert "no infrastructure" in src
+
+
+async def test_people_pass_points_to_public_collection_reads():
+    phi = PhiAgent.__new__(PhiAgent)
+    phi._recent_conversations_block = AsyncMock(return_value="")
+    phi._run_scheduled = AsyncMock(return_value="done")
+    await phi.process_people()
+    task = phi._run_scheduled.call_args.kwargs["task"]
+    assert "Semble" in task and "cosmik-records" in task
+    assert "staying quiet" in task

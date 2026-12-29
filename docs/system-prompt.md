@@ -73,6 +73,9 @@ known JSON blob. Their cockpit endpoints and underlying records remain available
   multiple people engaging with one post.
 - **Cycle, people, reflection:** `[RECENT CONVERSATIONS]` contains both sides of the
   five latest stored exchanges. They are history, not unanswered tasks.
+- **People:** Public Semble collections are one way to read someone's work.
+  The cosmik-records skill explains how to browse a shelf and check its sources.
+  Phi chooses whom to read and can stay quiet.
 - **Cycle:** Start with actionable goals and practices. Leave blocked work for fresh evidence and turn to other goals. `[WORKFLOW STATE]` and `[RECENT FLOW MENTIONS]` describe current health
   and earlier reporting. They do not prescribe another report.
   The scheduled 21:00 cycle adds `[FRICTION REVIEW]` for recent reports or
