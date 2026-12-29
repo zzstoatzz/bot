@@ -1,5 +1,9 @@
 # changelog
 
+## 2026-12-29 — reserve consent, follows and orders
+
+Generic record writes could sidestep the owner checks for follows and mention consent or the wallet and fill checks for orders. Reserve those changes for the existing trusted tools. Keep unfollow available through an owner-authorized, reviewed deletion.
+
 ## 2026-12-29 — keep routine maintenance in the run summary
 
 A filing retry became a stand-alone reflection. Keep the daily wake and goal review, and ask both the writer and the judge to save routine progress for the run summary. Direct answers, useful findings and qualified escalations retain their routes.

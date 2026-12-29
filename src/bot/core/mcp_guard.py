@@ -28,6 +28,7 @@ from bot.core.prior_coverage import coverage_note
 from bot.core.public_memory import get_public_memory_block
 from bot.memory.run_evidence import library_call
 from bot.tools import posting
+from bot.tools._helpers import _is_owner
 from bot.tools.posting import govern_post
 
 logger = logging.getLogger("bot.mcp_guard")
@@ -50,7 +51,11 @@ _ENGAGEMENT_REASONS = {"like", "repost", "follow", "mention", "reply", "quote"}
 # skip. The self record joined this on 2026-07-30: it is owner-gated through
 # write_self, and it had been rewritten twice that day by raw update_record —
 # unstamped and over the word cap — because nothing structural said otherwise.
+_FOLLOW = "app.bsky.graph.follow"
 _GATED_COLLECTIONS = {
+    "io.zzstoatzz.phi.mentionConsent": "manage_account",
+    "wtf.cee.topchicken.order": "place_chicken_trade",
+    _FOLLOW: "follow_user",
     "app.greengale.document": "publish_blog_post",
     "io.zzstoatzz.phi.goal": "propose_goal_change or update_goal_progress",
     "io.zzstoatzz.phi.self": "write_self",
@@ -124,7 +129,7 @@ def _structural_refusal(
     if server != "pdsx" or name not in _PDSX_MUTATIONS:
         return None
     collection = _pdsx_collection(tool_args)
-    if name == "delete_record" and collection == "app.greengale.document":
+    if name == "delete_record" and collection in {"app.greengale.document", _FOLLOW}:
         return None
     if name != "delete_record" and collection in {
         "sh.tangled.repo.issue",
@@ -482,8 +487,14 @@ def make_mcp_guard(server: str, run_label: str = ""):
 
         if server == "pdsx" and name == "delete_record":
             collection = _pdsx_collection(tool_args)
-            if collection.startswith(_BLOCKED_PREFIX) and (
-                collection not in _REACTION_COLLECTIONS
+            if collection == _FOLLOW and (
+                not getattr(ctx, "deps", None) or not _is_owner(ctx)
+            ):
+                return "refused: unfollow requires operator authorization. Use follow_user for authorized follows."
+            if (
+                collection == _FOLLOW
+                or collection.startswith(_BLOCKED_PREFIX)
+                and (collection not in _REACTION_COLLECTIONS)
             ):
                 result = await _govern_delete(
                     ctx, call_tool, name, tool_args, run_label
@@ -678,7 +689,7 @@ async def _govern_delete(
         # `.value` is a DotDict or a typed model, never a plain dict, and both
         # serialise wrong under dict() — get_model_as_dict returns wire format.
         raw = value if isinstance(value, dict) else get_model_as_dict(value)
-        text = str(raw.get("text", ""))
+        text = str(raw.get("subject" if collection == _FOLLOW else "text", ""))
     except Exception:
         return (
             f"refused: could not fetch {collection}/{rkey} — it may already "
@@ -703,6 +714,17 @@ async def _govern_delete(
     if refusal:
         return refusal
 
+    if collection == _FOLLOW:
+        override = await get_override()
+        if override["active"]:
+            return refusal_text(override)
+        return await _invoke(
+            call_tool,
+            "pdsx",
+            name,
+            {"uri": f"at://{own_did}/{collection}/{rkey}"},
+            run_label,
+        )
     result = await _invoke(call_tool, "pdsx", name, tool_args, run_label)
     logger.info(f"retracted {collection}/{rkey}: {text[:80]!r}")
     # A replacement that refers to what it replaced is broken on arrival:
