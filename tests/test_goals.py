@@ -5,11 +5,14 @@ record was being used as a per-run journal (residue's disease, on the
 surface that survived it). Unchanged state must not write.
 """
 
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
+from bot.config import settings
 from bot.core import goals
+from bot.core.self_state import format_goals_block
 
 
 def _client_with(existing: dict):
@@ -151,3 +154,135 @@ async def test_progress_edit_preserves_pause_until_explicitly_cleared():
     assert data["swap_record"] == "cid"
     assert data["record"].items() >= existing.items()
     assert "retired_at" not in data["record"]
+
+
+async def test_create_scheduled_practice_and_protect_provenance():
+    client = _client_with({})
+    repo = client.client.com.atproto.repo
+    await goals.upsert_goal(
+        client,
+        None,
+        "Forecast",
+        "Compare odds",
+        "Read a Semble shelf",
+        "practice",
+        cadence="weekly",
+        next_review_at="2026-01-06T03:00:00Z",
+        proposed_by="phi",
+    )
+    record = repo.create_record.call_args.kwargs["data"]["record"]
+    assert record["status"] == "active"
+    assert record["set_by"] == settings.owner_did and record["proposed_by"] == "phi"
+    assert record["next_review_at"] == "2026-01-06T03:00:00+00:00"
+    assert "activity_at" not in record
+    repo.get_record.return_value.value = record
+    with pytest.raises(ValueError, match="proposer"):
+        await goals.upsert_goal(client, "g", "a", "b", "c", proposed_by="operator")
+    with pytest.raises(ValueError, match="finite"):
+        await goals.upsert_goal(client, "g", "", "", "", complete=True)
+    repo.put_record.assert_not_called()
+
+
+@pytest.mark.parametrize("kind", ["completed", "retired"])
+async def test_terminal_status_excluded_without_legacy_timestamp(kind):
+    client = _client_with({"status": kind})
+    with pytest.raises(ValueError, match=kind):
+        await goals.update_goal_progress(client, "g", "a", "b", "c")
+    assert kind not in format_goals_block([{"status": kind, "title": kind}])
+
+
+async def test_completed_goal_stops_scheduled_reviews():
+    client = _client_with({"kind": "goal", "next_review_at": "2026-01-01T00:00:00Z"})
+    repo = client.client.com.atproto.repo
+    await goals.upsert_goal(client, "g", "", "", "", complete=True)
+    record = repo.put_record.call_args.kwargs["data"]["record"]
+    assert record["status"] == "completed" and record["completed_at"]
+    assert record["closed_by"] == settings.owner_did and "next_review_at" not in record
+
+
+@pytest.mark.parametrize("cadence,days", [("weekly", 7), ("daily", 1)])
+@pytest.mark.parametrize("delay", [0, 1, 6, 7, 30, 65])
+async def test_review_advances_to_first_scheduled_time_after_work(cadence, days, delay):
+    due = datetime(2026, 1, 6, 3, tzinfo=UTC)
+    work = due + timedelta(days=delay, minutes=23)
+    plan = "Read another public Semble collection before making the call"
+    record = {
+        "kind": "practice",
+        "cadence": cadence,
+        "next_review_at": due.isoformat(),
+        "metabolism": plan,
+    }
+    client = _client_with(record)
+    repo = client.client.com.atproto.repo
+    assert "DUE" not in goals.review_label(record, due - timedelta(seconds=1))
+    assert "DUE" in goals.review_label(record, due)
+    await goals.update_goal_progress(
+        client, "g", "a", "b", "review", reviewed=True, activity_at=work.isoformat()
+    )
+    updated = repo.put_record.call_args.kwargs["data"]["record"]
+    assert updated["metabolism"] == plan
+    assert updated["reviewed_at"] == updated["activity_at"] == work.isoformat()
+    following = goals.instant(updated["next_review_at"])
+    assert work < following <= work + timedelta(days=days)
+    assert (following - due) % timedelta(days=days) == timedelta(0)
+    repo.get_record.return_value.value = updated
+    with pytest.raises(ValueError):
+        await goals.update_goal_progress(
+            client, "g", "a", "b", "review", reviewed=True, activity_at=work.isoformat()
+        )
+    repo.put_record.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "stamp", ["", "2026-01-05T03:00:00Z", "2026-01-06T03:00:00", "2999-01-01T00:00:00Z"]
+)
+async def test_early_unknown_or_future_work_cannot_discharge_review(stamp):
+    client = _client_with(
+        {"cadence": "weekly", "next_review_at": "2026-01-06T03:00:00Z"}
+    )
+    with pytest.raises(ValueError):
+        await goals.update_goal_progress(
+            client, "g", "a", "b", "work", reviewed=True, activity_at=stamp
+        )
+    client.client.com.atproto.repo.put_record.assert_not_called()
+
+
+async def test_paused_check_preserves_work_and_plan_until_explicit_resume():
+    work = {
+        "activity_at": "2026-01-01T00:00:00Z",
+        "last_step": "trade",
+        "next_review_at": "2026-01-06T03:00:00Z",
+    }
+    client = _client_with({**work, "status": "paused", "blocked_by": "needs a round"})
+    repo = client.client.com.atproto.repo
+    await goals.update_goal_progress(
+        client,
+        "g",
+        "wait",
+        "check",
+        "read",
+        checked_at="2026-02-01T00:00:00Z",
+        check_result="no contenders",
+    )
+    checked = repo.put_record.call_args.kwargs["data"]["record"]
+    assert work.items() <= checked.items()
+    block = format_goals_block([checked])
+    assert "no contenders" in block and "2026-02-01" in block and "DUE" not in block
+    repo.get_record.return_value.value = checked
+    with pytest.raises(ValueError):
+        await goals.update_goal_progress(
+            client,
+            "g",
+            "a",
+            "b",
+            "check",
+            reviewed=True,
+            activity_at="2026-02-02T00:00:00Z",
+        )
+    await goals.update_goal_progress(
+        client, "g", "ready", "inspect", "read", blocked_by=""
+    )
+    resumed = repo.put_record.call_args.kwargs["data"]["record"]
+    assert resumed["status"] == "active"
+    assert "checked_at" not in resumed and "check_result" not in resumed
+    assert work.items() <= resumed.items()

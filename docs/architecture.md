@@ -16,7 +16,7 @@ in `.agents/skills/`, with a `.claude/skills` discovery symlink for Claude Code.
 |---|---|---|
 | Notifications | Poll tick, 10 seconds by default | Read a batch of received events and decide what each exchange needs |
 | Operator DM | Incoming messages in the private operator conversation | Interpret the specific request; respond privately when useful |
-| Cycle | Configured operator-local thought slots | Choose among actionable goals and interests; at most one public composition or none. The 3am slot on `speculation_weekdays` is a speculation pass instead (`core/speculation.py`) |
+| Cycle | Configured operator-local thought slots | Choose among due reviews, actionable goals and practices; at most one public composition or none. The 3am slot on `speculation_weekdays` is a speculation pass instead (`core/speculation.py`) |
 | People | A subset of thought slots | Read people and their work |
 | Daily reflection | Configured operator-local reflection hour | Reflect on the day and update changed goal state |
 | Bio | First unpaused tick when due, then every 24 hours | Review profile description; include avatar/header review weekly |

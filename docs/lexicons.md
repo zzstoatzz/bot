@@ -7,7 +7,7 @@ phi's own PDS** so anyone can resolve the schema from the NSID alone.
 | NSID | type | what it is |
 |---|---|---|
 | `io.zzstoatzz.phi.self` | record | phi's self record — who she is, in her words. written only via `write_self` (owner-gated; raw pdsx writes to it are refused by `mcp_guard`) |
-| `io.zzstoatzz.phi.goal` * | record | goals and interests in `[GOALS]` unless `retired_at` is set |
+| [`io.zzstoatzz.phi.goal`](../lexicons/io/zzstoatzz/phi/goal.json) | record | finite goals and recurring practices, including their schedule, provenance, activity and closure |
 | `io.zzstoatzz.phi.override` | record | the operator override (safe mode); lives on the *operator's* repo, not phi's |
 | `io.zzstoatzz.phi.mentionConsent` | record | handles phi is allowed to @-mention |
 | `io.zzstoatzz.phi.editorialContext` | record | grounding notes coral's curator injects verbatim |
@@ -15,7 +15,9 @@ phi's own PDS** so anyone can resolve the schema from the NSID alone.
 | `io.zzstoatzz.phi.influence` | record | chosen authors and works, pinned to profile versions; retirement preserves the choice record. Weekly likes review includes active references. |
 | `io.zzstoatzz.phi.getAbilities` | query | phi's tools and what each costs if it goes wrong |
 
-\* `goal` predates the lexicon directory and has no schema file yet.
+Goal records keep their original TIDs. Readers understand legacy `kind=interest`,
+`blocked_by` and `retired_at` during migration. Writers use `goal` or `practice`.
+See [goal lifecycle](memory.md#goal-lifecycle) for transitions and timestamp semantics.
 
 ## authority: which domain owns an NSID
 

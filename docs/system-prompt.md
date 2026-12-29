@@ -43,7 +43,7 @@ of what any historical request received.
 | `inject_operator_guidance` | `[OPERATOR WORKING GUIDANCE]`: deployed file | Per run; missing/empty file reports unavailability |
 | `inject_today` | `[NOW]`, `[WHERE]`, operator-local time | Per run; location only when supplied by the environment |
 | `inject_pause_history` | `[OPERATIONAL HISTORY]`: last pause/resume | Only during the 24 hours after resume |
-| `inject_goals` | `[GOALS]`: active PDS goals and recurring practices (kind interest) with dated progress, then paused titles and dated blockers. `list_goals` can recover paused plans. Progress grants no additional scope or contribution authority | Five-minute cache, invalidated by writes; saved progress groups the timestamp, source references and claims for verification before reporting external state |
+| `inject_goals` | `[GOALS]`: active PDS goals and recurring practices (kind practice) with due reviews, work and save dates, then paused conditions and separate check results. `list_goals` can recover paused plans. Progress grants no additional scope or contribution authority | Records cached for five minutes, invalidated by writes. Each render recomputes review eligibility. Saved progress groups the timestamp, source references and claims for verification before reporting external state |
 | `inject_notebook` | `[NOTEBOOK]`: page lookup and Phi’s authored orientation index, with up to three current page references when a notification cites a known URL. Web captures carry the same reminder outside the source text; private runs read it without a shared writer | Full index counts as a read of that lore revision; a count of pages still in the old notebook, with usage against 2,500 characters; explicit unavailability on read failure |
 | `inject_recent_operations` | `[RECENT OPERATIONS]`: local Jetstream tail plus PDS gap recovery | 48-hour window; five-minute cache; routine tallies, topic labels, edit/delete provenance |
 | `inject_alert_watch` | `[ALERT WATCH]`: open/recently quieted incidents | Last matching detail, its evaluation time, and latest observed no-match time. Group age alone cannot establish workload failure duration. |
@@ -76,7 +76,7 @@ known JSON blob. Their cockpit endpoints and underlying records remain available
 - **People:** Public Semble collections are one way to read someone's work.
   The cosmik-records skill explains how to browse a shelf and check its sources.
   Phi chooses whom to read and can stay quiet.
-- **Cycle:** Start with actionable goals and practices. Leave blocked work for fresh evidence and turn to other goals. `[WORKFLOW STATE]` and `[RECENT FLOW MENTIONS]` describe current health
+- **Cycle:** Start with due reviews, then other actionable goals and practices. Leave blocked work for fresh evidence and turn to other goals. `[WORKFLOW STATE]` and `[RECENT FLOW MENTIONS]` describe current health
   and earlier reporting. They do not prescribe another report.
   The scheduled 21:00 cycle adds `[FRICTION REVIEW]` for recent reports or
   an unavailable index. Verify the original calls, check prior delivery and

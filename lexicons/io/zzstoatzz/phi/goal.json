@@ -1,0 +1,45 @@
+{
+  "lexicon": 1,
+  "id": "io.zzstoatzz.phi.goal",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "description": "One operator-approved outcome or recurring practice. The record key survives scope revisions and closure. All fields are public.",
+      "record": {
+        "type": "object",
+        "required": ["kind", "status", "title", "description", "metabolism", "cadence", "set_by", "scope_set_at", "created_at", "updated_at"],
+        "properties": {
+          "kind": {"type": "string", "enum": ["goal", "practice"], "description": "A finite outcome or a recurring practice."},
+          "status": {"type": "string", "enum": ["active", "paused", "completed", "retired"], "description": "Paused work requires an observable return condition. Completed and retired records are historical."},
+          "title": {"type": "string", "minLength": 1},
+          "description": {"type": "string", "minLength": 1, "description": "Approved scope and criteria for success."},
+          "metabolism": {"type": "string", "minLength": 1, "description": "Working plan, including repeated steps and where to verify results."},
+          "cadence": {"type": "string", "enum": ["event", "daily", "weekly"], "description": "Event plans name their trigger in the working plan. Scheduled reviews use fixed UTC intervals."},
+          "next_review_at": {"type": "string", "format": "datetime", "description": "First outstanding scheduled review. An edit cannot discharge it."},
+          "reviewed_at": {"type": "string", "format": "datetime", "description": "When a scheduled review was actually performed."},
+          "proposed_by": {"type": "string", "enum": ["operator", "phi"], "description": "Origin of the initial proposal when known."},
+          "source_uri": {"type": "string", "format": "at-uri", "description": "Public context for the proposal, when available. Carries no authority."},
+          "set_by": {"type": "string", "format": "did", "description": "Operator responsible for the current scope."},
+          "scope_set_at": {"type": "string", "format": "datetime", "description": "When the current scope was recorded."},
+          "created_at": {"type": "string", "format": "datetime"},
+          "updated_at": {"type": "string", "format": "datetime", "description": "Most recent record edit, including migrations."},
+          "blocked_by": {"type": "string", "description": "What is blocking the work and what would establish that it can resume."},
+          "checked_at": {"type": "string", "format": "datetime", "description": "Last check of this pause condition, independent of activity and edits."},
+          "check_result": {"type": "string", "maxGraphemes": 250, "description": "What the last check found."},
+          "current_state": {"type": "string", "maxGraphemes": 400},
+          "next_step": {"type": "string", "maxGraphemes": 250},
+          "progress_signal": {"type": "string", "maxGraphemes": 300},
+          "last_step": {"type": "string", "maxGraphemes": 250, "description": "Most recent concrete work, if known."},
+          "activity_at": {"type": "string", "format": "datetime", "description": "Time of that work. Omit if unknown."},
+          "last_step_at": {"type": "string", "format": "datetime", "description": "Legacy field for the time progress was saved. See activity_at for work time."},
+          "evidence_uris": {"type": "array", "items": {"type": "string", "format": "at-uri"}, "description": "Public sources to recheck for saved claims."},
+          "closed_by": {"type": "string", "format": "did"},
+          "completed_at": {"type": "string", "format": "datetime"},
+          "retired_at": {"type": "string", "format": "datetime"},
+          "closure_reason": {"type": "string", "description": "Why the record left active use."}
+        }
+      }
+    }
+  }
+}

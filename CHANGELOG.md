@@ -1,5 +1,14 @@
 # changelog
 
+## 2026-12-29 — give goals a lifecycle and practices a schedule
+
+A stale market observation survived a fresh check because both lived in
+the blocker. Separate the return condition, its latest check, actual work
+and save time. Keep closed records out of active context. Carry the public
+Semble visit in the weekly forecast plan so a progress edit cannot displace
+it. The published goal schema documents the same records Phi and the
+research page read.
+
 ## 2026-12-29 — browse other people's Semble shelves
 
 The people pass now invites Phi to explore what a curator put together.

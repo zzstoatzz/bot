@@ -4,13 +4,14 @@ import asyncio
 import json
 import logging
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic_ai import Agent
 
 from bot.config import settings
 from bot.core.atproto_client import BotClient
-from bot.core.goals import FIELD_CAPS
+from bot.core.goals import FIELD_CAPS, review_label, status
 from bot.core.goals import list_goals as list_goal_records
 from bot.core.model_health import checked
 from bot.memory import NamespaceMemory
@@ -24,9 +25,9 @@ INVENTORY_CACHE_FILE = Path("/data/posting_inventory.json")
 _inventory_cache: dict | None = None
 _inventory_inflight: dict[str, asyncio.Task[str]] = {}
 
-# Whole-block cache — bounds PDS lookups under high tick frequency.
+# Cache records so a review can become due between fetches.
 _BLOCK_TTL_SECONDS = 300  # 5min
-_block_cache: dict = {"text": "", "fetched_at": 0.0}
+_block_cache: dict = {"records": None, "fetched_at": 0.0}
 
 
 def invalidate_state_cache() -> None:
@@ -36,7 +37,7 @@ def invalidate_state_cache() -> None:
     so phi doesn't see her own just-written progress as stale for up to 5min
     after a write.
     """
-    _block_cache["text"] = ""
+    _block_cache["records"] = None
     _block_cache["fetched_at"] = 0.0
 
 
@@ -127,21 +128,35 @@ def format_goals_block(
     ]
     paused = []
     for g in goals:
+        if status(g) in ("retired", "completed"):
+            continue
         rkey = g.get("_rkey", "")
         rkey_part = f"[rkey {rkey}] " if rkey else ""
-        kind = "practice" if g.get("kind") == "interest" else "goal"
+        kind = "practice" if g.get("kind") in ("interest", "practice") else "goal"
         title = f"- {rkey_part}{g.get('title', 'untitled')} ({kind})"
         blocker = (g.get("blocked_by") or "").strip()
+        if status(g) == "paused" and not blocker:
+            blocker = "Paused pending verification"
+        if blocker and g.get("checked_at"):
+            blocker += f" Last check ({g['checked_at']}): {g.get('check_result', '')}"
         recorded = g.get("last_step_at") or g.get("updated_at") or "undated"
         if blocker:
             paused.append(f"{title} — paused ({recorded}): {blocker}")
             if not include_paused_progress:
                 continue
         lines.append(f"{title} [paused]" if blocker else title)
+        if label := review_label(g, datetime.now(UTC)):
+            lines.append(
+                f"  {label}. After doing the review, use reviewed=true and activity_at."
+            )
+        if include_paused_progress and g.get("set_by"):
+            lines.append(
+                f"  set by {g['set_by']}, proposed by {g.get('proposed_by', 'unknown')}"
+            )
         if g.get("description"):
             lines.append(f"  why: {g['description']}")
         if g.get("metabolism"):
-            lines.append(f"  metabolism: {g['metabolism']}")
+            lines.append(f"  working plan: {g['metabolism']}")
         if any(g.get(key) for key in (*FIELD_CAPS, "blocked_by", "evidence_uris")):
             lines.append(f"  Saved progress ({recorded})")
         for uri in g.get("evidence_uris") or []:
@@ -157,7 +172,10 @@ def format_goals_block(
                 f"    next step: {_clamp(g['next_step'], FIELD_CAPS['next_step'])}"
             )
         if last_step := g.get("last_step"):
-            lines.append(f"    last step: {_clamp(last_step, FIELD_CAPS['last_step'])}")
+            when = g.get("activity_at") or "time unknown"
+            lines.append(
+                f"    last step ({when}): {_clamp(last_step, FIELD_CAPS['last_step'])}"
+            )
         if blocker:
             lines.append(f"    blocked: {blocker}")
     if paused and not include_paused_progress:
@@ -173,8 +191,11 @@ async def get_state_block(
     compatibility; the live-computed friends line was deleted 2026-08-07 —
     it contradicted the goal's own phi-maintained `current` field)."""
     now = time.time()
-    if _block_cache["text"] and now - _block_cache["fetched_at"] < _BLOCK_TTL_SECONDS:
-        return _block_cache["text"]
+    if (
+        _block_cache["records"] is not None
+        and now - _block_cache["fetched_at"] < _BLOCK_TTL_SECONDS
+    ):
+        return format_goals_block(_block_cache["records"])
 
     try:
         goals = await list_goal_records(client)
@@ -182,7 +203,7 @@ async def get_state_block(
         logger.warning("Goal records unavailable")
         return "[GOALS unavailable]"
     block = format_goals_block(goals)
-    _block_cache["text"] = block
+    _block_cache["records"] = goals
     _block_cache["fetched_at"] = now
     return block
 

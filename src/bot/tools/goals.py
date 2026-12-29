@@ -32,7 +32,7 @@ def register(agent):
         ctx: RunContext[PhiDeps],
         title: Annotated[
             str,
-            Field(description="Short goal title (e.g. 'make 3 friends')."),
+            Field(description="Short title for this outcome or practice."),
         ] = "",
         description: Annotated[
             str,
@@ -42,21 +42,37 @@ def register(agent):
             str,
             Field(
                 description=(
-                    "Include all four: CLOCK (when to work on it), ARENA "
-                    "(the market, conversations, or other setting), ARTIFACT "
-                    "(what you maintain or revise), and LEDGER (where public "
-                    "results accumulate, such as P&L, reports, or threads)."
+                    "Working plan. What triggers the work, what to do, and where "
+                    "to check the outcome. Include any recurring steps here."
                 )
             ),
         ] = "",
         kind: Annotated[
-            Literal["goal", "interest"],
-            Field(
-                description=(
-                    "'goal' has a finish line. 'interest' is a recurring practice."
-                )
-            ),
+            Literal["goal", "practice"],
+            Field(description=("'goal' has a finish line. 'practice' recurs.")),
         ] = "goal",
+        cadence: Annotated[
+            Literal["event", "daily", "weekly"],
+            Field(
+                description="When to revisit the plan. Event means wait for its stated trigger."
+            ),
+        ] = "event",
+        next_review_at: Annotated[
+            str,
+            Field(
+                description="First due time (ISO timestamp with timezone) for daily or weekly reviews. Omit for event."
+            ),
+        ] = "",
+        proposed_by: Annotated[
+            Literal["phi", "operator", ""],
+            Field(description="Original proposer on creation only. Omit if unknown."),
+        ] = "",
+        complete: Annotated[
+            bool,
+            Field(
+                description="Close a fulfilled finite goal by key with explicit operator approval."
+            ),
+        ] = False,
         rkey: Annotated[
             str | None,
             Field(
@@ -71,9 +87,9 @@ def register(agent):
             Field(description="Retire an existing goal by rkey, keeping its record."),
         ] = False,
     ) -> str:
-        """Operator approval required for this specific goal or interest.
+        """Operator approval required for this specific goal or practice.
         Create or revise scope with title, description, metabolism and kind.
-        Retirement takes only rkey and retire=true."""
+        Closing takes only rkey and either retire=true or complete=true."""
         if not _is_owner(ctx):
             return (
                 f"only @{settings.owner_handle} can change goals — "
@@ -84,9 +100,21 @@ def register(agent):
             return refusal_text(override)
         try:
             uri = await goals.upsert_goal(
-                bot_client, rkey, title, description, metabolism, kind, retire=retire
+                bot_client,
+                rkey,
+                title,
+                description,
+                metabolism,
+                kind,
+                retire=retire,
+                complete=complete,
+                cadence=cadence,
+                next_review_at=next_review_at,
+                proposed_by=proposed_by,
             )
             invalidate_state_cache()
+            if complete:
+                return f"goal completed ({uri})"
             if retire:
                 return f"goal retired ({uri})"
             verb = "updated" if rkey else "added"
@@ -102,7 +130,7 @@ def register(agent):
             str,
             Field(
                 description=(
-                    "rkey of the goal/interest to update — from list_goals or "
+                    "rkey of the goal/practice to update — from list_goals or "
                     "the [GOALS] block."
                 )
             ),
@@ -124,10 +152,35 @@ def register(agent):
                 )
             ),
         ],
+        activity_at: Annotated[
+            str,
+            Field(
+                description="Actual time of the last_step work (ISO timestamp with timezone). Omit for bookkeeping so previous work stays dated correctly."
+            ),
+        ] = "",
+        reviewed: Annotated[
+            bool,
+            Field(
+                description="True only after doing the due review, including all recurring steps. Supply activity_at. Advances one schedule past that work."
+            ),
+        ] = False,
+        checked_at: Annotated[
+            str,
+            Field(
+                description="Time of the latest paused return check, including timezone. Supply check_result too. A check alone is not activity."
+            ),
+        ] = "",
+        check_result: Annotated[
+            str,
+            Field(
+                description="Observed result of testing the pause condition at checked_at.",
+                max_length=250,
+            ),
+        ] = "",
         blocked_by: Annotated[
             str | None,
             Field(
-                description="Pause by naming the obstacle and observable condition for resuming. Omit to preserve. Send an empty string to resume after verifying the condition."
+                description="Name the stable condition for resuming. Put observations in check_result. Omit to preserve. Send an empty string to resume after verifying the condition."
             ),
         ] = None,
         evidence_uri: Annotated[
@@ -185,6 +238,10 @@ def register(agent):
                 blocked_by=blocked_by,
                 evidence_uris=evid,
                 progress_signal=progress_signal,
+                activity_at=activity_at,
+                reviewed=reviewed,
+                checked_at=checked_at,
+                check_result=check_result,
             )
             if uri is None:
                 return f"unchanged — {rkey} already holds this progress."
