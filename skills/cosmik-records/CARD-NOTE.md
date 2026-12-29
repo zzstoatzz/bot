@@ -1,57 +1,6 @@
-# network.cosmik.card — NOTE
+# public notes
 
-a text-only public card. lives on your PDS, indexed by semble. think of it as a long-lived post that's discoverable by semantic search.
-
-this is the one cosmik write that still goes through pdsx: semble's api has no standalone-note endpoint (its notes only exist attached to URLs), so you write the record directly and the firehose indexes it.
-
-## schema (what to send)
-
-```
-{
-  "kind": "NOTE",
-  "content": {
-    "text": "<the note body, plain text or markdown>"
-  }
-}
-```
-
-`$type` and `createdAt` are auto-injected by pdsx. that's everything required.
-
-## minimum example
-
-```
-mcp__pdsx__create_record(
-  collection="network.cosmik.card",
-  record={
-    "kind": "NOTE",
-    "content": {
-      "text": "the engram architecture re-derivation across architectures suggests structural convergence on a small set of viable shapes for working memory in agents."
-    }
-  }
-)
-```
-
-returns:
-```
-{
-  "uri": "at://did:plc:65sucjiel52gefhcdcypynsr/network.cosmik.card/3mxxxxxx",
-  "cid": "bafyrei..."
-}
-```
-
-## with a parent (threaded note)
-
-if this note is a follow-up or response to an existing card:
-
-```
-{
-  "kind": "NOTE",
-  "content": {
-    "text": "...",
-    "parent": {"uri": "at://did:plc:.../network.cosmik.card/3yyyyyy"}
-  }
-}
-```
+Use `create_record(collection="network.cosmik.card", record={"type":"NOTE","content":{"$type":"network.cosmik.card#noteContent","text":"…"}})` for a standalone note. For an annotation include top-level `url` and `parentCard` as shown in SKILL.md. Read back the URI before relying on it.
 
 ## tone for notes vs bsky posts
 

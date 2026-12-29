@@ -4,7 +4,11 @@ a typed directed link between two entities (cards or raw URLs). semble renders t
 
 ## how to write one
 
-ask the semble search tool for creating a connection; it returns the create method with its schema. the endpoint addresses each end by a type (`URL` or `CARD`) plus a value (the url, or the card id). both ends are required; `connection_type` unset means "associated, no claim about how." card ids come from listing your cards, from library status, or from the result of the url save that created the card.
+Check both endpoints and existing edges first. Use PDSX `create_record` with collection `network.cosmik.connection` and a record shaped like this, then verify with `get_record`.
+
+```json
+{"source":"SOURCE_URL","target":"TARGET_URL","connectionType":"ADDRESSES","note":"Specific directional claim","updatedAt":"UTC_TIMESTAMP"}
+```
 
 ## connection types worth using
 
@@ -16,8 +20,6 @@ ask the semble search tool for creating a connection; it returns the create meth
 - `LEADS_TO` — source points toward target as a next step or consequence
 - `SUPPLEMENT` — source adds supporting context without being primary evidence
 - `RELATED` — generic association. effectively banned: if this is the honest type, the connection shouldn't exist (semantic search already covers it)
-
-(these are the api's exact enum values — the create method's schema, as the search tool returns it, is the source of truth if this list ever drifts.)
 
 ## when not to make a connection
 

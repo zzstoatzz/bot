@@ -182,7 +182,7 @@
       "lane": 1,
       "row": 3,
       "summary": "Public library and connections",
-      "details": "Cards, collections and typed connections organize external reading on AT Protocol. Semble tools query and curate the library; a library summary also enters context. Stored annotations have no public-comedy constraint.",
+      "details": "Cards, collections and typed connections organize external reading on AT Protocol. PDSX writes reviewed records and queries the public Semble index. A library summary also enters context. Stored annotations have no public-comedy constraint.",
       "sources": [
         {
           "path": "skills/cosmik-records/SKILL.md",
@@ -328,7 +328,7 @@
       "lane": 2,
       "row": 4,
       "summary": "Read, remember, publish, act",
-      "details": "Native Python tools and per-run MCP connections expose capabilities. Reads supply evidence; writes pass their relevant controls. PDSx, Semble, publications, Tangled and optional Prefect have different responsibilities.",
+      "details": "Native Python tools and per-run MCP connections expose capabilities. Reads supply evidence; writes pass their relevant controls. PDSX, publications, Tangled and optional Prefect have different responsibilities.",
       "sources": [
         {
           "path": "src/bot/tools/__init__.py",

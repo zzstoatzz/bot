@@ -156,19 +156,6 @@ def build_toolsets(run_label: str = "") -> list[AbstractToolset[PhiDeps]]:
                 run_label,
             ).prefixed("pub"),
         ),
-        # Semble jev-mode server (search_tools/call_tool; one sdk method
-        # per call). Keyless = public reads only; the header makes writes
-        # attribute to phi, and every library write leaves a logfire event.
-        _server(
-            settings.semble_mcp_url,
-            "semble",
-            run_label,
-            headers=(
-                {"x-semble-api-key": settings.semble_api_key}
-                if settings.semble_api_key
-                else {}
-            ),
-        ).prefixed("semble"),
         # Tangled code-collab server. Reads (repos, files, commits,
         # issues) need no auth; the headers carry phi's own PDS
         # credentials so any issue/comment she writes attributes to her.

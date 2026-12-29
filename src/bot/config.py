@@ -346,21 +346,6 @@ class Settings(BaseSettings):
             "x-prefect-api-auth-string header. Set via fly secret."
         ),
     )
-    # Semble — phi's public knowledge graph (network.cosmik.* records),
-    # reached through the hosted code-mode MCP. The server is stateless:
-    # identity arrives per-request via the x-semble-api-key header. Without
-    # a key phi still gets the full public read surface; the key (a fly
-    # secret, minted from phi's account at semble.so/settings/api-keys)
-    # enables writes attributed to phi.
-    semble_mcp_url: str = Field(
-        default="https://semble.fastmcp.app/mcp",
-        description="URL of the semble MCP server (fastmcp.app deployment)",
-    )
-    semble_api_key: str | None = Field(
-        default=None,
-        description="Phi's semble API key (enables writes; omit for read-only)",
-    )
-
     # Tangled — git collaboration on atproto. Reads go through bobbin
     # (tangled's public API) with no auth; writes are atproto records on
     # phi's own PDS, so phi's bluesky credentials ride along per-request

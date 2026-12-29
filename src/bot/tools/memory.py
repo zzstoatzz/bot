@@ -141,7 +141,7 @@ def register(agent):
         With `tag`: only episodic notes carrying that tag come back —
         `tag="correction"` is how you audit your own errata.
 
-        For public network knowledge, use the semble tools instead.
+        For public network knowledge, load cosmik-records and use PDSX.
         Write-side companion: `save_memory` (episodic notes)."""
         try:
             return await _search_private(ctx, query, about, tag)

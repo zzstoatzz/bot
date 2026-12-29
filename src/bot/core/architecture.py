@@ -182,6 +182,6 @@ def architecture_model() -> dict:
             "memory_model": settings.extraction_model,
             "etiquette": etiquette.VERSION,
             "prefect_authenticated": bool(settings.prefect_api_auth_string),
-            "semble_writes_configured": bool(settings.semble_api_key),
+            "semble_writes_configured": False,
         },
     }

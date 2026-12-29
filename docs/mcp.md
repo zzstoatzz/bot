@@ -1,6 +1,6 @@
 # mcp integration
 
-phi uses the [model context protocol](https://modelcontextprotocol.io) to access external tools hosted as remote servers, connected via pydantic-ai's `MCPToolset` (built on the FastMCP client). the authoritative list is `build_toolsets` in `src/bot/core/mcp_tools.py`; currently: pdsx (atproto record CRUD, phi's credentials), pub-search (long-form publication search), semble (ranked search + call surface over phi's public knowledge graph), tangled (code collab — repos, issues, PRs), atproto-docs (search over atproto.com specs, guides and blog; read-only, unprefixed so its skill's tool names match), doodl (drawings in phi's own repo, drafted stroke by stroke with a preview image after each edit), and prefect (workflow state, only when auth is configured).
+phi uses the [model context protocol](https://modelcontextprotocol.io) to access external tools hosted as remote servers, connected via pydantic-ai's `MCPToolset` (built on the FastMCP client). the authoritative list is `build_toolsets` in `src/bot/core/mcp_tools.py`; currently: pdsx (atproto record CRUD, phi's credentials), pub-search (long-form publication search), tangled (code collab — repos, issues, PRs), atproto-docs (search over atproto.com specs, guides and blog; read-only, unprefixed so its skill's tool names match), doodl (drawings in phi's own repo, drafted stroke by stroke with a preview image after each edit), and prefect (workflow state, only when auth is configured).
 
 ## why mcp
 
@@ -75,15 +75,21 @@ surfaces are not permission boundaries — a server that accepts phi's credentia
 
 - **pdsx**: feed posts pass through the mutation guard, while protected collections route to trusted tools; reaction creation and feed-record deletion follow verified, judged paths in the guard. Mutations check the operator override; profile text and supported other-app records have their public-action checks (see [safety](safety.md)).
 - **tangled**: issue, pull and comment mutations require current operator evidence and an allow verdict for that action and target. A dedicated review can only comment on its requested revision. Raw ticket, patch and comment creation or edits via PDSX are refused.
-- **semble**: mutations check the operator override, serialize in-process, and refresh stale library context before proceeding. Every library write records the run label and SDK method for provenance.
 
-## notes on semble
+## public library
 
-semble's hosted server exposes the whole sdk (51 methods) behind two meta-tools: `search_tools` ranks the methods against a plain-language request with TypeSafe's jev model and returns the best fits with schemas; `call_tool` runs one by name. that is jev mode (since 2026-09-19). before it the server ran code mode (`search` / `get_schema` / `execute`, a python sandbox composing sdk calls); the operator can switch the hosted instance back with one command, and the guard still understands both surfaces. either way it is the anti-sprawl move (`docs/tool-sprawl.md`). facts worth keeping:
+PDSX is the only library transport. The [cosmik-records skill](../skills/cosmik-records/SKILL.md)
+describes the record shapes and public Semble queries. Use `query` on
+`api.semble.so` for search and indexed views. Use the PDS for inventory,
+strong references and verification. Indexing can lag.
 
-- **appview writes are protocol-native.** writes through the semble api land as real `network.cosmik.*` records on the repo of the account behind the api key, and deletes propagate to the pds. verified experimentally 2026-06-11 (write via api → read the record straight off the pds → delete via api → gone from the pds).
-- **a call with a key carries the key's full read/write power.** library writes use the operator override, current-state check and provenance logger; there is no general per-card publication judge; writes there are public and attributed to phi. the guard reads the sdk method out of `call_tool`'s arguments (or out of the submitted code in code mode) to decide whether a call mutates; unknown methods count as writes.
-- **jev mode returns every record into context.** one sdk call per turn, no sandbox to aggregate in. tasks that page across many records (six libraries, ~1,200 cards) are the known gap; pages cap at 100.
+For `network.cosmik.*` the MCP guard serializes writes, refreshes stale
+snapshots and submits the operation and full record change to the independent
+policy judge. An unavailable judge stops delivery. The guard checks the
+existing CID again after review for edits and deletions and rechecks the
+operator override. A dispatch invalidates the snapshot even on timeout.
+Run receipts correlate attempts and returns by hash. Only readback proves
+a write landed. A card, annotation and shelf link are separate commits.
 
 ## native tools vs MCP tools
 

@@ -147,8 +147,8 @@ once per run, including successful detours. Routine retries need no report.
 The tool is hidden in private and permissioned contexts.
 
 Tool docstrings carry procedure; tool results carry new evidence and explicit
-failure/coverage states. An overlapping run with an older Semble library revision
-receives refreshed library context before its attempted call. This is local-process
+failure/coverage states. An overlapping run with an older PDS library revision
+receives refreshed library context and must reconsider the write. The [SEMBLE] block directs Phi to PDSX record CRUD and the cosmik-records skill. Semble provides public search through query. This is local-process
 coordination, not a distributed transaction across writers.
 
 Public delivery failures return feedback to Phi for revision. The judge sees

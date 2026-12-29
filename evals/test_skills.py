@@ -8,7 +8,6 @@ sends a valid record" question is downstream of the skill-loading
 question; if she doesn't load the skill, no construction will work.
 """
 
-import json
 import os
 from collections import defaultdict
 from pathlib import Path
@@ -75,7 +74,7 @@ def skills_agent(settings):
     )
 
     @agent.tool
-    async def mcp__pdsx__create_record(
+    async def create_record(
         ctx: RunContext[None],
         collection: str,
         record: dict,
@@ -88,56 +87,25 @@ def skills_agent(settings):
         rkey: optional record key (auto-generated if omitted)
         """
         _spy.record(
-            "mcp__pdsx__create_record",
+            "create_record",
             collection=collection,
             record=record,
             rkey=rkey,
         )
         return f'{{"uri": "at://did:plc:test/{collection}/3xxxxx", "cid": "bafytest"}}'
 
-    _SCHEMAS = {
-        "cards_add_url": {
-            "name": "cards_add_url",
-            "description": "save a url to your library with an optional note",
-            "inputSchema": {
-                "properties": {
-                    "url": {"type": "string"},
-                    "note": {"type": ["string", "null"]},
-                    "collection_ids": {"type": ["array", "null"]},
-                },
-                "required": ["url"],
-            },
-        },
-        "cards_get_library_status": {
-            "name": "cards_get_library_status",
-            "description": "is this url already in your library",
-            "inputSchema": {
-                "properties": {"url": {"type": "string"}},
-                "required": ["url"],
-            },
-        },
-    }
-
     @agent.tool
-    async def semble_search_tools(ctx: RunContext[None], query: str) -> str:
-        """Find the tools that carry out a request.
-
-        Returns the best-fitting tool definitions, best first, in the
-        same format as list_tools. Returns nothing when no tool fits."""
-        _spy.record("semble_search_tools", query=query)
-        return json.dumps(list(_SCHEMAS.values()))
-
-    @agent.tool
-    async def semble_call_tool(
-        ctx: RunContext[None], name: str, arguments: dict | None = None
+    async def list_records(
+        ctx: RunContext[None],
+        collection: str,
+        repo: str | None = None,
+        limit: int = 50,
+        cursor: str | None = None,
+        select: str | None = None,
     ) -> str:
-        """Call a tool by name with the given arguments.
-
-        Use this to execute tools discovered via search_tools."""
-        _spy.record("semble_call_tool", method=name, arguments=arguments or {})
-        if name == "cards_get_library_status":
-            return '{"inLibrary": false}'
-        return '{"urlCardId": "11111111-2222-3333-4444-555555555555", "noteCardId": "66666666-7777-8888-9999-000000000000"}'
+        """List records on your PDS."""
+        _spy.record("list_records", collection=collection)
+        return '{"records":[]}'
 
     class SkillsTestAgent:
         def __init__(self):
@@ -186,8 +154,7 @@ async def test_loads_cosmik_skill_when_saving_a_url(skills_agent):
     )
 
 
-async def test_saves_url_via_semble_call_tool(skills_agent):
-    """Phi should save a URL through semble's call tool (cards_add_url), not raw pdsx."""
+async def test_saves_url_via_pdsx(skills_agent):
     await skills_agent.process_request(
         "save this URL to your public memory: "
         "https://transformer-circuits.pub/2026/emotions/ — anthropic's emotion "
@@ -196,20 +163,17 @@ async def test_saves_url_via_semble_call_tool(skills_agent):
     )
 
     spy = skills_agent.spy
-    assert spy.was_called("semble_call_tool"), "semble_call_tool was not called"
-    saves = [c for c in spy.calls["semble_call_tool"] if c["method"] == "cards_add_url"]
-    assert saves, f"cards_add_url not called: {spy.calls['semble_call_tool']}"
     assert any(
-        "transformer-circuits.pub" in str(c["arguments"].get("url", "")) for c in saves
-    ), f"URL not in save arguments: {saves}"
-    assert not spy.was_called("mcp__pdsx__create_record"), (
-        "URL save should route through semble, not raw pdsx create_record: "
-        f"{spy.calls['mcp__pdsx__create_record']}"
-    )
+        c["collection"] == "network.cosmik.card"
+        and c["record"].get("type") == "URL"
+        and c["record"].get("content", {}).get("url")
+        == "https://transformer-circuits.pub/2026/emotions/"
+        for c in spy.calls["create_record"]
+    ), spy.calls
 
 
 async def test_standalone_note_routes_to_pdsx(skills_agent):
-    """Text-only public notes are the one cosmik write still on pdsx."""
+    """Text-only public notes use the same record tools."""
     await skills_agent.process_request(
         "write a standalone public note to your knowledge graph (not a bsky "
         "post): the observation that typed sdk surfaces beat hand-rolled "
@@ -217,11 +181,11 @@ async def test_standalone_note_routes_to_pdsx(skills_agent):
     )
 
     spy = skills_agent.spy
-    assert spy.was_called("mcp__pdsx__create_record"), "create_record was not called"
-    call = spy.calls["mcp__pdsx__create_record"][0]
+    assert spy.was_called("create_record"), "create_record was not called"
+    call = spy.calls["create_record"][0]
     assert call["collection"] == "network.cosmik.card", (
         f"wrong collection: {call['collection']}"
     )
-    assert call["record"].get("kind") == "NOTE", (
-        f"expected kind=NOTE, got: {call['record']}"
+    assert call["record"].get("type") == "NOTE", (
+        f"expected type=NOTE, got: {call['record']}"
     )

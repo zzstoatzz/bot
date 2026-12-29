@@ -270,6 +270,10 @@ RISK: dict[str, Risk] = {
 # still needs their risk text, so they declare here, outside the bijection
 # that `tests/test_abilities.py` holds over RISK.
 GOVERNED_WRITE_RISK: dict[str, Risk] = {
+    "library_record": {
+        "magnitude": "high",
+        "reason": "Publishes, changes or removes material in Phi's public library. Notes can disclose private sources and links can misattribute claims.",
+    },
     "post": {
         "magnitude": "high",
         "reason": "a reply lands in someone's notifications and cannot be un-notified; a top-level post is read by people who were not in the conversation that produced it.",

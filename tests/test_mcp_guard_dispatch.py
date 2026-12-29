@@ -74,7 +74,7 @@ async def test_a_transport_failure_is_an_outage():
     async def unreachable(name, args, *, metadata=None):
         raise httpx.ConnectError("Connection refused")
 
-    guard = make_mcp_guard("semble", "test run")
+    guard = make_mcp_guard("pub-search", "test run")
     result = await guard(None, unreachable, "search", {})
     assert "unavailable right now" in result
     assert "skip that call" in result

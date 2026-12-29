@@ -52,7 +52,15 @@ def test_denylisted_servers_lose_only_the_named_tools():
     assert not _offers(servers["tangled"], "tangled_delete_issue")
     assert _offers(servers["tangled"], "tangled_read_file")
     assert not _offers(servers["pdsx"], "whoami")
-    assert _offers(servers["pdsx"], "create_record")
+    for name in (
+        "create_record",
+        "update_record",
+        "delete_record",
+        "list_records",
+        "get_record",
+        "query",
+    ):
+        assert _offers(servers["pdsx"], name)
 
 
 def test_tools_named_in_a_prompt_or_skill_stay_offered():
@@ -167,7 +175,8 @@ def test_every_server_is_named_for_logs():
     names = {
         _mcp_origin(Attributed(ts)) for ts in PhiAgent.__new__(PhiAgent)._mcp_toolsets()
     }
-    assert {"pdsx", "pub", "semble", "tangled", "atproto-docs", "prefect"} <= names
+    assert "semble" not in names
+    assert {"pdsx", "pub", "tangled", "atproto-docs", "prefect"} <= names
 
 
 def test_pdsx_reads_phi_repo_when_repo_is_null():

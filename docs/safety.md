@@ -67,9 +67,9 @@ native tools, then checks the operator override for mutations and records
 provenance. The guard rebuilds posts from reviewed fields, verifies supplied references and regenerates facets. PDSX creates each part. Edits use the original receipt CID for a local conditional write. Reactions and
 retractions have governed routes rather than a blanket feed-write prohibition.
 
-Unknown verbs count as mutations. Reads pass through under the override. Semble
-method calls are classified by their SDK method; legacy code-mode execution is
-also recognized. Library mutations are serialized in-process and reconsidered
+Unknown verbs count as mutations. Reads pass through under the override. PDSX
+library writes require independent review of the proposed change, including
+the previous record for edits and deletes. Library mutations are serialized in-process and reconsidered
 against refreshed library context when another run changed it. That is local
 coordination, not a distributed lock across external writers.
 

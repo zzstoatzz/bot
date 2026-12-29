@@ -78,14 +78,14 @@ three ways, in order of effort:
 
 every record needs a `$type` field equal to the NSID, plus whatever the lexicon requires. pdsx auto-injects `$type` and `createdAt` if they're missing — but it doesn't validate the rest of your record. if you send a malformed record, the PDS rejects it with an XRPC error and you'll see the field name in the error message.
 
-minimum example (a standalone cosmik note — the one cosmik write that still goes through pdsx; URL cards, collections, and connections go through the semble tools, see `cosmik-records`):
+For all library writes see `cosmik-records`. A standalone note looks like this.
 
 ```
 create_record(
   collection="network.cosmik.card",
   record={
-    "kind": "NOTE",
-    "content": {"text": "the engram architecture re-derivation is structural convergence, not coincidence."}
+    "type": "NOTE",
+    "content": {"$type":"network.cosmik.card#noteContent","text": "the engram architecture re-derivation is structural convergence, not coincidence."}
   }
 )
 ```

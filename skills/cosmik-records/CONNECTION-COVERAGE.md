@@ -12,7 +12,7 @@ For graph work:
 
 1. Page the PDS connections and the relevant Semble endpoint independently.
 2. Resolve AT-URI endpoints through PDS reads and UUID endpoints through the
-   discovered card lookup schema. Keep unresolved endpoints explicit.
+   Semble card.get query in SKILL.md. Keep unresolved endpoints explicit.
 3. Return counts with scope, observation time, completion status, and a few
    identifying examples. Distinguish stored records, resolved edges, and
    endpoint-visible results.

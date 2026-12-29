@@ -17,8 +17,7 @@ validation, authorization, receipts or backend access would disappear.
 A generic record API cannot replace these responsibilities with prose. Conversely,
 a wrapper that only repeats schema guidance may belong in a skill. Cosmik wrappers
 were removed on that basis; today's `cosmik-records` skill routes library work to
-Semble's method discovery/calling tools, with standalone note-card writes through
-pdsx. The MCP guard still applies to mutations.
+PDSX record CRUD and public Semble queries. The MCP guard reviews mutations.
 
 `publish_blog_post` survived an earlier deletion proposal because it validates
 publication, checks duplicates and records the result in episodic memory. The

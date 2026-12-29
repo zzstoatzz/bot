@@ -2,7 +2,7 @@
 
 The old block was bare counts, which left live phi blind to its own
 library: it couldn't build on, cite, or route around what exists without
-spelunking through the semble tools. This block shows the shelf labels
+paging through records. This block shows the shelf labels
 (collection names + sizes) and the most recent cards, so saving and
 filing decisions happen against real state.
 
@@ -84,7 +84,7 @@ def _render(
     lines = [
         (
             "[SEMBLE — your public library (cosmik). reference for saving and "
-            "filing, not posting register.]"
+            "filing, not posting register. Write network.cosmik.* with PDSX record tools. Load cosmik-records for shapes. Semble indexes public records. No Semble sign-in is needed.]"
         )
     ]
     if collections:

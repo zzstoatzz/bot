@@ -25,8 +25,8 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from bot.config import settings
-from bot.core import mcp_guard, ops_log
-from bot.core.mcp_guard import _semble_writes, make_mcp_guard
+from bot.core import mcp_guard
+from bot.core.mcp_guard import make_mcp_guard
 from bot.tools import posting
 
 
@@ -200,26 +200,13 @@ async def test_phis_own_collections_still_pass(monkeypatch, calls):
         None,
         call_tool_stub(calls),
         "create_record",
-        {"collection": "network.cosmik.card"},
+        {"collection": "io.zzstoatzz.phi.editorialContext"},
     )
     assert result == "ok"
     assert len(calls) == 1
 
 
 # --- the override now reaches every server ---------------------------------
-
-
-async def test_override_blocks_a_semble_write(monkeypatch, calls):
-    monkeypatch.setattr(mcp_guard, "get_override", override(True))
-    guard = mcp_guard.make_mcp_guard("semble", "test")
-    result = await guard(
-        None,
-        call_tool_stub(calls),
-        "semble_execute",
-        {"code": 'await call_tool("cards_add_url", {"url": "x"})'},
-    )
-    assert "operator override is active" in result
-    assert calls == []
 
 
 async def test_override_blocks_a_tangled_write(monkeypatch, calls):
@@ -241,7 +228,7 @@ async def test_override_never_blocks_reads(monkeypatch, calls):
         ("pdsx", "get_record"),
         ("pdsx", "list_records"),
         ("tangled", "tangled_get_repo"),
-        ("semble", "semble_search"),
+        ("pdsx", "query"),
         ("pub-search", "pub_search"),
     ]:
         guard = mcp_guard.make_mcp_guard(server, "test")
@@ -406,70 +393,6 @@ async def test_raw_repository_writes_are_refused(calls, collection):
     assert "Tangled tools" in result and not calls
 
 
-# --- semble: writes are detected inside code-mode, not from the tool name ---
-
-
-def test_write_detection_ignores_reads():
-    code = (
-        "results = cards_search(query='gardens')\n"
-        "profile = actors_get_profile(identifier='did:plc:x')\n"
-        "cols = collections_list()\n"
-    )
-    assert _semble_writes(code) == []
-
-
-def test_write_detection_catches_authoring_and_curation():
-    code = (
-        "card = cards_add_url(url='https://example.com', note='why')\n"
-        "connections_create(from_id=card['id'], to_id='y', type='SUPPORTS')\n"
-        "cards_remove_from_library(card_id='z')\n"
-    )
-    assert _semble_writes(code) == [
-        "cards_add_url",
-        "cards_remove_from_library",
-        "connections_create",
-    ]
-
-
-async def test_logger_passes_call_through_and_logs(monkeypatch):
-    monkeypatch.setattr(mcp_guard, "get_override", override(False))
-    call_tool = AsyncMock(return_value="ok")
-    process = make_mcp_guard("semble", "batch")
-    code = "cards_add_url(url='https://example.com', note='from a conversation')"
-    with patch("bot.core.mcp_guard.logfire") as mock_logfire:
-        result = await process(None, call_tool, "execute", {"code": code})
-    assert result == "ok"
-    call_tool.assert_awaited_once_with("execute", {"code": code})
-    kwargs = mock_logfire.info.call_args.kwargs
-    assert kwargs["run_label"] == "batch"
-    # renamed from `writes` when the hook generalized to every MCP server
-    # (2026-07-25); the span is now "{server} mutation during {run_label}".
-    assert kwargs["server"] == "semble"
-    assert kwargs["changes"] == ["cards_add_url"]
-
-
-async def test_logger_silent_on_read_only_execute(monkeypatch):
-    monkeypatch.setattr(mcp_guard, "get_override", override(False))
-    call_tool = AsyncMock(return_value="ok")
-    process = make_mcp_guard("semble", "cycle")
-    with patch("bot.core.mcp_guard.logfire") as mock_logfire:
-        result = await process(
-            None, call_tool, "execute", {"code": "cards_search(query='x')"}
-        )
-    assert result == "ok"
-    mock_logfire.info.assert_not_called()
-
-
-async def test_logger_ignores_non_execute_tools(monkeypatch):
-    monkeypatch.setattr(mcp_guard, "get_override", override(False))
-    call_tool = AsyncMock(return_value="schema")
-    process = make_mcp_guard("semble", "batch")
-    with patch("bot.core.mcp_guard.logfire") as mock_logfire:
-        result = await process(None, call_tool, "get_schema", {"name": "cards_add_url"})
-    assert result == "schema"
-    mock_logfire.info.assert_not_called()
-
-
 # --- the self record: gated by a tool, so the raw verb must not work -------
 
 
@@ -549,141 +472,6 @@ async def test_guard_skips_coverage_for_small_or_memoryless(monkeypatch):
 
     assert await guard(None, call_tool_big, "list_records", {}) == "y" * 500
     note.assert_not_awaited()
-
-
-async def test_staggered_library_runs_reconsider_before_executing(monkeypatch):
-    monkeypatch.setattr(mcp_guard, "get_override", override(False))
-    monkeypatch.setattr(ops_log, "library_revision", 0)
-    monkeypatch.setattr(
-        mcp_guard,
-        "get_public_memory_block",
-        AsyncMock(return_value="[SEMBLE] five collections"),
-    )
-    contexts = [
-        SimpleNamespace(deps=SimpleNamespace(library_revision=0, memory=None))
-        for _ in range(3)
-    ]
-    calls = []
-    guard = make_mcp_guard("semble", "curation")
-    args = {"code": "collections_create(name='new subject')"}
-    await guard(contexts[0], call_tool_stub(calls), "semble_execute", args)
-    assert len(calls) == 1
-    for ctx in contexts[1:]:
-        result = await guard(ctx, call_tool_stub(calls), "semble_execute", args)
-        assert "No call executed" in result
-        assert "five collections" in result
-    assert len(calls) == 1
-
-
-async def test_library_error_invalidates_other_run_snapshot(monkeypatch):
-    monkeypatch.setattr(mcp_guard, "get_override", override(False))
-    monkeypatch.setattr(ops_log, "library_revision", 0)
-    ctx = SimpleNamespace(deps=SimpleNamespace(library_revision=0, memory=None))
-
-    async def partial(*args):
-        raise TimeoutError("possibly committed")
-
-    await make_mcp_guard("semble", "curation")(
-        ctx, partial, "semble_execute", {"code": "collections_create()"}
-    )
-    assert ops_log.library_revision == 1
-
-
-# --- semble jev mode: one sdk call per turn through call_tool ---------------
-# 2026-09-19: the hosted server switched from code mode (search / get_schema /
-# execute) to jev mode (search_tools / call_tool). Every write now arrives as
-# `semble_call_tool` with the sdk method in `arguments.name`, which the guard
-# read as "not execute, so a read": safe mode stopped gating library writes
-# and provenance stopped being logged.
-
-
-async def test_override_blocks_a_semble_call_tool_write(monkeypatch, calls):
-    monkeypatch.setattr(mcp_guard, "get_override", override(True))
-    guard = make_mcp_guard("semble", "test")
-    result = await guard(
-        None,
-        call_tool_stub(calls),
-        "semble_call_tool",
-        {"name": "cards_add_url", "arguments": {"url": "https://example.com"}},
-    )
-    assert "operator override is active" in result
-    assert calls == []
-
-
-async def test_override_passes_semble_call_tool_reads(monkeypatch, calls):
-    monkeypatch.setattr(mcp_guard, "get_override", override(True))
-    guard = make_mcp_guard("semble", "test")
-    for args in [
-        {"name": "cards_list_mine", "arguments": {"limit": 5}},
-        {"name": "actors_get_my_profile", "arguments": None},
-        {"name": "search_semantic", "arguments": {"query": "x"}},
-    ]:
-        assert (
-            await guard(None, call_tool_stub(calls), "semble_call_tool", args) == "ok"
-        ), args
-    assert (
-        await guard(
-            None, call_tool_stub(calls), "semble_search_tools", {"query": "save a url"}
-        )
-        == "ok"
-    )
-    assert len(calls) == 4
-
-
-async def test_override_blocks_an_unknown_semble_method(monkeypatch, calls):
-    """Deny by default on the credentialed server, same as every other one."""
-    monkeypatch.setattr(mcp_guard, "get_override", override(True))
-    guard = make_mcp_guard("semble", "test")
-    result = await guard(
-        None, call_tool_stub(calls), "semble_call_tool", {"name": "cards_frobnicate"}
-    )
-    assert "operator override is active" in result
-    assert calls == []
-
-
-async def test_logger_records_call_tool_writes(monkeypatch):
-    monkeypatch.setattr(mcp_guard, "get_override", override(False))
-    call_tool = AsyncMock(return_value="ok")
-    process = make_mcp_guard("semble", "batch")
-    args = {"name": "connections_create", "arguments": {"source_type": "URL"}}
-    with patch("bot.core.mcp_guard.logfire") as mock_logfire:
-        result = await process(None, call_tool, "semble_call_tool", args)
-    assert result == "ok"
-    call_tool.assert_awaited_once_with("semble_call_tool", args)
-    kwargs = mock_logfire.info.call_args.kwargs
-    assert kwargs["server"] == "semble"
-    assert kwargs["changes"] == ["connections_create"]
-
-
-async def test_call_tool_write_invalidates_the_library_snapshot(monkeypatch):
-    monkeypatch.setattr(mcp_guard, "get_override", override(False))
-    monkeypatch.setattr(ops_log, "library_revision", 0)
-    ctx = SimpleNamespace(deps=SimpleNamespace(library_revision=0, memory=None))
-    calls = []
-    await make_mcp_guard("semble", "curation")(
-        ctx,
-        call_tool_stub(calls),
-        "semble_call_tool",
-        {"name": "collections_create", "arguments": {"name": "x"}},
-    )
-    assert len(calls) == 1
-    assert ops_log.library_revision == 1
-    assert ctx.deps.library_revision == 1
-
-
-async def test_call_tool_read_leaves_the_library_snapshot_alone(monkeypatch):
-    monkeypatch.setattr(mcp_guard, "get_override", override(False))
-    monkeypatch.setattr(ops_log, "library_revision", 0)
-    ctx = SimpleNamespace(deps=SimpleNamespace(library_revision=0, memory=None))
-    calls = []
-    await make_mcp_guard("semble", "curation")(
-        ctx,
-        call_tool_stub(calls),
-        "semble_call_tool",
-        {"name": "collections_list_mine"},
-    )
-    assert len(calls) == 1
-    assert ops_log.library_revision == 0
 
 
 @pytest.mark.parametrize("verb", ["create_record", "update_record", "delete_record"])

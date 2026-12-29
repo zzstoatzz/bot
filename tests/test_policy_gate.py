@@ -495,7 +495,10 @@ async def test_public_judge_sees_private_origin(tmp_path):
         policy.private_conversation.reset(token)
 
 
-async def test_delete_judge_sees_the_private_conversation_that_asked_for_it(tmp_path):
+@pytest.mark.parametrize("tool", ["delete_record", "library_record"])
+async def test_record_judge_sees_the_private_conversation_that_asked_for_it(
+    tmp_path, tool
+):
     from bot.core import etiquette, policy
 
     judge = SimpleNamespace(
@@ -508,7 +511,7 @@ async def test_delete_judge_sees_the_private_conversation_that_asked_for_it(tmp_
             patch.object(policy, "_get_judge", lambda: judge),
         ):
             await policy.check_action(
-                "delete phi's own record", "retraction", tool="delete_record"
+                "delete phi's own record", "retraction", tool=tool
             )
         prompt = judge.run.await_args.args[0]
         assert "clean up that old record" in prompt

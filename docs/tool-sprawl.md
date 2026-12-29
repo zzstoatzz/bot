@@ -9,7 +9,7 @@ Do not maintain a second list of names or tool counts here.
 
 - Posts, replies and quotes use guarded PDSX record writes. Composition lives in pdsx-fundamentals.
 - Likes/reposts use guarded PDS record writes; the old native tools are gone.
-- Cosmik writes use Semble/pdsx with `cosmik-records` guidance.
+- Cosmik writes use PDSX with `cosmik-records` guidance.
 - Operational requests and receipts use the private operator conversation.
 - October 2 filtered 24 MCP tools and deferred Tangled/Lexidraw behind search.
   Pull-review paths load the Tangled tools their prompts explicitly name.

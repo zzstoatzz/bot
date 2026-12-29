@@ -1,7 +1,7 @@
 """Search tools — bluesky posts, trending, open web.
 
-cosmik/semble network search lives in the semble MCP toolset
-(Semble method discovery and calling), not here.
+cosmik/semble network search uses PDSX query
+against the public Semble index.
 """
 
 import asyncio
@@ -354,7 +354,7 @@ def register(agent):
         Use to ground claims about the world outside atproto — current
         events, primary sources, official statements, technical docs.
         For atproto posts use search_posts; for the cosmik network use
-        semble_search_tools to find a content-search method, then semble_call_tool.
+        query on api.semble.so with network.cosmik.search.semantic and params {"query": "..."} (see cosmik-records).
 
         IMPORTANT: if you're about to assert something is recent, current,
         or 'this week,' pass time_range first. headlines without dates

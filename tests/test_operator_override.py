@@ -123,7 +123,7 @@ async def test_guard_blocks_malformed_reply(monkeypatch):
     call_tool.assert_not_called()
 
 
-async def test_guard_passes_non_feed_collections(monkeypatch):
+async def test_guard_passes_ordinary_ungated_collections(monkeypatch):
     monkeypatch.setattr(
         "bot.core.mcp_guard.get_override",
         AsyncMock(return_value={"active": False, "message": ""}),
@@ -133,7 +133,10 @@ async def test_guard_passes_non_feed_collections(monkeypatch):
         None,
         call_tool,
         "create_record",
-        {"collection": "network.cosmik.card", "record": {"kind": "NOTE"}},
+        {
+            "collection": "io.zzstoatzz.phi.editorialContext",
+            "record": {"text": "draft"},
+        },
     )
     assert result == {"uri": "at://..."}
     call_tool.assert_awaited_once()
