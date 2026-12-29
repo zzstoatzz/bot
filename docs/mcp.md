@@ -76,6 +76,16 @@ surfaces are not permission boundaries — a server that accepts phi's credentia
 - **pdsx**: feed posts pass through the mutation guard, while protected collections route to trusted tools; reaction creation and feed-record deletion follow verified, judged paths in the guard. Mutations check the operator override; profile text and supported other-app records have their public-action checks (see [safety](safety.md)).
 - **tangled**: issue, pull and comment mutations require current operator evidence and an allow verdict for that action and target. A dedicated review can only comment on its requested revision. Raw ticket, patch and comment creation or edits via PDSX are refused.
 
+## reviewed records
+
+The shared review path uses `record_writes.py` to normalize public profile,
+personality, persona and strategy changes before submitting the previous and
+proposed records to the judge. Edits and deletions require a fresh read and a
+second CID check after review. PDSX reads the record again for its own update
+and uses that version for the conditional put. The checks cannot prevent an
+external change between review and the server read. The historical risk names
+remain internal classifier identifiers. Skills use only the general CRUD verbs.
+
 ## public library
 
 PDSX is the only library transport. The [cosmik-records skill](../skills/cosmik-records/SKILL.md)

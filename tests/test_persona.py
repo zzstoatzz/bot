@@ -1,12 +1,8 @@
 """[PERSONA EXPERIMENT] — the try-on rack. TTL is the gate."""
 
 from datetime import UTC, datetime, timedelta
-from typing import cast
 
-import pytest
-
-from bot.core.atproto_client import BotClient
-from bot.core.persona import PERSONA_MAX_CHARS, render_persona, try_on
+from bot.core.persona import render_persona
 
 
 def _value(days_left=2.0, text="terse oulipian: every post a formal object"):
@@ -34,12 +30,3 @@ def test_malformed_or_empty_persona_renders_nothing():
     assert render_persona({}) == ""
     assert render_persona({"text": "x", "expiresAt": "not-a-date"}) == ""
     assert render_persona(_value(text="   ")) == ""
-
-
-async def test_try_on_rejects_essays_and_bad_ttls():
-    with pytest.raises(ValueError, match="not an essay"):
-        await try_on(cast(BotClient, None), "x" * (PERSONA_MAX_CHARS + 1), 3)
-    with pytest.raises(ValueError, match="days"):
-        await try_on(cast(BotClient, None), "a stance", 8)
-    with pytest.raises(ValueError, match="empty"):
-        await try_on(cast(BotClient, None), "  ", 3)

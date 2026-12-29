@@ -7,8 +7,9 @@ import pytest
 from atproto import Client, models
 from turbopuffer import Turbopuffer
 
+from bot.core import record_writes
 from bot.core.atproto_client import BotClient
-from bot.core.chicken_strategy import Heuristic, read_catalog, write_rule
+from bot.core.chicken_strategy import Heuristic, read_catalog
 from bot.memory.namespace_memory import NamespaceMemory
 
 DID = "did:plc:phi"
@@ -124,7 +125,17 @@ async def test_rule_update_preserves_catalog_and_retirement_overrides_legacy(ser
         body="Revised baseline evidence.",
         retired=True,
     )
-    await write_rule(bot, retired)
+    record = record_writes.normalize(
+        COLLECTION, retired.rule_id, "create_record", retired.model_dump(), None
+    )
+    bot.client.com.atproto.repo.put_record(
+        {
+            "repo": DID,
+            "collection": COLLECTION,
+            "rkey": retired.rule_id,
+            "record": record,
+        }
+    )
     rules, after = await read_catalog(bot)
     assert records["topchicken"] == original
     assert legacy == after

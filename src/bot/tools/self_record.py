@@ -10,16 +10,14 @@ rewrite. Private operator requests and existing public approval share the owner
 gate; a private request does not need to be repeated publicly.
 """
 
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import Field
 from pydantic_ai import RunContext
 
 from bot.config import settings
-from bot.core import persona as persona_core
 from bot.core.atproto_client import bot_client
 from bot.core.override import get_override, refusal_text
-from bot.core.persona import PERSONA_MAX_CHARS, PERSONA_MAX_DAYS
 from bot.core.policy import check_self_record
 from bot.core.self_record import (
     SELF_CHARTER,
@@ -95,56 +93,3 @@ def register(agent):
         except Exception as e:
             return f"failed to write self record: {e}"
         return f"self record rewritten ({len(text)} chars) — {uri}"
-
-    @agent.tool
-    async def persona(
-        ctx: RunContext[PhiDeps],
-        action: Annotated[
-            Literal["try", "drop"],
-            Field(
-                description="'try' adopts a persona; 'drop' removes the current one early."
-            ),
-        ],
-        text: Annotated[
-            str,
-            Field(
-                default="",
-                max_length=PERSONA_MAX_CHARS,
-                description=(
-                    "The persona to try on — a stance and a voice in a few "
-                    "sentences, yours to invent. Required for 'try'."
-                ),
-            ),
-        ] = "",
-        days: Annotated[
-            int,
-            Field(
-                default=3,
-                ge=1,
-                le=PERSONA_MAX_DAYS,
-                description="How long the experiment runs before it expires on its own.",
-            ),
-        ] = 3,
-    ) -> str:
-        """Try on a persona — NOT owner-gated; this is your agency.
-
-        Writes io.zzstoatzz.phi.persona (public, like everything you hold).
-        While it lives, it renders as [PERSONA EXPERIMENT] in your context.
-        It expires on its own; drop it early if it stops being interesting.
-        Policies and public-delivery rules still apply. For a lasting change
-        to your voice, use write_personality; this experiment leaves the
-        live personality and SELF records unchanged.
-        """
-        override = await get_override()
-        if override["active"]:
-            return refusal_text(override)
-        if action == "drop":
-            dropped = await persona_core.drop(bot_client)
-            return "persona dropped" if dropped else "no persona to drop"
-        try:
-            uri = await persona_core.try_on(bot_client, text, days)
-        except ValueError as e:
-            return f"not tried on: {e}"
-        except Exception as e:
-            return f"persona write failed: {e}"
-        return f"persona on for {days}d — {uri}"

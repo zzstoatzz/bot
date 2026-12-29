@@ -121,43 +121,6 @@ def test_raw_blog_updates_cannot_skip_classifier():
     )
 
 
-async def test_profile_text_update_is_classified_but_image_patch_is_not(monkeypatch):
-    from bot.core import mcp_guard
-    from bot.tools import posting
-
-    monkeypatch.setattr(
-        mcp_guard,
-        "get_override",
-        AsyncMock(return_value={"active": False, "message": ""}),
-    )
-    classifier = AsyncMock(return_value=("PUBLIC ACTION REJECTED", ""))
-    monkeypatch.setattr(posting, "_policy_gate", classifier)
-    invoke = AsyncMock(return_value="updated")
-    guard = mcp_guard.make_mcp_guard("pdsx", "test")
-    context = SimpleNamespace(deps=None)
-    refusal = await guard(
-        context,
-        invoke,
-        "update_record",
-        {"uri": "app.bsky.actor.profile/self", "updates": {"description": "essay"}},
-    )
-    assert refusal == "PUBLIC ACTION REJECTED"
-    invoke.assert_not_awaited()
-    assert (
-        await guard(
-            context,
-            invoke,
-            "update_record",
-            {
-                "uri": "app.bsky.actor.profile/self",
-                "updates": {"avatar": {"ref": "blob"}},
-            },
-        )
-        == "updated"
-    )
-    assert classifier.await_count == 1
-
-
 async def test_complete_split_preview_is_checked_before_any_publication(monkeypatch):
     from bot.tools import posting
 

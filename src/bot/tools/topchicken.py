@@ -32,11 +32,9 @@ from bot.config import settings
 from bot.core import chicken_backtest, chicken_history
 from bot.core.atproto_client import bot_client
 from bot.core.chicken_strategy import (
-    Heuristic,
     lookup,
     read_catalog,
     select_rules,
-    write_rule,
 )
 from bot.core.override import get_override, refusal_text
 from bot.tools._helpers import PhiDeps
@@ -398,7 +396,7 @@ def register(agent):
           alone. plus bisk advice
         - your WALLET: balance, open positions, recent trades (all play money)
         - the SEASON: week-long tournament standings, rivals' public books, and your
-          selected strategy heuristics (edit individual rules with update_chicken_strategy)
+          selected strategy heuristics (load chicken-strategy to edit one rule)
 
         Pass `handle` to fold in that player's PUBLIC stats — e.g. whoever is asking
         for advice. Use before every place_chicken_trade.
@@ -413,66 +411,6 @@ def register(agent):
         report = await chicken_report(handle)
         assert report is not None
         return report
-
-    @agent.tool(defer_loading=True)
-    async def update_chicken_strategy(
-        ctx: RunContext[PhiDeps],
-        rule_id: Annotated[
-            str,
-            Field(
-                description="Stable rule ID, e.g. rule-45. Updating this ID preserves all other rules.",
-                pattern=r"^rule-[a-z0-9-]{1,50}$",
-            ),
-        ],
-        summary: Annotated[
-            str,
-            Field(
-                description="Short description for relevance selection.",
-                min_length=1,
-                max_length=250,
-            ),
-        ],
-        applies_when: Annotated[
-            str,
-            Field(
-                description="Situations and missing evidence that make this rule worth reading.",
-                min_length=1,
-                max_length=500,
-            ),
-        ],
-        body: Annotated[
-            str,
-            Field(
-                description="Full heuristic and what would falsify it; no trade recap or current standings.",
-                min_length=1,
-                max_length=3000,
-            ),
-        ],
-        retired: Annotated[
-            bool,
-            Field(
-                description="Retain the rule for explicit lookup but exclude it from automatic selection."
-            ),
-        ] = False,
-    ) -> str:
-        """Write or retire one strategy heuristic without replacing the other rules.
-
-        Inspect an existing rule with check_top_chicken(rule_id=...) first.
-        Historical references are not complete rules; do not invent missing text.
-        Operator limits remain enforced by place_chicken_trade independently.
-        """
-        override = await get_override()
-        if override["active"]:
-            return refusal_text(override)
-        rule = Heuristic(
-            rule_id=rule_id,
-            summary=summary,
-            applies_when=applies_when,
-            body=body,
-            retired=retired,
-        )
-        uri = await write_rule(bot_client, rule)
-        return f"strategy rule updated: {uri}"
 
     @agent.tool(defer_loading=True)
     async def place_chicken_trade(
@@ -506,7 +444,7 @@ def register(agent):
 
         HOW to trade — when to bet, when to pass, sniper reads vs bounded
         baskets vs anything else — is your doctrine's business
-        (update_chicken_strategy), not this docstring's. Drawdowns are
+        (see chicken-strategy), not this docstring's. Drawdowns are
         allowed; strategies that accept losing streaks are allowed.
 
         OPERATOR INVARIANTS (few, and only these):

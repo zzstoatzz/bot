@@ -404,7 +404,15 @@ async def check_action(
             "action even when other requests were fast."
         )
     if private_conversation.get() and (
-        tool in etiquette.PUBLIC_TOOLS or tool in {"delete_record", "library_record"}
+        tool in etiquette.PUBLIC_TOOLS
+        or tool
+        in {
+            "delete_record",
+            "library_record",
+            "write_personality",
+            "persona",
+            "update_chicken_strategy",
+        }
     ):
         parts += [
             (

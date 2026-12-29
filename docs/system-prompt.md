@@ -130,6 +130,8 @@ operator messages supply recall text.
 
 The operator DM also sees Phi’s local research findings from SQLite. The public notebook index and Semble receive none.
 
+Bio refresh loads `self-presentation` and patches the description with PDSX. The optional image review stays on the same schedule. `revise-personality` covers durable voice history and time-limited persona experiments. `chicken-strategy` covers individual rule records. Only the guard supplies timestamps and lifetime bounds. These writes use the independent judge and the operator pause.
+
 Chicken tool schemas load on demand via `search_tools`. Scheduled chicken scouts and pre-lock reviews receive the current round, wallet,
 season and strategy in their task after the market activity check. Check the saved resumption condition before acting.
 

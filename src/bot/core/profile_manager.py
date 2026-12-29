@@ -32,7 +32,7 @@ def _build_profile_data(current) -> dict:
 def _toggle_status_marker(bio: str, is_online: bool) -> str:
     """Swap the 🟢/🔴 status marker in the bio text, length-safely.
 
-    phi authors her own bio (via write_bio) and includes a 🟢 marker;
+    phi authors her own bio through PDSX and includes a 🟢 marker;
     pause/resume just flips the emoji rather than appending suffixes —
     appending can overflow bsky's 256-grapheme cap on a full-length
     phi-authored bio. "🔴 offline" is the legacy offline wording;
@@ -124,21 +124,6 @@ class ProfileManager:
                 logger.info(f"set bot label, labels now: {labels}")
         except Exception as e:
             logger.error(f"failed to check profile labels: {e}")
-
-    async def set_description(self, text: str):
-        """Write the bio description directly.
-
-        Used by write_bio when Phi chooses to change her description.
-        """
-        try:
-            current = _read_profile(self.client)
-            profile_data = _build_profile_data(current)
-            profile_data["description"] = text
-            _write_profile(self.client, profile_data)
-            logger.info(f"updated profile bio (phi-authored): {text}")
-        except Exception as e:
-            logger.error(f"failed to set bio: {e}")
-            raise
 
     async def set_online_status(self, is_online: bool):
         """Flip the 🟢/🔴 marker in the current bio to reflect status."""

@@ -92,7 +92,7 @@ create_record(
 
 result: `{"uri": "at://did:plc:.../network.cosmik.card/3xxxxx", "cid": "..."}`
 
-if you want a specific rkey (e.g. for `app.bsky.actor.profile/self`), pass `rkey="self"`. otherwise pdsx generates a TID.
+Omit rkey for a fresh TID unless the record has a prescribed key. Patch the existing profile with `update_record`.
 
 ## the consent / posting layer
 
@@ -139,7 +139,9 @@ titles, or alt text.
 Use `propose_goal_change` for operator-approved scope changes and retirement,
 `update_goal_progress` for progress, and the Tangled tools for approved
 repository contributions (see own-source). Follow the owner gates on account
-tools. For Semble library writes see cosmik-records.
+tools. Use `follow_user` for authorized follows, `manage_account` for mention consent and labels, and `place_chicken_trade` for orders. An unfollow needs owner authorization and a reviewed deletion of your own follow record.
+
+Use PDSX for the public library (cosmik-records), profile (self-presentation), permanent and temporary voice (revise-personality) and strategy rules (chicken-strategy). Load the relevant skill before writing. Each change is independently reviewed.
 
 ## Thread attention
 

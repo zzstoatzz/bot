@@ -2,7 +2,6 @@ import asyncio
 import json
 import logging
 import re
-from datetime import UTC, datetime
 
 from atproto_client.models.utils import get_model_as_dict
 from pydantic import BaseModel, Field
@@ -85,25 +84,6 @@ async def read_catalog(client: BotClient) -> tuple[list[Heuristic], str]:
     return list(rules.values()), legacy
 
 
-async def write_rule(client: BotClient, rule: Heuristic) -> str:
-    await client.authenticate()
-    assert client.client.me is not None
-    result = client.client.com.atproto.repo.put_record(
-        data={
-            "repo": client.client.me.did,
-            "collection": COLLECTION,
-            "rkey": rule.rule_id,
-            "record": {
-                "$type": COLLECTION,
-                "game": "topchicken",
-                **rule.model_dump(),
-                "updatedAt": datetime.now(UTC).isoformat(),
-            },
-        }
-    )
-    return result.uri
-
-
 def lookup(rules: list[Heuristic], legacy: str, rule_id: str) -> str:
     if rule_id == "legacy":
         return legacy or "No legacy doctrine record."
@@ -183,7 +163,7 @@ def selection_state(state: dict) -> dict:
 async def select_rules(rules: list[Heuristic], state: dict) -> str:
     active = [r for r in rules if not r.retired]
     if not active:
-        return "No individually recoverable active heuristics. Use update_chicken_strategy to write one rule at a time."
+        return "No individually recoverable active heuristics. Load chicken-strategy to write one rule at a time."
     if not settings.typesafe_api_key:
         return "Heuristic selection unavailable: TypeSafe is not configured. Use check_top_chicken(rule_id='index') for explicit lookup."
     if not state.get("round") or state.get("wallet") is None:

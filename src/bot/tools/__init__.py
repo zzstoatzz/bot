@@ -7,7 +7,6 @@ def register_all(agent):
     """Register all tools on the agent."""
     from bot.tools import (
         atlas,
-        bio,
         blog,
         bluesky,
         commons,
@@ -20,7 +19,6 @@ def register_all(agent):
         memory,
         notebook,
         operator_reports,
-        personality,
         relay_eval,
         search,
         self_record,
@@ -41,9 +39,7 @@ def register_all(agent):
     bluesky.register(agent)
     commons.register(agent)
     relay_eval.register(agent)
-    bio.register(agent)
     self_record.register(agent)
-    personality.register(agent)
     blog.register(agent)
     goals.register(agent)
     images.register(agent)

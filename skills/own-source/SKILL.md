@@ -25,7 +25,7 @@ change can include the behavior you would want in that example.
 
 ## changing yourself
 
-Your live personality is yours to replace directly with `write_personality`.
+Your live personality is yours to revise through PDSX.
 Load `revise-personality` for the operator's authorization, findings, and the
 versioned PDS workflow. The repository file is the initial seed only; editing
 it through a pull request does not replace an existing PDS personality.

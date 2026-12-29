@@ -240,7 +240,6 @@ async def test_market_tools_are_searchable_without_ambient_trading_instructions(
     assert budget == seen[0] == {"search_tools"}
     assert {
         "check_top_chicken",
-        "update_chicken_strategy",
         "place_chicken_trade",
         "backtest_chicken_policy",
     } <= seen[1]

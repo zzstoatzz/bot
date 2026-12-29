@@ -11,9 +11,9 @@ from pydantic_ai import Agent, RunContext, RunUsage
 from pydantic_ai.models.test import TestModel
 
 from bot.config import settings
-from bot.core import identity, mentionable, override, self_record
+from bot.core import identity, mcp_guard, mentionable, override, self_record
 from bot.core.atproto_client import BotClient
-from bot.tools import bluesky, feeds, goals
+from bot.tools import bluesky, feeds, goals, posting
 from bot.tools import self_record as self_tools
 from bot.tools._helpers import PhiDeps
 
@@ -79,7 +79,7 @@ def pds(monkeypatch):
         did=DID, handle="phi.test"
     )
     bot._authenticated = True
-    for module in (bluesky, feeds, goals, self_tools, mentionable):
+    for module in (bluesky, feeds, goals, self_tools, mentionable, mcp_guard):
         monkeypatch.setattr(module, "bot_client", bot)
     yield state
     server.shutdown()
@@ -122,8 +122,6 @@ def context():
             },
         ),
         ("write_self", {"text": "I read closely."}),
-        ("persona", {"action": "try", "text": "A patient reader."}),
-        ("persona", {"action": "drop"}),
         ("follow_user", {"handle": "source.test", "subscribe_posts": True}),
         ("manage_account", {"setting": "labels", "action": "add", "value": "bot"}),
         ("manage_account", {"setting": "labels", "action": "remove", "value": "bot"}),
@@ -166,19 +164,35 @@ async def test_reads_and_self_review_remain_available(pds):
     )
 
 
-async def test_persona_remains_phi_owned_and_expiring_when_override_lifts(pds):
-    pds["active"] = False
+async def test_persona_remains_phi_owned_and_expiring_when_override_lifts(
+    pds, monkeypatch
+):
     ctx = context()
     ctx.deps.author_handle = "not-the-operator.test"
-    assert "persona on for 3d" in await tool("persona")(ctx, "try", "A patient reader.")
-    path, body = pds["requests"][-1]
-    assert path.endswith("putRecord")
-    record = body["record"]
+    guard = mcp_guard.make_mcp_guard("pdsx", "cycle")
+    judge = AsyncMock(return_value=(None, ""))
+    monkeypatch.setattr(posting, "_policy_gate", judge)
+    send = AsyncMock(return_value="sent")
+    create = {
+        "collection": "io.zzstoatzz.phi.persona",
+        "rkey": "self",
+        "record": {"text": "A patient reader."},
+    }
+    drop = {"uri": "io.zzstoatzz.phi.persona/self"}
+    for verb, args in [("create_record", create), ("delete_record", drop)]:
+        assert "hold public writes" in await guard(ctx, send, verb, args)
+    send.assert_not_awaited()
+    judge.assert_not_awaited()
+    pds["active"] = False
+    monkeypatch.setattr(override, "_cache", {"override": None, "fetched_at": 0.0})
+    assert await guard(ctx, send, "create_record", create) == "sent"
+    assert send.await_args is not None
+    record = send.await_args.args[1]["record"]
     assert datetime.fromisoformat(record["expiresAt"]) - datetime.fromisoformat(
         record["adoptedAt"]
     ) == timedelta(days=3)
-    assert "persona dropped" == await tool("persona")(ctx, "drop")
-    assert pds["requests"][-1][0].endswith("deleteRecord")
+    assert await guard(ctx, send, "delete_record", drop) == "sent"
+    assert judge.await_count == 2
 
 
 async def test_goal_retirement_is_owner_gated_and_revision_checked(pds):

@@ -458,32 +458,6 @@ async def test_trade_refuses_under_operator_override():
     bc.client.com.atproto.repo.create_record.assert_not_called()
 
 
-async def test_update_strategy_writes_doctrine_record():
-    fn = _register()["update_chicken_strategy"]
-    bc = _mock_bot_client()
-    with (
-        patch("bot.tools.topchicken.bot_client", bc),
-        patch(
-            "bot.tools.topchicken.get_override",
-            AsyncMock(return_value={"active": False, "message": ""}),
-        ),
-    ):
-        out = await fn(
-            SimpleNamespace(),
-            rule_id="rule-test",
-            summary="compound early",
-            applies_when="season opening",
-            body="compound early, variance late",
-        )
-
-    data = bc.client.com.atproto.repo.put_record.call_args.kwargs["data"]
-    assert data["repo"] == "did:plc:phi"
-    assert data["collection"] == "io.zzstoatzz.phi.strategy"
-    assert data["rkey"] == "rule-test"
-    assert data["record"]["body"] == "compound early, variance late"
-    assert "updated" in out
-
-
 async def test_leaderboard_does_not_inject_full_doctrine():
     fn = _register()["check_top_chicken"]
     board = {

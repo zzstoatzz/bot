@@ -1,5 +1,13 @@
 # changelog
 
+## 2026-12-29 — use reviewed PDSX records for profile, voice and strategy
+
+A second profile writer duplicated the judge and left field limits uneven.
+The scheduled bio refresh, permanent personality revisions, expiring personas
+and individual strategy rules now share the PDSX review path. Skills teach
+the shapes. The guard owns timestamps, validation, authorization and review.
+Temporary voices also stop rendering at expiry even within the cache window.
+
 ## 2026-12-29 — reserve consent, follows and orders
 
 Generic record writes could sidestep the owner checks for follows and mention consent or the wallet and fill checks for orders. Reserve those changes for the existing trusted tools. Keep unfollow available through an owner-authorized, reviewed deletion.

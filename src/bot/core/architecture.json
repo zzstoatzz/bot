@@ -396,7 +396,7 @@
       "lane": 3,
       "row": 2,
       "summary": "Bluesky, blog, profile, comments",
-      "details": "Native post preflights each emitted thread part before publishing any. Blog and bio have native gates; the MCP guard blocks known raw feed-write bypasses and checks repository prose. Arbitrary external workflows are not proved impossible bypasses.",
+      "details": "Post review covers the whole thread before dispatch. The blog tool checks publication and revisions. The MCP guard reviews feed actions, profile patches, personality, persona, strategy, library changes and repository prose.",
       "sources": [
         {
           "path": "src/bot/tools/posting.py",

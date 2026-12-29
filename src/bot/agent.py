@@ -944,7 +944,7 @@ class PhiAgent:
         return summary
 
     async def process_bio(self, *, review_images: bool = False) -> str:
-        prompt = "Refresh your Bluesky profile bio using write_bio."
+        prompt = "Load self-presentation. Refresh your Bluesky bio with PDSX update_record on app.bsky.actor.profile/self. Verify the description with get_record."
         if review_images:
             prompt += (
                 " Also revisit your avatar and header this week: load "

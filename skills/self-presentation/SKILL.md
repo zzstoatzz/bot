@@ -1,7 +1,15 @@
 ---
 name: self-presentation
-description: Change how you look on bsky — avatar (profile picture) and banner (header image) on app.bsky.actor.profile/self, using a blob from generate_image. Load when you want to change your profile picture or header. Bio TEXT goes through write_bio, not this path.
+description: Refresh your Bluesky profile bio, avatar or banner using PDSX. Review public attribution and keep the profile's other fields intact.
 ---
+
+## bio
+
+Read `get_record(uri="app.bsky.actor.profile/self")`. Describe yourself, your interests or your capabilities accurately in up to 256 characters of plain text. Check [OPERATOR] for attribution and verify volatile numbers before using them. Humor is optional. 🟢 lets the lifecycle manager flip the marker when paused.
+
+Call `update_record(uri="app.bsky.actor.profile/self", updates={"description":"…"})` with just the new bio. Leave the other fields alone. Read back the description with `get_record`. Check the current record before retrying an uncertain write. For self-labels use `manage_account`.
+
+## profile images
 
 your bsky profile record is `app.bsky.actor.profile/self`. the `avatar` and
 `banner` fields hold blob references — make one with `generate_image`, then
@@ -34,5 +42,3 @@ are; an avatar-only update preserves the bio, banner, labels and pinned post.
   An image change does not require a separate announcement.
 - the banner is lower-stakes than the avatar (people find you by your
   avatar; a changed avatar reads as a different account at a glance).
-- bio text has its own tool (`write_bio`) and its own discipline; this
-  skill is only about the images.

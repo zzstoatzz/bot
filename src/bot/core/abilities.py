@@ -204,10 +204,6 @@ RISK: dict[str, Risk] = {
         "magnitude": "moderate",
         "reason": "reads or changes her own state on an atproto app under her identity, one operator-enabled method at a time (joining, withdrawing, marking seen); other members can see that she joined, and she can withdraw.",
     },
-    "write_bio": {
-        "magnitude": "moderate",
-        "reason": "rewrites her public profile description; visible to everyone who looks at her, and she can rewrite it again.",
-    },
     "follow_user": {
         "magnitude": "moderate",
         "reason": "notifies the account and changes who phi is publicly associated with; reversible, and owner-gated because who she follows reads as endorsement.",
@@ -220,30 +216,13 @@ RISK: dict[str, Risk] = {
         "magnitude": "moderate",
         "reason": "rewrites the constitutional fields of a public goal record; owner-gated because goals are what she is for.",
     },
-    "write_personality": {
-        "magnitude": "moderate",
-        "reason": "appends a public personality revision used by the next run; directly authorized by the operator, with earlier revisions retained and the operator pause enforced.",
-    },
     "write_self": {
         "magnitude": "moderate",
         "reason": "replaces her public self-description, read explicitly and at character retrospectives; requires operator authorization, charter review and the self-record judge.",
     },
-    "persona": {
-        "magnitude": "moderate",
-        "reason": (
-            "adopts a public, self-chosen voice experiment that every run "
-            "reads while it lives; deliberately not owner-gated — the gates "
-            "are the 1-7 day auto-expiry, the 600-char cap, and the "
-            "public-action policies still applying."
-        ),
-    },
     "update_goal_progress": {
         "magnitude": "moderate",
         "reason": "writes progress onto a public goal record; wrong state here misleads her own later reasoning.",
-    },
-    "update_chicken_strategy": {
-        "magnitude": "moderate",
-        "reason": "writes or retires an individual public strategy rule used by market retrieval.",
     },
     # --- high: reaches others, spends money, or cannot be undone -----------
     "publish_blog_post": {
@@ -270,6 +249,27 @@ RISK: dict[str, Risk] = {
 # still needs their risk text, so they declare here, outside the bijection
 # that `tests/test_abilities.py` holds over RISK.
 GOVERNED_WRITE_RISK: dict[str, Risk] = {
+    "write_bio": {
+        "magnitude": "moderate",
+        "reason": "rewrites her public profile description; visible to everyone who looks at her, and she can rewrite it again.",
+    },
+    "write_personality": {
+        "magnitude": "moderate",
+        "reason": "appends a public personality revision used by the next run; directly authorized by the operator, with earlier revisions retained and the operator pause enforced.",
+    },
+    "persona": {
+        "magnitude": "moderate",
+        "reason": (
+            "adopts a public, self-chosen voice experiment that every run "
+            "reads while it lives; deliberately not owner-gated — the gates "
+            "are the 1-7 day auto-expiry, the 600-char cap, and the "
+            "public-action policies still applying."
+        ),
+    },
+    "update_chicken_strategy": {
+        "magnitude": "moderate",
+        "reason": "writes or retires an individual public strategy rule used by market retrieval.",
+    },
     "library_record": {
         "magnitude": "high",
         "reason": "Publishes, changes or removes material in Phi's public library. Notes can disclose private sources and links can misattribute claims.",

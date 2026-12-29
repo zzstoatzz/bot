@@ -495,7 +495,16 @@ async def test_public_judge_sees_private_origin(tmp_path):
         policy.private_conversation.reset(token)
 
 
-@pytest.mark.parametrize("tool", ["delete_record", "library_record"])
+@pytest.mark.parametrize(
+    "tool",
+    [
+        "delete_record",
+        "library_record",
+        "write_personality",
+        "persona",
+        "update_chicken_strategy",
+    ],
+)
 async def test_record_judge_sees_the_private_conversation_that_asked_for_it(
     tmp_path, tool
 ):

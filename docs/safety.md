@@ -24,7 +24,8 @@ communication fails closed when the judge is unavailable. Factual integrity and 
 | PDSX create_record for app.bsky.feed.post | Verified targets, contact authority, mention consent, mute checks, prior coverage, whole split preview, policy judge and operator override |
 | PDSX update_record for app.bsky.feed.post | One plain-text correction to a single Bluesky post created this run. Recheck owner, original version, five-minute window, reply contact, judge, mute and override. Conditional write, public history and AppView confirmation. Raw updates remain blocked. |
 | `publish_blog_post` | Operator override, policy judge with received context, document validation and duplicate-title check; revisions require the read CID |
-| `write_bio` | Operator override and factual profile policy review |
+| PDSX profile patch | Own self record, allowed fields, 256-character bio limit and public profile review. Labels go through manage_account. |
+| PDSX personality, persona and strategy | Independent review of the change, append-only personality history, bounded server-stamped persona lifetime, stable strategy rule keys and retirement. |
 | PDSX like/repost creation | Verified target, own-post refusal, policy review and current thread mute check; subject CID is completed by the guard |
 | PDSX feed-record deletion | Own-record verification, policy review and operator override; deletion fails closed when judgment is unavailable |
 | Other-app post/reaction/profile records | `core/app_records.py` maps supported shapes to the corresponding public-action checks |
@@ -53,7 +54,7 @@ returns a refusal. The write does not run when the reviewer is unavailable.
 | Write | Handling |
 |---|---|
 | `reply_operator_dm`, `react_operator_dm`, `report_operator` | Not reviewed against material the operator may read; the operator is the only reader |
-| Governed posts, `publish_blog_post`, `write_bio`, repository prose, record deletion | Their own policy gate handles the conversation as authorization evidence. Other private sources still receive export review |
+| Governed posts, `publish_blog_post`, public profile changes, repository prose, record deletion | Their own policy gate handles the conversation as authorization evidence. Other private sources still receive export review |
 | `save_memory` | Declines in a private run: the atlas publishes note openings |
 | Every other native write and MCP mutation | Export review |
 
@@ -85,16 +86,16 @@ state. Before any successful fetch, unavailable state is treated as inactive;
 this is a deliberate availability tradeoff, not fail-closed boot behavior.
 An active override supplies a context banner and the operator's refusal message.
 
-All MCP mutations and the native publication, personality, workflow, trading and
+All MCP mutations and the native publication, workflow, trading and
 private-delivery routes check this control. It also prevents dispatch of operator
-DM runs. Native goal, SELF, persona, follow, profile-label and mention-consent
+DM runs. Native goal, SELF, follow, profile-label and mention-consent
 writes observe the same override; their existing owner and validation contracts
 still apply when it is off. Reads, SELF's initial review, private memory and
 private thread mutes remain available. Runtime pause and `VOICE_RESET` separately
 prevent normal run dispatch. Do not describe safe mode as preserving an outbound
 PDS-note or DM escape channel: those delivery routes are gated. The operator's
 pause/resume and application lifecycle separately flip the existing bio status
-marker through `ProfileManager`; this is not the agent's `write_bio` tool.
+marker through `ProfileManager`. Agent-authored bio changes use PDSX.
 
 The July 25 generalized MCP guard closed gaps in Semble/Tangled mutations and
 raw deletes. September 5 (`6867786`) added the native blog override check. The
