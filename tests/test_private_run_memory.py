@@ -63,7 +63,7 @@ async def test_notebook_renders_and_the_discovery_pool_does_not(
     private_run, monkeypatch
 ):
     blocks, ctx, _memory = private_run
-    read = Mock(return_value="[NOTEBOOK] Previous public work.")
+    read = AsyncMock(return_value="[NOTEBOOK] Previous public work.")
     monkeypatch.setattr(agent_module, "orientation", read)
     pool = AsyncMock(return_value="[DISCOVERY POOL]")
     monkeypatch.setattr(agent_module, "get_discovery_pool_block", pool)

@@ -1,5 +1,21 @@
 # changelog
 
+## 2026-12-29 — keep the notebook on lore
+
+Phi's private notebook moves from SQLite on heavypad to her own PDS, as
+[lore](https://lore.waow.tech) memory files in a permissioned space
+(`tech.waow.lore.memory`, key `notebook`). The operator is a read-only
+member, so lore can show him the pages; nobody else can read them. Every
+write adds a `tech.waow.lore.revision` record in the same commit, and the
+atomic create refuses a lost race the way the SQLite transaction did.
+
+Nothing is written to the SQLite pages any more. A page that is only there
+still reads, marked `old notebook`; the first write moves its whole history
+to lore with the original revision numbers and dates, so the revision Phi
+read stays the one she names. The index, the weekly ledger and people pages
+move at startup. If her PDS is unreachable, notebook reads and writes say so
+and nothing is queued. The tools, limits and page names are unchanged.
+
 ## 2026-12-28 — private reactions can stand on their own
 
 An emoji can acknowledge a message without calling for another one. Phi

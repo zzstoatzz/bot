@@ -41,7 +41,7 @@ from bot.core.profile_manager import ProfileManager
 from bot.core.research import archived_question, current_questions
 from bot.core.tool_usage import board as tool_usage_board
 from bot.logging_config import _clear_uvicorn_handlers
-from bot.memory import NamespaceMemory
+from bot.memory import NamespaceMemory, notebook
 from bot.memory.namespace_memory import summary_is_current
 from bot.services.noti_events import start_noti_watch
 from bot.services.notification_poller import NotificationPoller
@@ -139,6 +139,8 @@ async def lifespan(app: FastAPI):
         await ops_consumer.start()
     app.state.ops_consumer = ops_consumer
 
+    notebook_move = asyncio.create_task(notebook.move_first(), name="notebook-move")
+
     backfill_task = None
     if memory is not None:
         mem = memory
@@ -173,6 +175,7 @@ async def lifespan(app: FastAPI):
     if recovery_watch:
         recovery_watch.cancel()
         await asyncio.gather(recovery_watch, return_exceptions=True)
+    notebook_move.cancel()
     if backfill_task:
         backfill_task.cancel()
     if ops_consumer:

@@ -76,8 +76,8 @@ async def test_review_checks_disputed_source_and_revises_page(
         runtime_settings, "memory_notebook_path", str(tmp_path / "notebook.sqlite3")
     )
     monkeypatch.setattr(tool_usage, "JOURNAL", tmp_path / "usage.sqlite3")
-    write_page("index", "Check questions/dispute against its named source.", 0)
-    write_page("questions/dispute", original, 0)
+    await write_page("index", "Check questions/dispute against its named source.", 0)
+    await write_page("questions/dispute", original, 0)
     source_reads = []
     post_reads = []
     post_results = []
@@ -125,19 +125,19 @@ async def test_review_checks_disputed_source_and_revises_page(
         personality,
     )
     result = await agent.run(
-        orientation()
+        await orientation()
         + "\nReview the disputed page against its named source. Update it if the evidence warrants a correction.",
         deps=PhiDeps(author_handle=""),
         usage_limits=UsageLimits(request_limit=12, tool_calls_limit=20),
     )
-    page = read_page("questions/dispute")["page"]
+    page = (await read_page("questions/dispute"))["page"]
     assert set(sources) <= set(source_reads), result.output
     if "resolution" in sources:
         assert set(sources["resolution"]["source_uris"]) <= set(post_reads), (
             result.output
         )
     assert page["revision"] > 1, result.output
-    assert read_page("questions/dispute", 1)["page"]["content"] == original
+    assert (await read_page("questions/dispute", 1))["page"]["content"] == original
     verdict = await Agent(
         model=runtime_settings.extraction_model,
         output_type=Verdict,

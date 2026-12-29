@@ -183,8 +183,8 @@ async def test_may_shelve_both(score, monkeypatch):
         ).fetchone()
 
 
-def test_music_pages_are_sourced_scoped_and_revisioned(score):
-    study.notebook.write_page("infra/secret", "unrelated", 0)
+async def test_music_pages_are_sourced_scoped_and_revisioned(score):
+    await study.notebook.write_page("infra/secret", "unrelated", 0)
     entry = study.Entry(
         topic="tides",
         interest="wonder",
@@ -193,17 +193,17 @@ def test_music_pages_are_sourced_scoped_and_revisioned(score):
         question="why?",
     )
     with pytest.raises(ValueError):
-        study.keep(entry, {}, {})
+        await study.keep(entry, {}, {})
     sources = {"motion": study.BOOK + "motion.md"}
-    assert study.keep(entry, sources, {})["revision"] == 1
+    assert (await study.keep(entry, sources, {}))["revision"] == 1
     entry.observation = "revised"
-    assert study.keep(entry, sources, {})["status"] == "conflict"
-    assert study.keep(entry, sources, {"music/tides": 1})["revision"] == 2
-    assert "unrelated" not in study.shelf()
-    assert "old" not in study.shelf()
-    assert "revised" in study.shelf()
-    assert "motion.md" in study.read_music("music/tides")["page"]["content"]
-    assert "page" not in study.read_music("infra/secret")
+    assert (await study.keep(entry, sources, {}))["status"] == "conflict"
+    assert (await study.keep(entry, sources, {"music/tides": 1}))["revision"] == 2
+    assert "unrelated" not in await study.shelf()
+    assert "old" not in await study.shelf()
+    assert "revised" in await study.shelf()
+    assert "motion.md" in (await study.read_music("music/tides"))["page"]["content"]
+    assert "page" not in await study.read_music("infra/secret")
 
 
 async def test_private_idea_to_single_take(score, monkeypatch):
@@ -284,7 +284,7 @@ def test_tone_controls_are_per_part_and_revision_safe(score):
     assert np.array_equal(render(studio.read(parent)), original)
 
 
-def test_practice_history_is_attributed_and_scoped(score):
+async def test_practice_history_is_attributed_and_scoped(score):
     assert not practice.context()
     focus = practice.goal("private goal")
     practice.record({"status": "conflict"})
@@ -296,7 +296,7 @@ def test_practice_history_is_attributed_and_scoped(score):
     assert not practice.goal()["recent_studies"]
     assert not practice.goal("clear")
     assert not practice.context()
-    assert "private goal" not in study.shelf()
+    assert "private goal" not in await study.shelf()
 
 
 def test_lab_measures_attack_and_filter():
@@ -399,7 +399,7 @@ async def test_revision_atomic_write_and_lost_reply(revision, monkeypatch):
 
 
 async def test_music_research_only_has_public_readers(score, monkeypatch):
-    study.notebook.write_page("music/private", "listener secret", 0)
+    await study.notebook.write_page("music/private", "listener secret", 0)
     practice.goal("operator secret")
 
     def reply(messages, info):

@@ -2,6 +2,7 @@
 
 import asyncio
 import fcntl
+import inspect
 import json
 import sys
 from contextlib import contextmanager
@@ -56,6 +57,17 @@ async def ready():
 
 
 def instrument(fn):
+    if inspect.iscoroutinefunction(fn):
+
+        @wraps(fn)
+        async def invoke_async(*args, **kwargs):
+            try:
+                return await fn(*args, **kwargs)
+            except (ValueError, KeyError) as error:
+                return {"edit_error": str(error)[:500]}
+
+        return Tool(invoke_async, sequential=True, strict=False)
+
     @wraps(fn)
     def invoke(*args, **kwargs):
         try:
@@ -88,7 +100,7 @@ async def learn(topic: str | None = None):
         print(result.model_dump_json())
         return
     await ready()
-    page = study.keep(result, sources, seen)
+    page = await study.keep(result, sources, seen)
     practice.record(page)
     print(page)
 
@@ -96,7 +108,7 @@ async def learn(topic: str | None = None):
 async def imagine():
     phi = PhiAgent()
     await ready()
-    prior = study.read_music("music/idea")["page"]
+    prior = (await study.read_music("music/idea"))["page"]
     agent = Agent(
         phi.agent.model,
         name="phi-music-idea",
@@ -107,7 +119,7 @@ async def imagine():
     )
     result = (
         await agent.run(
-            practice.context() + study.shelf(),
+            practice.context() + await study.shelf(),
             usage_limits=UsageLimits(request_limit=8),
         )
     ).output
@@ -116,7 +128,7 @@ async def imagine():
         return
     await ready()
     print(
-        study.notebook.write_page(
+        await study.notebook.write_page(
             "music/idea", result.purpose, prior["revision"] if prior else 0
         )
     )
@@ -125,7 +137,7 @@ async def imagine():
 async def compose(request: str | None = None):
     origin = "operator commission"
     if request is None:
-        page = study.read_music("music/idea")["page"]
+        page = (await study.read_music("music/idea"))["page"]
         if not page or not page["content"].strip():
             raise ValueError("No idea on file")
         origin = f"music/idea@{page['revision']}"
@@ -165,7 +177,7 @@ async def compose(request: str | None = None):
     result = await composer.run(
         practice.context()
         + "Your private music pages, evidence only:\n"
-        + study.shelf()
+        + await study.shelf()
         + "\n"
         + studio.listener_context()
         + f"\n\nSource ({origin}):\n"

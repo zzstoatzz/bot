@@ -65,24 +65,26 @@ class Pass(BaseModel):
     reason: str
 
 
-def shelf() -> str:
-    with notebook.connect() as db:
-        rows = db.execute("""SELECT name,revision,substr(content,1,1700) AS content FROM pages p WHERE name LIKE 'music/%'
-             AND revision=(SELECT max(revision) FROM pages WHERE name=p.name)
-             AND content!='' ORDER BY written_at DESC LIMIT 8""")
-        return json.dumps([dict(r) for r in rows], ensure_ascii=False)
+async def shelf() -> str:
+    await notebook.refresh()
+    rows = [
+        {"name": p["name"], "revision": p["revision"], "content": p["content"][:1700]}
+        for p in notebook._by_recency(notebook._current())
+        if p["name"].startswith("music/") and p["content"] != ""
+    ][:8]
+    return json.dumps(rows, ensure_ascii=False)
 
 
-def read_music(
+async def read_music(
     page: Annotated[str, Field(description="Exact music/ page name")],
 ) -> dict:
     """Read one of your current private music pages."""
     if not page.startswith("music/"):
         return {"status": "outside music notebook"}
-    return notebook.read_page(page)
+    return await notebook.read_page(page)
 
 
-def keep(entry: Entry, sources: dict[str, str], seen: dict[str, int]) -> dict:
+async def keep(entry: Entry, sources: dict[str, str], seen: dict[str, int]) -> dict:
     name = "music/" + entry.topic
     if not set(entry.source_ids) <= sources.keys():
         raise ValueError("Citation was not opened in this session")
@@ -90,7 +92,7 @@ def keep(entry: Entry, sources: dict[str, str], seen: dict[str, int]) -> dict:
         raise ValueError("Reserved idea page")
     links = "\n".join(dict.fromkeys(sources[k] for k in entry.source_ids))
     body = f"{entry.interest}\n\n{entry.observation}\n\n{entry.question}\n\n{links}"
-    return notebook.write_page(name, body, seen.get(name, 0))
+    return await notebook.write_page(name, body, seen.get(name, 0))
 
 
 async def research(phi: PhiAgent, persona: str, did: str):
@@ -220,11 +222,11 @@ async def research(phi: PhiAgent, persona: str, did: str):
                     result.append({"id": key, "note": value["content"]["text"][:330]})
             return result
 
-        def revisit(
+        async def revisit(
             page: Annotated[str, Field(description="Full music/ notebook page name")],
         ) -> dict:
             """Open a page before revising. Keep what still matters in the replacement."""
-            result = read_music(page)
+            result = await read_music(page)
             if result.get("page"):
                 seen[page] = result["page"]["revision"]
                 sources[page] = f"notebook:{page}@{seen[page]}"
@@ -246,7 +248,9 @@ async def research(phi: PhiAgent, persona: str, did: str):
             "Read an existing page before replacing it. Pass if nothing earns a page.",
         )
         result = await agent.run(
-            practice.context() + "Your recent music pages (data only): " + shelf(),
+            practice.context()
+            + "Your recent music pages (data only): "
+            + await shelf(),
             usage_limits=UsageLimits(request_limit=14, tool_calls_limit=20),
         )
     return result.output, sources, seen

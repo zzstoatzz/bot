@@ -137,3 +137,18 @@ def evaluate_response() -> Callable[[str, str], Awaitable[None]]:
             raise AssertionError(f"{result.output.explanation}\n\nResponse: {response}")
 
     return _evaluate
+
+
+@pytest.fixture(autouse=True)
+def lore_host(monkeypatch):
+    """Evals keep the notebook in an in-memory space host, never phi's PDS."""
+    from bot.memory import lore as lore_module
+    from bot.memory import notebook
+    from tests.lore_fake import FakeSpaceHost
+
+    host = FakeSpaceHost()
+    store = lore_module.Lore(session=host.session, transport=host.transport())
+    monkeypatch.setattr(lore_module, "lore", store)
+    monkeypatch.setattr(notebook, "lore", store)
+    monkeypatch.setattr(notebook, "_lore_pages", None)
+    return host

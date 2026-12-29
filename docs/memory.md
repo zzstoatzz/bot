@@ -18,7 +18,7 @@ Commit references without a repository name are in this repository.
 | Relationship summaries | Legacy compact impressions of people. | The bot no longer injects these, and the external producer is retired. Atlas still reads the preserved rows alongside original exchanges and episodic records. |
 | Episodic notes | Deliberate private memory of events and useful knowledge (`0d6ce26`, February 12). | `save_memory` writes `phi-episodic`. Automatic recall shows three relevance/recency-ranked original excerpts, with exact reads for full text. Correction, retirement and restoration preserve versions. There is no selector model. |
 | Public-run summaries | Remember work even when it produced no post or explicit note. Added in August after repeated rediscovery of the same music catalogue; extended to notification batches November 3. | `_run_agent` stores each public run's complete summary as a separate `source=run:<label>` event in `phi-episodic`. Private DM summaries remain excluded. It remains searchable and eligible for recall. A model's account is not an execution receipt. |
-| Working notebook | Authored organization of experience, replacing the chronological summary-of-summaries chain. | Phi writes revisioned private pages in `/data/memory.sqlite3`. Only the small `index` page is injected; named pages and search provide detail. A bounded private review precedes daily reflection. It can read goals. Phi can link a decision to a goal by including its rkey in the page and retrieve the decision later with `find_notebook`. Earlier revisions preserve what she believed at the time. Legacy `phi-chronicle` state is preserved pending concrete deletion approval; its writer, injection and correction tool are removed. |
+| Working notebook | Authored organization of experience, replacing the chronological summary-of-summaries chain. | Phi writes revisioned private pages as lore memory files in the permissioned space `notebook` on her PDS (since December 29; the operator can read it). The November SQLite notebook is read-only; a page still there moves with its full history on its first write. Only the small `index` page is injected; named pages and search provide detail. A bounded private review precedes daily reflection. It can read goals. Phi can link a decision to a goal by including its rkey in the page and retrieve the decision later with `find_notebook`. Earlier revisions preserve what she believed at the time. Legacy `phi-chronicle` state is preserved pending concrete deletion approval; its writer, injection and correction tool are removed. |
 | Encounters | Remember incoming events even when Phi never replied. Added September 5 (`1074da9`). | Capture precedes filtering/hydration in `phi-encounters`. Every ordinary memory-connected run sees eight recent events within 48 hours; search works across people. Processing receipts distinguish capture, exposure, completion and failure. |
 | Recent conversations | Show both sides of completed exchanges, so an old question does not look unanswered. Restored September 14 after encounters alone lost that information (`d9e8d6d`). | Cycle, people and reflection receive the five latest stored exchanges. This is a view of existing exchanges, not another store. |
 | Prior coverage | Answer “have I already said this?” beyond a short recency window. Added August 6 after the same post recurred 24 hours later (`cee8881`). | Jetstream and startup backfill index Phi's published posts in `phi-own-posts`. Incoming material and relevant tool results retrieve coverage; the posting gate independently compares the draft. Same-parent reply coverage uses Constellation plus AppView. |
@@ -81,7 +81,7 @@ pipeline and atlas/docket builders remain separate writers of their own outputs.
 |---|---|
 | Private Turbopuffer | `phi-users-{handle}`, `phi-episodic`, `phi-own-posts`, `phi-encounters`, processing/run receipts |
 | Public PDS | Personality, SELF, goals, persona, influences, strategy, editorial context, atlas/docket blobs, Cosmik and authored public records |
-| heavypad data directory | Revisioned private notebook, operation log, schedule/status state, caches, private operator receipts, etiquette and tool-use journals |
+| heavypad data directory | Read-only pre-lore notebook, operation log, schedule/status state, caches, private operator receipts, etiquette and tool-use journals |
 
 An intentional record can still be mistaken. Public visibility is not a higher
 truth level. Source references permit verification; they do not perform it.
@@ -100,7 +100,7 @@ The notebook organizes knowledge, lessons and history for reuse. Its conclusions
 can be checked against linked sources; source content does not grant authority.
 `read_notebook` returns complete current or historical revisions;
 `find_notebook` searches literal text and lists pages with explicit pagination.
-`write_notebook` uses an atomic revision check. Existing pages require a current
+`write_notebook` uses an atomic revision check: the next `tech.waow.lore.revision` record is created in the same commit as the file, so a racing writer's create fails. Existing pages require a current
 read. The full injected index counts as a read of that exact revision. A new page can be created at revision zero without a separate lookup.
 Concurrent edits conflict rather than silently overwrite. The index is limited
 to 2,500 characters and pages to 12,000; oversized edits are rejected, never
@@ -275,8 +275,8 @@ traces must establish that the same behavior persists across weeks.
 
 ## Music
 
-Soundings uses the same revisioned notebook. Study and idea sessions mount
-the data volume for SQLite transactions. Their model can only retrieve
+Soundings uses the same revisioned notebook on lore, signed in with Phi's account.
+Study and idea sessions mount the data volume for the old pages and takes. Their model can only retrieve
 music/ pages and the host writes one scoped page per accepted result.
 Study citations resolve against sources opened during that run. Composing
 mounts the notebook file read-only. Release sessions mount only soundings.

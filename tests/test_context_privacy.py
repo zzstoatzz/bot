@@ -138,20 +138,20 @@ async def test_preview_does_not_count_as_real_usage(monkeypatch):
     assert "private-sentinel" not in str(cp.status())
 
 
-def test_page_names_only_in_private_report(tmp_path, monkeypatch):
+async def test_page_names_only_in_private_report(tmp_path, monkeypatch):
     from bot.core import context_pipeline as cp
     from bot.memory import notebook
 
     monkeypatch.setattr(main.settings, "memory_notebook_path", str(tmp_path / "pages"))
     link = "at://did:plc:example/app.bsky.feed.post/abc123"
     monkeypatch.setattr(cp, "references", {"discovery_pool": {link}})
-    notebook.write_page("private/reference", link, 0)
+    await notebook.write_page("private/reference", link, 0)
     assert cp.private_report()["cited_pages"] == {
         "discovery_pool": ["private/reference"]
     }
     assert "private/reference" not in str(cp.status())
     assert link not in str(cp.public_map())
-    notebook.write_page("private/reference", "revised", 1)
+    await notebook.write_page("private/reference", "revised", 1)
     assert cp.private_report()["cited_pages"] == {"discovery_pool": []}
 
 

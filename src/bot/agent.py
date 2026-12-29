@@ -610,7 +610,7 @@ class PhiAgent:
         @_run_scoped
         async def inject_notebook(ctx: RunContext[PhiDeps]) -> str:
             """[NOTEBOOK] — orientation and current pages citing a returning source."""
-            index = await asyncio.to_thread(orientation, ctx.deps.run_cache)
+            index = await orientation(ctx.deps.run_cache)
             cue = await asyncio.to_thread(source_cue, notification_recall(ctx.deps))
             return f"{index}\n{cue}" if cue else index
 

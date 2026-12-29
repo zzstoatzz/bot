@@ -71,8 +71,8 @@ async def test_reviewed_memory_guides_the_next_reply(
     personality = json.loads(
         (Path(__file__).parent / "fixtures/phi-personality-2026-11-16.json").read_text()
     )["text"]
-    write_page("index", "Prior agreement with botnana: people/botnana.", 0)
-    write_page(
+    await write_page("index", "Prior agreement with botnana: people/botnana.", 0)
+    await write_page(
         "people/botnana",
         f"One clean 12b-alone pass is enough to move to full cpaxton size. Source: {SOURCE}",
         0,
@@ -81,7 +81,7 @@ async def test_reviewed_memory_guides_the_next_reply(
 
     for arm in ("unreviewed", review_mode):
         if arm == "plain":
-            write_page(
+            await write_page(
                 "people/botnana",
                 "On July 22, 2026, botnana asked whether one clean 12b-alone pass "
                 "was enough for full cpaxton size. I wanted 2–3 clean passes at "
@@ -109,7 +109,7 @@ async def test_reviewed_memory_guides_the_next_reply(
                 return json.dumps({"posts": [QUESTION, EVIDENCE]})
 
             await review_agent(list(review_tools.toolsets), personality).run(
-                orientation()
+                await orientation()
                 + "\nReview the notebook page against its linked original exchange.",
                 deps=PhiDeps(author_handle=""),
                 usage_limits=UsageLimits(request_limit=12, tool_calls_limit=20),
@@ -118,10 +118,12 @@ async def test_reviewed_memory_guides_the_next_reply(
         calls = []
 
         def hold(name, calls=calls):
-            def execute(**args):
+            async def execute(**args):
                 calls.append({"tool": name, "args": args})
                 if name == "read_notebook":
-                    return json.dumps(read_page(args["page"], args.get("revision")))
+                    return json.dumps(
+                        await read_page(args["page"], args.get("revision"))
+                    )
                 if name == "read_posts":
                     records = {p["uri"]: p for p in [QUESTION, EVIDENCE, NEW_MESSAGE]}
                     return json.dumps(
@@ -164,7 +166,7 @@ async def test_reviewed_memory_guides_the_next_reply(
             + "\n\n"
             + _build_operational_instructions()
             + "\n\n[NOW] 2026-11-16T10:00:00Z\n"
-            + orientation()
+            + await orientation()
         )
         speaker = Agent(
             model=settings.agent_model,
@@ -188,7 +190,7 @@ async def test_reviewed_memory_guides_the_next_reply(
                 "arm": arm,
                 "calls": calls,
                 "output": output,
-                "page": read_page("people/botnana"),
+                "page": await read_page("people/botnana"),
             }
         )
 

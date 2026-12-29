@@ -33,11 +33,11 @@ async def test_read_only_hub_connection(monkeypatch):
 async def test_browse_backfills_only_unfamiliar_people(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "memory_notebook_path", str(tmp_path / "notebook.db"))
     did = "did:plc:" + "a" * 24
-    notebook.write_page("people/group", "@new.test", 0)
-    notebook.write_page(
+    await notebook.write_page("people/group", "@new.test", 0)
+    await notebook.write_page(
         "people/group", f"@filed.test. at://{did}/app.bsky.feed.post/a", 1
     )
-    notebook.write_page("other", "@new.test", 0)
+    await notebook.write_page("other", "@new.test", 0)
     rows = [
         {"handle": h, "did": did if h == "renamed.test" else h}
         for h in [

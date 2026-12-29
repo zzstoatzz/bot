@@ -230,7 +230,7 @@ async def test_web_read_reopens_notes_outside_the_source_text(monkeypatch, tmp_p
         search.settings, "memory_notebook_path", str(tmp_path / "notes.db")
     )
     url = "https://example.org/issue/60"
-    write_page("protocol/notes", url, 0)
+    await write_page("protocol/notes", url, 0)
     tool = reader(
         monkeypatch,
         lambda req: httpx.Response(

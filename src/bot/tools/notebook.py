@@ -1,6 +1,5 @@
 """Read and revise the private working notebook."""
 
-import asyncio
 import json
 from typing import Annotated
 
@@ -27,12 +26,13 @@ def register(agent):
         Pages are your own revisable accounts. Their source links let you check
         them. A recorded conclusion is not evidence that an action succeeded.
         """
-        result = await asyncio.to_thread(read_page, page, revision)
+        result = await read_page(page, revision)
         if revision is None:
-            current = result["page"]
-            ctx.deps.run_cache[f"notebook:{page}"] = str(
-                current["revision"] if current else 0
-            )
+            current = result.get("page")
+            if result["status"] != "unavailable":
+                ctx.deps.run_cache[f"notebook:{page}"] = str(
+                    current["revision"] if current else 0
+                )
         return json.dumps(result, ensure_ascii=False)
 
     @agent.tool
@@ -53,9 +53,7 @@ def register(agent):
         Results are a paginated directory with short excerpts, not complete pages.
         Older revisions remain available by name and revision.
         """
-        return json.dumps(
-            await asyncio.to_thread(find_pages, query, after), ensure_ascii=False
-        )
+        return json.dumps(await find_pages(query, after), ensure_ascii=False)
 
     @agent.tool
     async def write_notebook(
@@ -94,9 +92,7 @@ def register(agent):
         ):
             return "Read this page's current version with read_notebook before writing it. Nothing written."
         try:
-            result = await asyncio.to_thread(
-                write_page, page, content, expected_revision
-            )
+            result = await write_page(page, content, expected_revision)
         except ValueError as error:
             return str(error)
         if result["status"] == "ok":

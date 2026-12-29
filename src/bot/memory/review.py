@@ -89,7 +89,7 @@ async def review(
     recent = [row.model_dump(exclude={"vector"}) for row in response.rows or []]
     deps = PhiDeps(author_handle="", memory=memory)
     prompt = (
-        await asyncio.to_thread(orientation, deps.run_cache)
+        await orientation(deps.run_cache)
         + "\n\nRecent stored accounts, newest first (at most 20; not an exhaustive "
         "history). Use these as leads and search or read their sources as needed:\n"
         + json.dumps(recent, ensure_ascii=False)
