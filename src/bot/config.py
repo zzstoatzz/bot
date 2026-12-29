@@ -246,6 +246,17 @@ class Settings(BaseSettings):
         ),
     )
 
+    # The 3am thought slot becomes a speculation pass on these weekdays
+    # (Monday is 0). Twice a week gives enough dated claims in two months to
+    # compare against same-day random pairs; see core/speculation.py.
+    speculation_weekdays: list[int] = Field(
+        default=[2, 6],
+        description=(
+            "Weekdays (operator local, Monday=0) whose 3am thought slot carries "
+            "the [SPECULATION] block. Empty turns the pass off."
+        ),
+    )
+
     # External feeds phi can read
     saved_feeds: dict[str, str] = Field(
         default={

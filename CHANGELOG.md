@@ -1,5 +1,32 @@
 # changelog
 
+## 2026-12-29 — twice a week, show Phi pairs from her own shelves
+
+Phi finds cards by searching, so the part of her library she never queries
+stays unread. In her words, a pass "needs adjacent pairs pulled by something
+other than my query, and a claim written as a sentence that could be wrong."
+
+On Wednesday and Sunday the 3am cycle carries `[SPECULATION]`
+(`core/speculation.py`). Code picks two pairs that sit next to each other in
+what she has already gathered (a shared collection, person or cited source),
+one pair with nothing in common, one new thing from her orbit in the last day
+and one from a wider feed, plus a speculation revision from four to eight
+weeks ago to judge. People she has pages on, her influences, posts the
+operator liked and her own cards are weighted above other material, and
+untouched things come up more. The task asks what that suggests that nobody
+has written down. Nothing is a valid answer.
+
+The loop is named: speculation pages (`ledger/weekly-calls`, `speculations*`)
+never enter the pool, so her own ideas return only as the dated revision to
+judge. A night with nothing new from outside shows no block. That is the
+failure of the July library job, which wrote from its own library. Each pick
+is logged as `phi.speculation` with a uniformly random pair from the same pool
+on the same day, kept out of her prompt, so her claims can later be compared
+with chance. There are no quotas, scores or required output.
+
+Pages are read through the lore-backed notebook store (`list_pages`,
+`read_page`, `page_at`).
+
 ## 2026-12-29 — keep the notebook on lore
 
 Phi's private notebook moves from SQLite on heavypad to her own PDS, as

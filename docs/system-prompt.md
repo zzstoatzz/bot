@@ -79,6 +79,10 @@ known JSON blob. Their cockpit endpoints and underlying records remain available
   an unavailable index. Verify the original calls, check prior delivery and
   keep maintenance findings private. Only significant unresolved issues
   needing operator action warrant a `report_operator` DM.
+  On `speculation_weekdays` (Wednesday and Sunday by default) the 3am cycle
+  adds `[SPECULATION]` and asks whether what she has gathered suggests
+  something nobody has written down. The block is omitted, and the regular
+  task stands, when nothing new arrived in the last day.
 - **Alert:** event material seeds recall; a fresh workflow read distinguishes an
   old failure event from current workload recovery.
 - **Typeahead search:** one sentence names the change. The latest private messages

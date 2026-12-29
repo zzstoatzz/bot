@@ -31,6 +31,7 @@ from bot.core import (
     context_pipeline,
     operator_reports,
     ops_log,
+    speculation_sources,
 )
 from bot.core.alert_watch import render_alert_watch
 from bot.core.atproto_client import bot_client, get_identity_block
@@ -69,9 +70,11 @@ from bot.core.recent_operations import get_operations_block
 from bot.core.reply_coverage import encounter_replies
 from bot.core.self_record import get_self_block
 from bot.core.self_state import get_inventory_block, get_state_block
+from bot.core.speculation import speculation_block
 from bot.core.tool_usage import ToolUsage
 from bot.core.typeahead_health import typeahead_block, typeahead_task
 from bot.core.workflow_state import get_workflow_state_block
+from bot.memory import notebook
 from bot.memory.encounters import (
     ENCOUNTER_NAMESPACE,
     encounter_thread_states,
@@ -1136,6 +1139,29 @@ class PhiAgent:
             context_blocks=context_blocks,
         )
 
+    async def _speculation_block(self, slot: datetime) -> str:
+        now = slot.astimezone(UTC)
+        orbit: dict[str, speculation_sources.Source] = {
+            "liked": speculation_sources.liked
+        }
+        if self.memory:
+            orbit["encounters"] = speculation_sources.encounters(self.memory, now)
+        try:
+            return await speculation_block(
+                notebook,
+                now=now,
+                inside={
+                    "cards": lambda: speculation_sources.cards(bot_client),
+                    "influences": lambda: speculation_sources.influences(bot_client),
+                    "liked": speculation_sources.liked,
+                },
+                orbit=orbit,
+                wide={"for-you": speculation_sources.feed(bot_client)},
+            )
+        except Exception:
+            logger.exception("speculation block unavailable")
+            return ""
+
     async def process_cycle(self, *, slot: datetime | None = None) -> str:
         """One cognitive moment — phi assembles every signal she has and
         decides at most one thing to surface (or stays silent).
@@ -1172,6 +1198,18 @@ class PhiAgent:
 
         if slot is not None and slot.hour == 21:
             context_blocks.append(await evening_review(slot))
+
+        if (
+            slot is not None
+            and slot.hour == 3
+            and slot.weekday() in settings.speculation_weekdays
+            and (block := await self._speculation_block(slot))
+        ):
+            context_blocks.append(block)
+            task = (
+                "Look over what you've gathered and what's new. Is there something "
+                "it suggests that nobody has written down? Nothing is a fine answer."
+            )
 
         return await self._run_scheduled(
             name="cycle",
