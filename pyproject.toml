@@ -18,7 +18,6 @@ dependencies = [
     "pydantic-ai>=2.64",
     "pydantic-ai-skills>=2.1.1",
     "pydantic-settings",
-    "semble-api>=0.0.2",
     "slowapi>=0.1.9",
     "turbopuffer",
     "typesafe-sdk>=0.7.1",
