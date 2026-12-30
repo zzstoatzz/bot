@@ -1,5 +1,13 @@
 # changelog
 
+## 2026-12-30 — say where speculation claims are seen again
+
+The first speculation pass (12-30 03:00 Chicago) produced a tested claim with
+a falsifier, saved with `save_memory`. The look-back reads only speculation
+notebook pages, so that claim would never come back for judging. The block
+header now says claims go on `speculations/<topic>` beside
+`ledger/weekly-calls`, and that episodic notes are not shown again.
+
 ## 2026-12-29 — give goals a lifecycle and practices a schedule
 
 A stale market observation survived a fresh check because both lived in

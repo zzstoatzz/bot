@@ -222,7 +222,10 @@ def render(picks: Picks, now: datetime) -> str:
         "field; or ask whether a link would join two large parts of what you know "
         "rather than add to one. If others repeat an idea after you've posted it, "
         "that isn't support. A claim touching a person belongs on their page too. "
-        "A write that comes back not written didn't happen.]"
+        "Claims go on a notebook page beside ledger/weekly-calls, named "
+        "speculations/<topic>; that is where you'll be shown them again in four "
+        "to eight weeks, and episodic notes are not. A write that comes back not "
+        "written didn't happen.]"
     )
     lines = [header]
     if picks.adjacent:

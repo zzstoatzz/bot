@@ -114,6 +114,14 @@ def test_baseline_is_logged_not_shown():
     assert "baseline" not in text.lower()
 
 
+def test_header_says_where_claims_are_seen_again():
+    picks = sample([], [FRESH], [], now=NOW, rng=random.Random(0))
+    assert picks is not None
+    text = render(picks, NOW)
+    assert "speculations/<topic>" in text
+    assert speculation.is_speculation_page("speculations/absence")
+
+
 async def test_speculation_pages_stay_out_of_the_pool():
     store = Store(
         {
