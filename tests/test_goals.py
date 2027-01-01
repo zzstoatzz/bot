@@ -313,23 +313,21 @@ async def test_expiry_is_scope_and_review_is_not_expiry():
         {"expires_at": "2100-01-01T00:00:00Z"},
         {"expires_at": "2020-01-01"},
         {"kind": "practice", "expires_at": "2020-01-01T00:00:00Z"},
-        {"scope_set_at": "2027-01-03T00:00:00Z"},
+        {"description": "Expired in December 2026"},
     ],
 )
 async def test_autonomous_retirement_requires_elapsed_finite_scope(fields):
     client = _client_with({"kind": "goal", **fields})
     with pytest.raises(ValueError):
-        await goals.upsert_goal(
-            client, "3n22t2p5gju2o", "", "", "", retire=True, autonomous=True
-        )
+        await goals.upsert_goal(client, "g", "", "", "", retire=True, autonomous=True)
     client.client.com.atproto.repo.put_record.assert_not_called()
 
 
 async def test_december_retirement_preserves_the_outcome_and_credits_phi():
     record = {
         "kind": "goal",
-        "_rkey": "3n22t2p5gju2o",
-        "scope_set_at": "2026-12-29T23:37:45.803319+00:00",
+        "_rkey": "g",
+        "expires_at": "2027-01-01T00:00:00Z",
         "progress_signal": "8 of 40",
         "next_review_at": "2027-01-01T19:00:00Z",
     }

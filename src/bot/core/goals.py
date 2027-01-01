@@ -44,18 +44,8 @@ def instant(value: str) -> datetime:
     return stamp.astimezone(UTC)
 
 
-def expiration(record: dict, rkey: str) -> str:
-    """The December goal predates expires_at. Only its original scope qualifies."""
-    if record.get("kind") != "goal":
-        return ""
-    if "expires_at" in record:
-        return record["expires_at"]
-    if (
-        rkey == "3n22t2p5gju2o"
-        and record.get("scope_set_at") == "2026-12-29T23:37:45.803319+00:00"
-    ):
-        return "2027-01-01T00:00:00Z"
-    return ""
+def expiration(record: dict) -> str:
+    return record.get("expires_at", "") if record.get("kind") == "goal" else ""
 
 
 def review_label(record: dict, now: datetime) -> str:
@@ -168,12 +158,11 @@ async def upsert_goal(
         end = "completed" if complete else "retired"
         actor = settings.owner_did
         if autonomous:
-            deadline = expiration(record, rkey)
+            deadline = expiration(record)
             if not deadline or instant(deadline) > instant(now):
                 raise ValueError("This goal has no elapsed deadline")
             assert client.client.me is not None
             actor = client.client.me.did
-            record["expires_at"] = deadline
             record["closure_reason"] = "Time window ended"
         record.update(status=end, updated_at=now, closed_by=actor)
         record[f"{end}_at"] = now

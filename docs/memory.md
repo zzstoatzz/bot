@@ -312,8 +312,7 @@ Scope replacements supply the deadline again or clear it. A due review alone
 never expires a goal. During cycles and daily reflection Phi can record the
 final result and retire an expired goal through `propose_goal_change` without
 waiting for the operator. The tool checks the stored scope again and records
-Phi's DID in `closed_by`. The December 2026 likes goal predates this field.
-Only its original key and scope timestamp carry the January 1 UTC cutoff.
+Phi's DID in `closed_by`.
 Completion, early retirement and retiring a practice still require the operator.
 
 The plan in `metabolism` carries repeated steps across changes to `next_step`.

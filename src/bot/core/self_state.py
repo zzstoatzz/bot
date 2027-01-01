@@ -135,7 +135,7 @@ def format_goals_block(
         kind = "practice" if g.get("kind") in ("interest", "practice") else "goal"
         title = f"- {rkey_part}{g.get('title', 'untitled')} ({kind})"
         expired = False
-        if deadline := expiration(g, rkey):
+        if deadline := expiration(g):
             try:
                 expired = instant(deadline) <= datetime.now(UTC)
             except (TypeError, ValueError):
