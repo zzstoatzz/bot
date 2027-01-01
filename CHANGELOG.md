@@ -1,5 +1,12 @@
 # changelog
 
+## 2027-01-01 — retire expired goals during review
+
+The December likes goal kept asking for a decision after its window closed.
+Phi can now record the outcome and retire expired finite goals herself.
+Review dates remain separate from deadlines. Retirement preserves the result
+and credits Phi with the decision.
+
 ## 2027-01-01 — continuity in operator DMs
 
 Phi can keep private notes across incoming operator DMs without putting them in

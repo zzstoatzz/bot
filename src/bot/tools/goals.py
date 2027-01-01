@@ -1,4 +1,4 @@
-"""Goal tools — read anytime, mutate via the same owner-gate as follow_user."""
+"""Shared goals with scheduled retirement of expired outcomes."""
 
 from typing import Annotated, Literal
 
@@ -27,7 +27,7 @@ def register(agent):
             return "Goal records unavailable."
         return format_goals_block(items, include_paused_progress=True) or "no goals set"
 
-    @agent.tool(metadata={"operator_only": True})
+    @agent.tool
     async def propose_goal_change(
         ctx: RunContext[PhiDeps],
         title: Annotated[
@@ -63,6 +63,12 @@ def register(agent):
                 description="First due time (ISO timestamp with timezone) for daily or weekly reviews. Omit for event."
             ),
         ] = "",
+        expires_at: Annotated[
+            str,
+            Field(
+                description="End of a finite goal’s time window (ISO with timezone). Separate from reviews. Omit for no deadline, including on scope replacement."
+            ),
+        ] = "",
         proposed_by: Annotated[
             Literal["phi", "operator", ""],
             Field(description="Original proposer on creation only. Omit if unknown."),
@@ -87,12 +93,14 @@ def register(agent):
             Field(description="Retire an existing goal by rkey, keeping its record."),
         ] = False,
     ) -> str:
-        """Operator approval required for this specific goal or practice.
+        """During a cycle or reflection, retire expired goals yourself after recording the result.
+        All other changes require specific operator approval.
         Create or revise scope with title, description, metabolism and kind.
         Closing takes only rkey and either retire=true or complete=true."""
-        if not _is_owner(ctx):
+        autonomous = not _is_owner(ctx)
+        if autonomous and not (ctx.deps.goal_review and retire and not complete):
             return (
-                f"only @{settings.owner_handle} can change goals — "
+                f"only @{settings.owner_handle} can authorize this change outside scheduled expiry — "
                 "ask privately with report_operator (note: key) for this specific change"
             )
         override = await get_override()
@@ -111,6 +119,8 @@ def register(agent):
                 cadence=cadence,
                 next_review_at=next_review_at,
                 proposed_by=proposed_by,
+                expires_at=expires_at,
+                autonomous=autonomous,
             )
             invalidate_state_cache()
             if complete:

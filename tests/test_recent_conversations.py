@@ -140,6 +140,9 @@ async def test_scheduled_prompts_include_completed_reply(monkeypatch):
     monkeypatch.setattr("bot.agent._check_services_impl", AsyncMock(return_value=""))
     for method in (phi.process_cycle, phi.process_reflection, phi.process_people):
         await method()
+        assert phi._run_agent.call_args.kwargs["deps"].goal_review == (
+            method != phi.process_people
+        )
         prompt = phi._run_agent.call_args.kwargs["prompt"]
         assert "[RECENT CONVERSATIONS — exchanges you already had" in prompt
         assert 'you replied "the trick is unicode subscript modifier letters"' in prompt

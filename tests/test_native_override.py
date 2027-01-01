@@ -207,3 +207,35 @@ async def test_goal_retirement_is_owner_gated_and_revision_checked(pds):
     assert path.endswith("putRecord")
     assert body["swapRecord"] == "bafyreitest"
     assert body["record"]["retired_at"]
+
+
+async def test_scheduled_goal_review_cannot_expand_its_own_authority(pds, monkeypatch):
+    change = tool("propose_goal_change")
+    ctx = context()
+    ctx.deps.author_handle = ""
+    ctx.deps.goal_review = True
+    assert "only @" in await change(ctx, rkey="one", complete=True)
+    assert "only @" in await change(
+        ctx, title="one", description="two", metabolism="three"
+    )
+    assert not pds["requests"]
+    assert "hold public writes" in await change(ctx, rkey="one", retire=True)
+    pds["active"] = False
+    monkeypatch.setattr(override, "_cache", {"override": None, "fetched_at": 0.0})
+    assert "failed" in await change(
+        ctx, rkey="one", retire=True, expires_at="2020-01-01T00:00:00Z"
+    )
+    monkeypatch.setattr(
+        goals.goals,
+        "get_goal",
+        AsyncMock(
+            return_value=(
+                {"kind": "goal", "expires_at": "2020-01-01T00:00:00Z"},
+                "oldcid",
+            )
+        ),
+    )
+    assert "goal retired" in await change(ctx, rkey="one", retire=True)
+    path, body = pds["requests"][-1]
+    assert path.endswith("putRecord") and body["swapRecord"] == "oldcid"
+    assert body["record"]["closed_by"] == DID

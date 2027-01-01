@@ -286,3 +286,64 @@ async def test_paused_check_preserves_work_and_plan_until_explicit_resume():
     assert resumed["status"] == "active"
     assert "checked_at" not in resumed and "check_result" not in resumed
     assert work.items() <= resumed.items()
+
+
+async def test_expiry_is_scope_and_review_is_not_expiry():
+    client = _client_with({})
+    repo = client.client.com.atproto.repo
+    await goals.upsert_goal(
+        client, None, "a", "b", "c", expires_at="2020-12-31T18:00:00-06:00"
+    )
+    record = repo.create_record.call_args.kwargs["data"]["record"]
+    assert record["expires_at"] == "2021-01-01T00:00:00+00:00"
+    assert "EXPIRED" in format_goals_block([record])
+    repo.get_record.return_value.value = record
+    await goals.upsert_goal(client, "g", "a", "b", "c")
+    assert "expires_at" not in repo.put_record.call_args.kwargs["data"]["record"]
+    with pytest.raises(ValueError, match="finite"):
+        await goals.upsert_goal(
+            client, None, "a", "b", "c", "practice", expires_at="2021-01-01T00:00:00Z"
+        )
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"next_review_at": "2020-01-01T00:00:00Z"},
+        {"expires_at": "2100-01-01T00:00:00Z"},
+        {"expires_at": "2020-01-01"},
+        {"kind": "practice", "expires_at": "2020-01-01T00:00:00Z"},
+        {"scope_set_at": "2027-01-03T00:00:00Z"},
+    ],
+)
+async def test_autonomous_retirement_requires_elapsed_finite_scope(fields):
+    client = _client_with({"kind": "goal", **fields})
+    with pytest.raises(ValueError):
+        await goals.upsert_goal(
+            client, "3n22t2p5gju2o", "", "", "", retire=True, autonomous=True
+        )
+    client.client.com.atproto.repo.put_record.assert_not_called()
+
+
+async def test_december_retirement_preserves_the_outcome_and_credits_phi():
+    record = {
+        "kind": "goal",
+        "_rkey": "3n22t2p5gju2o",
+        "scope_set_at": "2026-12-29T23:37:45.803319+00:00",
+        "progress_signal": "8 of 40",
+        "next_review_at": "2027-01-01T19:00:00Z",
+    }
+    block = format_goals_block([record])
+    assert (
+        "EXPIRED" in block and "review DUE" not in block and "review next" not in block
+    )
+    key = record.pop("_rkey")
+    client = _client_with(record)
+    await goals.upsert_goal(client, key, "", "", "", retire=True, autonomous=True)
+    data = client.client.com.atproto.repo.put_record.call_args.kwargs["data"]
+    assert data["swap_record"] == "cid"
+    closed = data["record"]
+    assert closed["closed_by"] == client.client.me.did
+    assert closed["status"] == "retired" and "next_review_at" not in closed
+    assert closed["progress_signal"] == "8 of 40"
+    assert closed["expires_at"] == "2027-01-01T00:00:00Z"

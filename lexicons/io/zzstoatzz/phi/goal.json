@@ -16,6 +16,7 @@
           "description": {"type": "string", "minLength": 1, "description": "Approved scope and criteria for success."},
           "metabolism": {"type": "string", "minLength": 1, "description": "Working plan, including repeated steps and where to verify results."},
           "cadence": {"type": "string", "enum": ["event", "daily", "weekly"], "description": "Event plans name their trigger in the working plan. Scheduled reviews use fixed UTC intervals."},
+          "expires_at": {"type": "string", "format": "datetime", "description": "End of a finite goal’s time window. Phi may retire it after this instant."},
           "next_review_at": {"type": "string", "format": "datetime", "description": "First outstanding scheduled review. An edit cannot discharge it."},
           "reviewed_at": {"type": "string", "format": "datetime", "description": "When a scheduled review was actually performed."},
           "proposed_by": {"type": "string", "enum": ["operator", "phi"], "description": "Origin of the initial proposal when known."},

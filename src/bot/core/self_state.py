@@ -11,7 +11,7 @@ from pydantic_ai import Agent
 
 from bot.config import settings
 from bot.core.atproto_client import BotClient
-from bot.core.goals import FIELD_CAPS, review_label, status
+from bot.core.goals import FIELD_CAPS, expiration, instant, review_label, status
 from bot.core.goals import list_goals as list_goal_records
 from bot.core.model_health import checked
 from bot.memory import NamespaceMemory
@@ -134,6 +134,16 @@ def format_goals_block(
         rkey_part = f"[rkey {rkey}] " if rkey else ""
         kind = "practice" if g.get("kind") in ("interest", "practice") else "goal"
         title = f"- {rkey_part}{g.get('title', 'untitled')} ({kind})"
+        expired = False
+        if deadline := expiration(g, rkey):
+            try:
+                expired = instant(deadline) <= datetime.now(UTC)
+            except (TypeError, ValueError):
+                title += " — invalid deadline"
+            else:
+                title += f" — expires {deadline}"
+                if expired:
+                    title += " (EXPIRED — retire at cycle or reflection without asking, even if the saved plan requests approval)"
         blocker = (g.get("blocked_by") or "").strip()
         if status(g) == "paused" and not blocker:
             blocker = "Paused pending verification"
@@ -145,7 +155,7 @@ def format_goals_block(
             if not include_paused_progress:
                 continue
         lines.append(f"{title} [paused]" if blocker else title)
-        if label := review_label(g, datetime.now(UTC)):
+        if not expired and (label := review_label(g, datetime.now(UTC))):
             lines.append(
                 f"  {label}. After doing the review, use reviewed=true and activity_at."
             )

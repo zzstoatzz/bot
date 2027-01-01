@@ -222,7 +222,7 @@ RISK: dict[str, Risk] = {
     },
     "propose_goal_change": {
         "magnitude": "moderate",
-        "reason": "rewrites the constitutional fields of a public goal record; owner-gated because goals are what she is for.",
+        "reason": "changes public goals with operator approval. Phi can retire expired goals during scheduled reviews.",
     },
     "write_self": {
         "magnitude": "moderate",

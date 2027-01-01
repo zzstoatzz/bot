@@ -51,6 +51,8 @@ class PhiDeps:
     # blocks must render once per run (stable text keeps the message-history
     # cache prefix intact; several blocks hit the network).
     run_cache: dict[str, str] = field(default_factory=dict)
+    # Set only by the scheduled cycle and daily reflection entry points.
+    goal_review: bool = False
     library_revision: int | None = None
     web_sources: dict[str, WebSourceCapture] = field(default_factory=dict)
     include_notebook_cues: bool = True

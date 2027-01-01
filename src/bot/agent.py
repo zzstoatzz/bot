@@ -1130,7 +1130,11 @@ class PhiAgent:
         return await self._run_agent(
             label=name,
             prompt=prompt,
-            deps=PhiDeps(author_handle="", memory=self.memory),
+            deps=PhiDeps(
+                author_handle="",
+                memory=self.memory,
+                goal_review=name in {"cycle", "daily reflection"},
+            ),
         )
 
     async def process_reflection(self) -> str:
@@ -1152,7 +1156,7 @@ class PhiAgent:
                 "Review your goals against today's evidence. Use update_goal_progress "
                 "for meaningful changes. Keep the next step concrete, pause work "
                 "that must wait with blocked_by, and clear it when verified. "
-                "If the goal itself needs changing, ask the operator privately."
+                "Record final results and retire EXPIRED goals yourself with propose_goal_change(retire=true). Ask privately for other goal changes."
             ),
             context_blocks=context_blocks,
         )
@@ -1208,7 +1212,8 @@ class PhiAgent:
             logger.warning(f"recent flow mentions fetch failed: {e}")
 
         task = (
-            "Start with any DUE review in [GOALS]. Follow its working plan. "
+            "Record final results and retire EXPIRED goals yourself with propose_goal_change(retire=true). "
+            "For remaining goals, start with any DUE review in [GOALS]. Follow its working plan. "
             "Otherwise, which active goal or practice has room to move? "
             "Earlier decisions → find_notebook(goal rkey). "
             "At most one public composition "

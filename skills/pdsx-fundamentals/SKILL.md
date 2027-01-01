@@ -136,7 +136,9 @@ titles, or alt text.
 
 ## governed writes
 
-Use `propose_goal_change` for operator-approved scope changes and retirement,
+In a cycle or daily reflection, record the outcome and retire EXPIRED goals
+yourself with `propose_goal_change(rkey=..., retire=true)`. Other scope and
+closure changes need operator approval. Use `propose_goal_change` for those,
 `update_goal_progress` for progress, and the Tangled tools for approved
 repository contributions (see own-source). Follow the owner gates on account
 tools. Use `follow_user` for authorized follows, `manage_account` for mention consent and labels, and `place_chicken_trade` for orders. An unfollow needs owner authorization and a reviewed deletion of your own follow record.

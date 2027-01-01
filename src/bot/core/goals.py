@@ -44,6 +44,20 @@ def instant(value: str) -> datetime:
     return stamp.astimezone(UTC)
 
 
+def expiration(record: dict, rkey: str) -> str:
+    """The December goal predates expires_at. Only its original scope qualifies."""
+    if record.get("kind") != "goal":
+        return ""
+    if "expires_at" in record:
+        return record["expires_at"]
+    if (
+        rkey == "3n22t2p5gju2o"
+        and record.get("scope_set_at") == "2026-12-29T23:37:45.803319+00:00"
+    ):
+        return "2027-01-01T00:00:00Z"
+    return ""
+
+
 def review_label(record: dict, now: datetime) -> str:
     due = record.get("next_review_at")
     if not due or status(record) != "active":
@@ -125,8 +139,12 @@ async def upsert_goal(
     cadence: str = "event",
     next_review_at: str = "",
     proposed_by: str = "",
+    expires_at: str = "",
+    autonomous: bool = False,
 ) -> str:
     now = datetime.now(UTC).isoformat()
+    if autonomous and not retire:
+        raise ValueError("Only retirement of an expired goal is autonomous")
     if retire or complete:
         if (
             (retire and complete)
@@ -138,6 +156,7 @@ async def upsert_goal(
                     metabolism,
                     next_review_at,
                     proposed_by,
+                    expires_at,
                     cadence != "event",
                 )
             )
@@ -147,7 +166,16 @@ async def upsert_goal(
         if complete and record.get("kind") != "goal":
             raise ValueError("Only a finite goal can complete. Retire a practice.")
         end = "completed" if complete else "retired"
-        record.update(status=end, updated_at=now, closed_by=settings.owner_did)
+        actor = settings.owner_did
+        if autonomous:
+            deadline = expiration(record, rkey)
+            if not deadline or instant(deadline) > instant(now):
+                raise ValueError("This goal has no elapsed deadline")
+            assert client.client.me is not None
+            actor = client.client.me.did
+            record["expires_at"] = deadline
+            record["closure_reason"] = "Time window ended"
+        record.update(status=end, updated_at=now, closed_by=actor)
         record[f"{end}_at"] = now
         record.pop("next_review_at", None)
         return _replace(client, rkey, record, cid)
@@ -174,6 +202,10 @@ async def upsert_goal(
         "scope_set_at": now,
         "updated_at": now,
     }
+    if expires_at:
+        if kind != "goal":
+            raise ValueError("Only a finite goal may have a deadline")
+        scope["expires_at"] = instant(expires_at).isoformat()
     if next_review_at:
         scope["next_review_at"] = instant(next_review_at).isoformat()
     if rkey is not None:
@@ -181,6 +213,7 @@ async def upsert_goal(
             raise ValueError("Original proposer cannot be changed")
         record, cid = await get_goal(client, rkey)
         record.pop("next_review_at", None)
+        record.pop("expires_at", None)
         record.update(scope, status=status(record))
         return _replace(client, rkey, record, cid)
 

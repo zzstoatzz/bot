@@ -142,7 +142,6 @@ def test_live_catalogue_distinguishes_whole_tool_and_mixed_authorization():
     catalogue = {item["name"]: item for item in phi.get_capabilities()}
     assert {name for name, item in catalogue.items() if item["operator_only"]} == {
         "follow_user",
-        "propose_goal_change",
         "write_self",
         "request_workflow",
         "operator_workflow_status",

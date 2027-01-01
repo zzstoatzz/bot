@@ -125,7 +125,7 @@ maintaining another prompt or tool catalogue.
 ## Identity and authority
 
 Phi owns her live personality revisions, public writing and library. SELF and
-goal scope changes retain their operator gates. A private operator request is
+goal scope changes retain their operator gates. Phi may retire expired goals during cycles and reflection. A private operator request is
 sufficient for `_is_owner`; existing public approval remains supported in an
 unmixed batch. This establishes participation, not cryptographic action-bound
 approval. The request still determines the authorized action and target.

@@ -89,8 +89,10 @@ An active override supplies a context banner and the operator's refusal message.
 All MCP mutations and the native publication, workflow, trading and
 private-delivery routes check this control. It also prevents dispatch of operator
 DM runs. Native goal, SELF, follow, profile-label and mention-consent
-writes observe the same override; their existing owner and validation contracts
-still apply when it is off. Reads, SELF's initial review, private memory and
+writes observe the same override. Only scheduled cycles and daily reflection
+may retire a finite goal after its stored deadline without operator approval.
+The tool checks a fresh revision and rejects a deadline supplied with retirement.
+Goal text, progress and review dates cannot authorize the change. Reads, SELF's initial review, private memory and
 private thread mutes remain available. Runtime pause and `VOICE_RESET` separately
 prevent normal run dispatch. Do not describe safe mode as preserving an outbound
 PDS-note or DM escape channel: those delivery routes are gated. The operator's
