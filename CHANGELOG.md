@@ -1,5 +1,9 @@
 # changelog
 
+## 2027-01-01 — private project signals
+
+Receive vetted source links from the Blood watcher. Use the existing operator DM journal and independent policy check. Repeated deliveries reuse the same receipt.
+
 ## 2026-12-30 — say where speculation claims are seen again
 
 The first speculation pass (12-30 03:00 Chicago) produced a tested claim with

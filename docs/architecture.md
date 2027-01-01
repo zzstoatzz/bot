@@ -20,6 +20,7 @@ in `.agents/skills/`, with a `.claude/skills` discovery symlink for Claude Code.
 | People | A subset of thought slots | Read people and their work |
 | Daily reflection | Configured operator-local reflection hour | Reflect on the day and update changed goal state |
 | Bio | First unpaused tick when due, then every 24 hours | Review profile description; include avatar/header review weekly |
+| Ecosystem | Authenticated Prefect signal on `/api/control/ecosystem` | Fixed project and link format, private policy check, one operator report per project and URL. No public pass. |
 | Network activity | Five-minute external Prefect watcher | Investigate sustained activity above twice the hourly baseline; one wake per episode |
 | Alert | Logfire webhook or watched relay incident; hourly alert reconciliation | Inspect the incident with fresh workload context |
 | Private Platform mode | Loopback MCP Events and a durable cursor | Replace the direct alert receiver and review locally without tools |

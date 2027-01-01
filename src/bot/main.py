@@ -43,6 +43,7 @@ from bot.core.tool_usage import board as tool_usage_board
 from bot.logging_config import _clear_uvicorn_handlers
 from bot.memory import NamespaceMemory, notebook
 from bot.memory.namespace_memory import summary_is_current
+from bot.services import ecosystem
 from bot.services.noti_events import start_noti_watch
 from bot.services.notification_poller import NotificationPoller
 from bot.services.platform_events import watch as watch_platform
@@ -484,6 +485,17 @@ async def alert_webhook(request: Request, background_tasks: BackgroundTasks):
         background_tasks.add_task(poller.handler.alerts, material)
         logger.info(f"alert webhook opened incident {state['key']}, waking phi")
     return {"ok": True, "opened": opened}
+
+
+@app.post("/api/control/ecosystem")
+async def ecosystem_signal(request: Request):
+    if err := _check_control_token(request):
+        return err
+    try:
+        data = await request.json()
+    except ValueError:
+        return JSONResponse({"error": "bad JSON"}, status_code=400)
+    return await ecosystem.receive(data)
 
 
 @app.post("/api/control/post")
