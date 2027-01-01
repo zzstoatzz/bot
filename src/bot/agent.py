@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 import httpx2
+import logfire
 from openai import AsyncOpenAI
 from pydantic_ai import Agent, AgentRunResult, ImageUrl, ModelRetry, RunContext
 from pydantic_ai.capabilities import AbstractCapability
@@ -85,7 +86,7 @@ from bot.memory.notebook import orientation, source_cue
 from bot.memory.review import review as review_notebook
 from bot.memory.run_evidence import RunEvidence, current_run, run_status
 from bot.status import bot_status
-from bot.tools import PhiDeps, _check_services_impl, register_all
+from bot.tools import PhiDeps, _check_services_impl, operator_notebook, register_all
 from bot.tools._helpers import notification_input, notification_recall
 from bot.tools.friction import evening_review
 from bot.tools.topchicken import chicken_report
@@ -613,7 +614,10 @@ class PhiAgent:
         @_run_scoped
         async def inject_notebook(ctx: RunContext[PhiDeps]) -> str:
             """[NOTEBOOK] — orientation and current pages citing a returning source."""
+            private_index = await operator_notebook.orientation(ctx.deps)
             index = await orientation(ctx.deps.run_cache)
+            if private_index:
+                index += "\n" + private_index
             cue = await asyncio.to_thread(source_cue, notification_recall(ctx.deps))
             return f"{index}\n{cue}" if cue else index
 
@@ -914,11 +918,21 @@ class PhiAgent:
         try:
             if evidence:
                 await run_status(evidence, "started")
-            result = await self._run_with_mcp_retry(label, prompt, deps)
+            # Phi can query her own traces outside DMs. Keep notebook text out
+            # of model requests, tool spans and nested export reviews in Logfire.
+            with (
+                logfire.suppress_instrumentation()
+                if label == "operator-dm"
+                else contextlib.nullcontext()
+            ):
+                result = await self._run_with_mcp_retry(label, prompt, deps)
         except Exception as e:
             if evidence:
                 await run_status(evidence, "failed")
             err_type = type(e).__name__
+            if label == "operator-dm":
+                logger.error("operator DM failed (%s)", err_type)
+                return f"{label} failed: {err_type}"
             logger.exception(f"agent.run failed during {label}: {err_type}")
             return f"{label} failed: {err_type}: {str(e)[:200]}"
         finally:
@@ -930,7 +944,10 @@ class PhiAgent:
         if evidence:
             await run_status(evidence, "completed")
         summary = result.output or ""
-        logger.info(f"{label} finished: {summary[:200]}")
+        if label == "operator-dm":
+            logger.info("operator DM finished")
+        else:
+            logger.info(f"{label} finished: {summary[:200]}")
         if summary and deps and deps.memory and not deps.private_message_context:
             try:
                 await deps.memory.store_episodic_memory(
@@ -968,8 +985,7 @@ class PhiAgent:
     ) -> str:
         """A private conversation with her memory attached for reading.
 
-        She recalls and searches as in any run. Nothing from the conversation
-        is written: the run summary is not stored and save_memory declines.
+        Only the operator notebook accepts notes. No episodic summary is stored.
         Running these with no memory at all (September 10 to November 12)
         left her unable to recall the operator, and she reported the missing
         memory to him as an outage.

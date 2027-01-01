@@ -18,6 +18,7 @@ def register_all(agent):
         media,
         memory,
         notebook,
+        operator_notebook,
         operator_reports,
         relay_eval,
         search,
@@ -29,6 +30,7 @@ def register_all(agent):
         xrpc,
     )
 
+    operator_notebook.register(agent)
     operator_reports.register(agent)
     etiquette.register(agent)
     memory.register(agent)

@@ -248,10 +248,15 @@ def register(agent):
         if ctx.deps.private_message_context:
             # The atlas flow publishes the opening of every episodic note.
             return (
-                "Not saved. Notes are not stored from a private operator "
+                "Not saved. Episodic notes are disabled in a private operator "
                 "conversation, because the opening of every note is published "
                 "in your atlas. Recall, search and read_memory work here; "
                 "nothing is down."
+                + (
+                    " Use write_operator_notebook for DM-only notes."
+                    if ctx.deps.private_message_id
+                    else ""
+                )
             )
         if ctx.deps.memory:
             sources = [source_uri] if source_uri else None

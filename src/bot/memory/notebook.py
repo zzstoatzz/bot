@@ -152,12 +152,7 @@ async def read_page(name: str, revision: int | None = None) -> dict:
     }
 
 
-async def write_page(name: str, content: str, expected_revision: int) -> dict:
-    """Write a page's next revision on lore.
-
-    A page still only in the old notebook moves first, with all its revisions,
-    so `expected_revision` keeps meaning the number the writer last read.
-    """
+def validate_page(name: str, content: str) -> None:
     if not NAME.fullmatch(name):
         raise ValueError("Use a lowercase page name of at most 120 characters.")
     limit = INDEX_LIMIT if name == "index" else PAGE_LIMIT
@@ -165,6 +160,15 @@ async def write_page(name: str, content: str, expected_revision: int) -> dict:
         raise ValueError(
             f"{name} exceeds {limit} characters by {len(content) - limit} ({len(content)} total)."
         )
+
+
+async def write_page(name: str, content: str, expected_revision: int) -> dict:
+    """Write a page's next revision on lore.
+
+    A page still only in the old notebook moves first, with all its revisions,
+    so `expected_revision` keeps meaning the number the writer last read.
+    """
+    validate_page(name, content)
     try:
         if await lore.file(name) is None and (old := _old_revisions(name)):
             _remember(await lore.carry(name, old))

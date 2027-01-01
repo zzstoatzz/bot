@@ -1,4 +1,4 @@
-"""A private operator conversation reads her memory and writes none of it."""
+"""A private operator conversation can write only to the operator notebook."""
 
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
@@ -88,3 +88,18 @@ async def test_save_memory_declines_and_says_memory_is_working(private_run):
     assert result.startswith("Not saved.")
     assert "nothing is down" in result
     memory.store_episodic_memory.assert_not_awaited()
+
+
+async def test_incoming_dm_sees_private_index_and_guidance(
+    private_run, monkeypatch, tmp_path
+):
+    blocks, ctx, _ = private_run
+    monkeypatch.setattr(
+        agent_module.settings, "operator_notebook_path", str(tmp_path / "private.db")
+    )
+    monkeypatch.setattr(agent_module, "orientation", AsyncMock(return_value="shared"))
+    ctx.deps.author_handle = agent_module.settings.owner_handle
+    ctx.deps.private_message_id = "2"
+    block = await blocks["inject_notebook"](ctx)
+    assert "shared" in block and "write_operator_notebook" in block
+    assert "read_operator_notebook" in block and '"revision": 0' in block

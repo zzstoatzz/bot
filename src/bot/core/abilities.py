@@ -175,6 +175,14 @@ RISK: dict[str, Risk] = {
         "reason": "searches the open web via tavily; costs a metered request but changes nothing.",
     },
     # --- low: her own private state ---------------------------------------
+    "read_operator_notebook": {
+        "magnitude": "none",
+        "reason": "reads a local page only in an incoming operator DM.",
+    },
+    "write_operator_notebook": {
+        "magnitude": "low",
+        "reason": "revises a local operator DM page and retains prior revisions.",
+    },
     "read_notebook": {
         "magnitude": "none",
         "reason": "reads an authored notebook page or historical revision.",

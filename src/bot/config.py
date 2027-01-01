@@ -123,6 +123,7 @@ class Settings(BaseSettings):
         default="openai-responses:gpt-6-luna",
         description="Model for note reconciliation, posting inventory and topic labels",
     )
+    operator_notebook_path: str = "/data/operator-notebook.sqlite3"
     memory_notebook_path: str = Field(
         default="/data/memory.sqlite3",
         description="Private authored notebook on the persistent volume",

@@ -1,5 +1,11 @@
 # changelog
 
+## 2027-01-01 — continuity in operator DMs
+
+Phi can keep private notes across incoming operator DMs without putting them in
+shared memory. Each DM shows her a separate local index. Other runs cannot open
+those pages, including through the agent’s model and tool traces.
+
 ## 2027-01-01 — private project signals
 
 Receive vetted source links from the Blood watcher. Use the existing operator DM journal and independent policy check. Repeated deliveries reuse the same receipt.

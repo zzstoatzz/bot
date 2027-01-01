@@ -37,7 +37,7 @@ Commit references without a repository name are in this repository.
 | Operator guidance | Temporary operator-owned working direction, separate from identity. Introduced September 10 for memory repair (`a86a578`). | Deployed `operator-guidance.md`, with a review date. Phi can propose edits; operator approval and deployment change it. The review date does not erase it. |
 | Operator notes | Expose what has already been worked out in Nate's notes. Added October 8 (`1d88f5e`) after the reading skill went unloaded for 267 runs. | An hourly cached title index from `notes.zzstoatzz.io/llms.txt`. It is a discovery map; the notes still require reading. |
 | Operational state | Know the time, identity, pause, override, valid relays, current incidents and workflows. | Live services, PDS and local status supply factual blocks. Alert history is distinct from current workload health. The override enforces mutation restrictions independently of its prompt banner. |
-| Private operator conversation and receipts | Discuss operational requests privately and follow work without redispatching it. Added September 10–20. | Bluesky DMs plus the local operator journal. A DM run reads her memory, cued by the operator's new messages, and stores nothing from the conversation. Receipts store request identity and delivery state; Prefect/forge retain execution and review evidence. See [operator workflow](internal/operator-workflow.md). |
+| Private operator conversation and receipts | Discuss operational requests privately and follow work without redispatching it. Added September 10–20. | Bluesky DMs plus the local operator journal. A DM run reads her memory, cued by the operator's new messages, and can deliberately save notes in the separate operator notebook. Receipts store request identity and delivery state; Prefect/forge retain execution and review evidence. See [operator workflow](internal/operator-workflow.md). |
 | Editorial context | Give Coral's curator concise researched facts that affect its future selections. | Phi writes `io.zzstoatzz.phi.editorialContext`; Coral consumes it. This is separate from her articles and source library. Returning Coral labels are not independent corroboration. |
 | Market strategy | Keep revisable trading heuristics, retrieved against the current market state. | Phi writes `io.zzstoatzz.phi.strategy`. `check_top_chicken` selects applicable rules; trade tools enforce operator restrictions independently. This is domain-specific decision support, not personality. |
 | Execution and review evidence | Establish what a run received, attempted and returned. | Logfire, encounter/run receipts, tool-use and etiquette journals. Private revision notes record Phi's response to rejection; they do not feed ambient memory. The archive records public changes, not internal reasoning. |
@@ -106,6 +106,13 @@ Concurrent edits conflict rather than silently overwrite. The index is limited
 to 2,500 characters and pages to 12,000; oversized edits are rejected, never
 clipped. An empty page archives it from search while retaining every revision.
 Private conversations and runs containing permissioned material cannot write it.
+
+Incoming operator DMs have a separate SQLite notebook at
+`/data/operator-notebook.sqlite3`. Only its index is loaded automatically in
+these DMs. Phi can read named pages and replace them with the same page limits
+and revision checks as the working notebook. Prior revisions remain on disk.
+No DM history is imported. Lore migration, daily review, source cues, episodic
+recall and the atlas have no reader for these pages.
 
 The daily reflection wake also reads Typeahead’s first-party stats. Its private
 SQLite tables retain the initial caller labels, subsequent first observations

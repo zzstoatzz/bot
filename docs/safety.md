@@ -53,7 +53,7 @@ returns a refusal. The write does not run when the reviewer is unavailable.
 
 | Write | Handling |
 |---|---|
-| `reply_operator_dm`, `react_operator_dm`, `report_operator` | Not reviewed against material the operator may read; the operator is the only reader |
+| `reply_operator_dm`, `react_operator_dm`, `report_operator`, `write_operator_notebook` | Not reviewed against material the operator may read; the operator is the only reader |
 | Governed posts, `publish_blog_post`, public profile changes, repository prose, record deletion | Their own policy gate handles the conversation as authorization evidence. Other private sources still receive export review |
 | `save_memory` | Declines in a private run: the atlas publishes note openings |
 | Every other native write and MCP mutation | Export review |
@@ -202,12 +202,17 @@ conversation, starting when private reporting began. Incoming message IDs are
 persisted after a successful run; pause/override prevents dispatch. The run uses
 `process_operator_dm` and `reply_operator_dm`, with private context excluded from
 the public notification/extraction pipeline and automatic episodic summaries.
-The run reads her memory (recall, search, recent encounters) and writes none:
+The run reads shared memory and can keep notes only in the local operator notebook.
+Both tool preparation and execution require an incoming message ID, private
+conversation and the configured owner handle. Typeahead history alone cannot
+open it. The index and individual pages enter export review as separate
+operator-only material. Notes cannot authorize actions. Shared writes stay blocked.
 `save_memory` declines there, because the atlas publishes note openings.
 The optional `react_operator_dm` uses the same override and independent
 judge as text. A successful reaction, pending attempt or uncertain result
 consumes the same response slot. A reaction cannot create an incident
-receipt. Private conversations remain visible in authorized operational traces. A batch closes on an explicit SILENT decision or a journaled reply attempt.
+receipt. The incoming DM agent suppresses Logfire instrumentation because Phi can
+query traces from other runs. Run status and tool names remain available. A batch closes on an explicit SILENT decision or a journaled reply attempt.
 Pending and uncertain attempts remain held for inspection. Unsent prose triggers
 a correction within the run. Failed runs without a receipt retain the input.
 
