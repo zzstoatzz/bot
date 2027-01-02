@@ -53,7 +53,8 @@ async def test_signal_reaches_phi_once_and_nothing_reaches_the_operator(
         ready.return_value = False
         assert (await client.post(path, json=payload)).status_code == 503
         ready.return_value = True
-        assert (await client.post(path, json=payload)).status_code == 202
+        first = await client.post(path, json=payload)
+        assert first.json()["state"] == "accepted"
         await asyncio.gather(*signals._running.values())
         again = await client.post(path, json=payload)
         assert again.status_code == 200 and again.json()["state"] == "seen"

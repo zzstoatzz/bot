@@ -55,4 +55,4 @@ async def receive(data: object, agent) -> JSONResponse:
     state = signals.offer(
         agent, key=f"note:ecosystem-{digest}", source="ecosystem", material=material(s)
     )
-    return JSONResponse({"state": state}, 200 if state == "seen" else 202)
+    return JSONResponse({"state": state})
