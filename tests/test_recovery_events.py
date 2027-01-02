@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock
 from uuid import uuid4
@@ -8,7 +9,7 @@ from fastmcp import Client
 from fastmcp_events.models import EventOccurrence, PollEventsResult
 
 from bot.core import operator_reports
-from bot.services import recovery_events
+from bot.services import recovery_events, signals
 
 ENDPOINT = "http://100.96.216.23:9012/phi/mcp"
 
@@ -25,6 +26,7 @@ class StubClient:
 def event(tmp_path, monkeypatch):
     monkeypatch.setattr(operator_reports, "JOURNAL", tmp_path / "report.sqlite3")
     monkeypatch.setattr(recovery_events, "available", AsyncMock(return_value=True))
+    monkeypatch.setattr(signals, "available", AsyncMock(return_value=True))
     return EventOccurrence(
         name=recovery_events.EVENT_NAME,
         eventId=str(uuid4()),
@@ -49,22 +51,13 @@ def test_requires_private_transport_and_scoped_path():
     )
 
 
-async def test_bootstrap_and_replay_deliver_one_private_report(event, monkeypatch):
+async def test_bootstrap_and_replay_give_phi_one_signal(event, monkeypatch):
     probe = AsyncMock(return_value=503)
-    judge = AsyncMock(return_value={"verdict": "allow"})
     monkeypatch.setattr(recovery_events, "current_health", probe)
-    monkeypatch.setattr(recovery_events, "check_action", judge)
+    send = AsyncMock()
+    monkeypatch.setattr(operator_reports, "_send_text", send)
+    agent = SimpleNamespace(process_signal=AsyncMock(return_value=True))
     key = f"note:recovery-{event.event_id}"
-    sent = []
-
-    async def send_report(incident, text):
-        sent.append((incident, text))
-        with operator_reports.connect() as db:
-            db.execute(
-                "INSERT INTO reports (incident, attempted, state) VALUES (?, 0, 'sent')",
-                (incident,),
-            )
-        return {"state": "sent"}
 
     async def poll(_, name, *, cursor, max_events):
         assert name == recovery_events.EVENT_NAME and max_events == 1
@@ -74,23 +67,22 @@ async def test_bootstrap_and_replay_deliver_one_private_report(event, monkeypatc
             next_poll_ms=15_000,
         )
 
-    monkeypatch.setattr(operator_reports, "send_report", send_report)
     monkeypatch.setattr(recovery_events, "poll_events_mcp", poll)
-    await recovery_events.poll_once(ENDPOINT, cast(Client, StubClient()))
-    assert not sent and recovery_events.checkpoint(ENDPOINT) == "start"
-    await recovery_events.poll_once(ENDPOINT, cast(Client, StubClient()))
-    await recovery_events.poll_once(ENDPOINT, cast(Client, StubClient()))
+    client = cast(Client, StubClient())
+    await recovery_events.poll_once(agent, ENDPOINT, client)
+    assert recovery_events.checkpoint(ENDPOINT) == "start"
+    await recovery_events.poll_once(agent, ENDPOINT, client)
+    await recovery_events.poll_once(agent, ENDPOINT, client)
     assert recovery_events.checkpoint(ENDPOINT) == "after"
-    ((incident, text),) = sent
-    assert incident == key
-    assert "Pollz still returned HTTP 503" in text
-    assert "10 Cellar restart retries" in text
-    assert "last crash log" in text
+    [call] = agent.process_signal.await_args_list
+    assert call.kwargs["key"] == key and call.kwargs["source"] == "recovery"
+    assert "Pollz still returned HTTP 503" in call.kwargs["material"]
+    assert "10 Cellar restart retries" in call.kwargs["material"]
     probe.assert_awaited_once()
-    judge.assert_awaited_once()
+    send.assert_not_awaited()
 
 
-async def test_retains_cursor_if_reporting_must_wait_and_skips_recovered_incident(
+async def test_retains_cursor_until_phi_has_seen_it_and_skips_recovered_incident(
     event, monkeypatch
 ):
     poll = AsyncMock(
@@ -99,19 +91,14 @@ async def test_retains_cursor_if_reporting_must_wait_and_skips_recovered_inciden
         )
     )
     probe = AsyncMock(side_effect=[503, 200])
-    judge = AsyncMock(return_value={"verdict": "allow"})
-    sender = AsyncMock()
     monkeypatch.setattr(recovery_events, "poll_events_mcp", poll)
     monkeypatch.setattr(recovery_events, "current_health", probe)
-    monkeypatch.setattr(recovery_events, "check_action", judge)
-    monkeypatch.setattr(operator_reports, "send_report", sender)
-    monkeypatch.setattr(
-        recovery_events, "available", AsyncMock(side_effect=[True, False, True])
-    )
+    monkeypatch.setattr(signals, "available", AsyncMock(return_value=True))
+    agent = SimpleNamespace(process_signal=AsyncMock(return_value=False))
     recovery_events.checkpoint(ENDPOINT, "start")
-    await recovery_events.poll_once(ENDPOINT, cast(Client, StubClient()))
+    client = cast(Client, StubClient())
+    await recovery_events.poll_once(agent, ENDPOINT, client)
     assert recovery_events.checkpoint(ENDPOINT) == "start"
-    await recovery_events.poll_once(ENDPOINT, cast(Client, StubClient()))
+    await recovery_events.poll_once(agent, ENDPOINT, client)
     assert recovery_events.checkpoint(ENDPOINT) == "after"
-    sender.assert_not_awaited()
-    judge.assert_awaited_once()
+    agent.process_signal.assert_awaited_once()

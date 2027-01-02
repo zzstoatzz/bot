@@ -20,12 +20,12 @@ in `.agents/skills/`, with a `.claude/skills` discovery symlink for Claude Code.
 | People | A subset of thought slots | Read people and their work |
 | Daily reflection | Configured operator-local reflection hour | Reflect on the day and update changed goal state |
 | Bio | First unpaused tick when due, then every 24 hours | Review profile description; include avatar/header review weekly |
-| Ecosystem | Authenticated Prefect signal on `/api/control/ecosystem` | Fixed project and link format, private policy check, one operator report per project and URL. No public pass. |
+| Ecosystem | Authenticated Prefect signal on `/api/control/ecosystem` | Fixed project and link format. Wake Phi once per project and URL; she reads the link and decides whether the operator hears about it. |
 | Network activity | Five-minute external Prefect watcher | Investigate sustained activity above twice the hourly baseline; one wake per episode |
 | Alert | Logfire webhook or watched relay incident; hourly alert reconciliation | Inspect the incident with fresh workload context |
 | Private Platform mode | Loopback MCP Events and a durable cursor | Replace the direct alert receiver and review locally without tools |
-| Private noti watch | Zig MCP cursor, every ten seconds | Classify privately and report actionable interruptions only after trial and enablement |
-| Failed automatic recovery | Private MCP event from the Prefect alerts server | Recheck Pollz and send a private report if it is still down |
+| Private noti watch | Zig MCP cursor, every ten seconds | Classify privately; after trial and enablement, wake Phi with each actionable interruption |
+| Failed automatic recovery | Private MCP event from the Prefect alerts server | Recheck Pollz and wake Phi if it is still down |
 | Typeahead search | Failed searches start, change label or stop on `/health/search`, observed every minute | Read `[TYPEAHEAD SEARCH]` with the private conversation and decide whether the operator should hear about it |
 | Pull review | Explicit review trigger | Read and review the identified patch |
 | Chicken scout/precheck | External Prefect schedules/control triggers | Assess the current play-money market and act within trade restrictions |
@@ -40,11 +40,20 @@ for exact hours. Slot state seeds from history to avoid deploy-triggered repeats
 Logfire incidents replaced the separate Prefect failure monitor; there is no
 second failure-polling schedule to configure.
 
-The provider watch (`core/provider_watch.py`) is not an agent run. Every five
-minutes it reads evergreen's `/providers`. Each Fly incident or maintenance that
-reaches the operator's checks becomes one templated private DM, keyed in the
-operator-reports journal so the same event is never sent twice. Pause, voice
-reset and operator override silence it.
+Watchers never write to the operator. Each one hands Phi a signal through
+`services/signals.py`, which wakes her once per key and marks it seen only
+after her run finishes. She decides what it means and, if he should hear about
+it, writes to him with `report_operator`. `tests/test_signals_only.py` fails if
+anything outside her tools calls the functions that send DMs.
+
+The provider watch (`core/provider_watch.py`) reads evergreen's `/providers`
+every five minutes. Each Fly incident or maintenance that reaches the
+operator's checks is offered to Phi once. Pause, voice reset and operator
+override silence it.
+
+When the operator DMs Phi, the poller reacts 👀 to his newest message before
+her run starts. It is a receipt: it does not use the turn's one reply, and it
+is skipped when she has already reacted to that message.
 
 Bio work runs in a tracked background task and never blocks startup. Its timeout
 is three minutes, or ten when image review is due. Failed writes preserve the

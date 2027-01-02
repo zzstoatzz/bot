@@ -68,3 +68,49 @@ async def test_inbox_requires_a_decision(monkeypatch, result, handled):
     assert mark.called is handled
     if not handled:
         assert isinstance(worker._next_dm_poll, float)
+
+
+async def test_operator_sees_a_seen_reaction_before_the_run(monkeypatch):
+    """He asked for a sign that Phi saw his message and is answering. The
+    receipt lands before the run and leaves the turn's one reply free."""
+    order = []
+
+    async def send(target, emoji):
+        order.append(("react", target, emoji))
+
+    turn = reports.PrivateTurn(
+        [], ["old", "m"], reports.ReactionCapability(frozenset({"old", "m"}), send)
+    )
+    monkeypatch.setattr(
+        poller, "get_override", AsyncMock(return_value={"active": False})
+    )
+    monkeypatch.setattr(poller.bot_status, "paused", False)
+    monkeypatch.setattr(reports, "incoming_messages", AsyncMock(return_value=turn))
+    monkeypatch.setattr(reports, "conversation_material", Mock(return_value=""))
+    monkeypatch.setattr(reports, "mark_messages_handled", Mock())
+    worker = Mock(_semaphore=asyncio.Semaphore())
+
+    async def run(*_):
+        order.append(("run",))
+        return "SILENT"
+
+    worker.handler.agent.process_operator_dm = run
+    await poller.NotificationPoller._check_operator_messages(worker)
+    assert order == [("react", "m", reports.SEEN), ("run",)]
+    assert reports.response_state("m") == "not-sent"
+
+
+async def test_no_second_seen_reaction_and_failures_do_not_block_the_run():
+    send = AsyncMock()
+    already = reports.PrivateTurn(
+        [], ["m"], reports.ReactionCapability(frozenset(), send)
+    )
+    assert not await reports.acknowledge(already)
+    assert not await reports.acknowledge(reports.PrivateTurn([], ["m"]))
+    send.assert_not_awaited()
+    broken = reports.PrivateTurn(
+        [],
+        ["m"],
+        reports.ReactionCapability(frozenset({"m"}), AsyncMock(side_effect=OSError)),
+    )
+    assert not await reports.acknowledge(broken)

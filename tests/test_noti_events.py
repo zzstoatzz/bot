@@ -7,6 +7,10 @@ import pytest
 
 from bot.core import operator_reports
 from bot.services import noti_events as n
+from bot.services import signals
+
+SENT = AsyncMock()
+AGENT = SimpleNamespace(process_signal=AsyncMock(return_value=True))
 
 
 @pytest.mark.parametrize(
@@ -31,9 +35,10 @@ def feed(tmp_path, monkeypatch):
     monkeypatch.setattr(
         n, "decide", AsyncMock(return_value=n.Decision(action="ping", reason="blocked"))
     )
-    monkeypatch.setattr(n, "check_action", AsyncMock(return_value={"verdict": "allow"}))
-    send = AsyncMock(return_value={"state": "sent"})
-    monkeypatch.setattr(operator_reports, "send_report", send)
+    monkeypatch.setattr(signals, "available", AsyncMock(return_value=True))
+    monkeypatch.setattr(operator_reports, "_send_text", SENT)
+    send = AsyncMock(return_value=True)
+    monkeypatch.setattr(AGENT, "process_signal", send)
     batch = SimpleNamespace(
         events=[], cursor="1", has_more=False, next_poll_ms=10000, truncated=False
     )
@@ -42,7 +47,7 @@ def feed(tmp_path, monkeypatch):
 
 
 async def start(batch, age):
-    assert await n.poll_once(AsyncMock(), "phi") == 10
+    assert await n.poll_once(AGENT, AsyncMock(), "phi") == 10
     with operator_reports.connect() as db:
         db.execute("UPDATE noti_watch SET started=?", (time.time() - age,))
     batch.cursor = "2"
@@ -63,23 +68,29 @@ async def test_trial_and_replay(feed, age, enabled, expected, monkeypatch):
     batch, send = feed
     await start(batch, age)
     monkeypatch.setattr(n.settings, "noti_dm_enabled", enabled)
-    await n.poll_once(AsyncMock(), "phi")
+    await n.poll_once(AGENT, AsyncMock(), "phi")
     assert n.state()["cursor"] == "2"
     monkeypatch.setattr(n.settings, "noti_dm_enabled", True)
-    await n.poll_once(AsyncMock(), "phi")
+    await n.poll_once(AGENT, AsyncMock(), "phi")
     assert send.await_count == expected
 
 
-async def test_pause_before_send_and_policy_block(feed, monkeypatch):
+async def test_pause_and_a_failed_run_keep_the_cursor(feed, monkeypatch):
     batch, send = feed
     await start(batch, 90000)
-    monkeypatch.setattr(n, "available", AsyncMock(side_effect=[True, False, True]))
-    assert await n.poll_once(AsyncMock(), "phi") == 30
+    monkeypatch.setattr(
+        signals, "available", AsyncMock(side_effect=[False, True, True])
+    )
+    assert await n.poll_once(AGENT, AsyncMock(), "phi") == 30
     assert n.state()["cursor"] == "1"
-    monkeypatch.setattr(n, "check_action", AsyncMock(return_value={"verdict": "block"}))
-    await n.poll_once(AsyncMock(), "phi")
-    assert n.state()["cursor"] == "2"
     send.assert_not_awaited()
+    send.return_value = False
+    assert await n.poll_once(AGENT, AsyncMock(), "phi") == 30
+    assert n.state()["cursor"] == "1"
+    send.return_value = True
+    await n.poll_once(AGENT, AsyncMock(), "phi")
+    assert n.state()["cursor"] == "2"
+    SENT.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
@@ -106,18 +117,15 @@ async def test_blocker_requires_direct_contact(monkeypatch, category, direct, ac
     assert decision.action == action
 
 
-async def test_labelled_delivery_check_is_deduplicated(feed, monkeypatch):
-    judge = AsyncMock(return_value={"verdict": "allow"})
-    monkeypatch.setattr(n, "check_action", judge)
+async def test_labelled_delivery_check_is_deduplicated(feed):
     _, send = feed
     n.state()
     for _ in range(2):
-        assert await n.handle("note:noti-test-42", {}, True, "phi")
+        assert await n.handle(AGENT, "note:noti-test-42", {}, True, "phi")
     send.assert_awaited_once()
-    assert send.await_args.args[1].startswith("Private delivery test")
-    assert "explicitly requested" in judge.await_args_list[-1].kwargs["provenance"]
-    assert "42" not in send.await_args.args[1]
-    assert await n.handle("note:noti-42", {"test": True}, True, "phi")
-    assert "delivery test" not in judge.await_args_list[-1].kwargs["provenance"]
-    assert "https://noti.waow.tech/" in send.await_args.args[1]
-    assert "42" not in send.await_args.args[1]
+    assert "delivery test" in send.await_args.kwargs["material"]
+    assert await n.handle(AGENT, "note:noti-42", {"text": "app broken"}, True, "phi")
+    material = send.await_args.kwargs["material"]
+    assert "delivery test" not in material and "app broken" in material
+    assert "https://noti.waow.tech/" in material
+    SENT.assert_not_awaited()

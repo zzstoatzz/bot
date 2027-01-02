@@ -30,8 +30,9 @@ async def _prepare_reaction(
 
 
 def register(agent):
-    @agent.tool_plain
+    @agent.tool
     async def report_operator(
+        ctx: RunContext[PhiDeps],
         incident_key: Annotated[
             str,
             Field(
@@ -80,6 +81,8 @@ def register(agent):
                 if "note" not in incident
                 else {"typeahead_searches": await typeahead_block()}
                 if key.startswith(KEY_PREFIX)
+                else {"watcher_signal": ctx.deps.event_material}
+                if ctx.deps.event_material
                 else {}
             )
             if text.strip() and report["state"] == "not-sent":

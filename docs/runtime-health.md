@@ -27,8 +27,8 @@ reads healthy until the next refused request.
 Set `RECOVERY_MCP_URL` to the alerts service's `/phi/mcp` and
 `RECOVERY_MCP_TOKEN` to Phi's dedicated bearer to enable the background
 watch. Poll failures retain the cursor in the operator report database.
-Phi respects pause and operator override, probes Pollz again, and records
-the private DM through the existing receipt ledger.
+Phi respects pause and operator override, probes Pollz again, and wakes with
+the event if Pollz is still down. The cursor advances once her run finishes.
 
 ## Private noti watch
 
@@ -40,7 +40,8 @@ Reasons expire after 30 days of activity. Keep them out of public surfaces.
 After reviewing a day of decisions, set NOTI_DM_ENABLED=true and restart.
 Events logged before the first 24 hours or over an hour old stay silent.
 Pause, voice reset and operator override suspend processing. The classifier
-has no tools. Only an allowed private report can reach the operator.
+has no tools. An actionable notification wakes Phi; only her own report can
+reach the operator.
 
 ## Typeahead watch
 

@@ -71,6 +71,7 @@ from bot.core.recent_operations import get_operations_block
 from bot.core.reply_coverage import encounter_replies
 from bot.core.self_record import get_self_block
 from bot.core.self_state import get_inventory_block, get_state_block
+from bot.core.signals import signal_task
 from bot.core.speculation import speculation_block
 from bot.core.tool_usage import ToolUsage
 from bot.core.typeahead_health import typeahead_block, typeahead_task
@@ -1357,6 +1358,35 @@ class PhiAgent:
                 author_handle="",
                 memory=self.memory,
                 event_material=await typeahead_block(),
+                private_message_context=conversation,
+                permissioned=[
+                    Permissioned(
+                        OPERATOR_CONVERSATION,
+                        conversation,
+                        frozenset({settings.owner_did}),
+                    )
+                ],
+            ),
+        )
+        return not summary.startswith(f"{label} failed:")
+
+    async def process_signal(self, *, source: str, key: str, material: str) -> bool:
+        """A watcher noticed something. She decides what it means and whether
+        the operator hears about it. Watchers never message him themselves.
+        True when the run finished, so she has seen this signal."""
+        try:
+            conversation = await operator_reports.recent_conversation()
+        except Exception as exc:
+            logger.warning("private history unreadable (%s)", type(exc).__name__)
+            conversation = "Private conversation unavailable for this run."
+        label = f"signal: {source}"
+        summary = await self._run_agent(
+            label=label,
+            prompt=signal_task(source, key, material, conversation),
+            deps=PhiDeps(
+                author_handle="",
+                memory=self.memory,
+                event_material=material,
                 private_message_context=conversation,
                 permissioned=[
                     Permissioned(

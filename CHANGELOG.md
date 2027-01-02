@@ -1,5 +1,16 @@
 # changelog
 
+## 2027-01-01 — watchers give Phi signals, not messages
+
+The ecosystem watcher DMed "plyr.fm — Direct reference. Check whether someone
+needs integration help." with a link, in Phi's name. The operator asked what it
+was; Phi had to say it wasn't her. Three more watchers did the same: Fly
+provider status, failed Pollz recovery and the noti inbox. Each now wakes Phi
+with what it saw, and she decides what he hears, in her words, through
+report_operator. Its reviewer sees the signal. A test keeps the DM senders
+reachable only from her tools. When the operator DMs her, she reacts 👀 before
+the run that answers, so he knows it landed.
+
 ## 2027-01-01 — retire expired goals during review
 
 The December likes goal kept asking for a decision after its window closed.

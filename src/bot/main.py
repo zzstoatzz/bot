@@ -104,8 +104,8 @@ async def lifespan(app: FastAPI):
     await poller.start()
     watchdog_task = asyncio.create_task(watchdog.run(), name="watchdog")
     catalog_task = asyncio.create_task(context_catalog_loop(), name="context-catalog")
-    noti_watch = start_noti_watch()
-    recovery_watch = start_recovery_watch()
+    noti_watch = start_noti_watch(poller.handler.agent)
+    recovery_watch = start_recovery_watch(poller.handler.agent)
     typeahead_watch = (
         asyncio.create_task(
             watch_typeahead(poller.handler.agent), name="typeahead-watch"
@@ -495,7 +495,7 @@ async def ecosystem_signal(request: Request):
         data = await request.json()
     except ValueError:
         return JSONResponse({"error": "bad JSON"}, status_code=400)
-    return await ecosystem.receive(data)
+    return await ecosystem.receive(data, request.app.state.poller.handler.agent)
 
 
 @app.post("/api/control/post")

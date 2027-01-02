@@ -6,12 +6,12 @@ the operator that the outage was Fly's and not theirs. Evergreen's /providers
 already reads Fly's status page and lists the operator's checks each event
 reaches; this watch turns each such event into one private DM.
 
-Unlike the alert watch, this one does not wake phi to judge. The
-operator asked to be told about every provider event that touches their
-services, so the notice is a courier message: one per event, keyed in the
-operator-reports journal, which never sends the same key twice. A scheduled
-maintenance gets its own key, so the heads-up and a later incident are
-separate notices. The operator override and pause still silence it.
+The operator wants to hear about provider events that reach his services, but
+in phi's words, with what she knows about those services, not as a courier
+message. Each event is offered to her once (services/signals.py); she decides
+what to tell him. A scheduled maintenance gets its own key, so the heads-up and
+a later incident are separate signals. The operator override and pause still
+silence it.
 """
 
 from __future__ import annotations
@@ -24,8 +24,7 @@ import httpx
 
 from bot.config import settings
 from bot.core import operator_reports
-from bot.core.override import get_override
-from bot.status import bot_status
+from bot.services import signals
 
 logger = logging.getLogger("bot.provider_watch")
 
@@ -101,15 +100,19 @@ async def fetch_provider_report() -> dict[str, Any] | None:
         return None
 
 
-async def check_provider_watch() -> None:
-    """Send each new provider notice once. Silent while paused or overridden."""
-    if bot_status.paused or settings.voice_reset:
+async def check_provider_watch(agent) -> None:
+    """Offer each new provider notice to Phi once. Silent while paused or overridden."""
+    if not await signals.available():
         return
-    notices = provider_notices(await fetch_provider_report())
-    if not notices or (await get_override())["active"]:
-        return
-    for key, text in notices:
-        if (await operator_reports.report_state(key))["state"] != "not-sent":
+    for key, text in provider_notices(await fetch_provider_report()):
+        if operator_reports.delivery_record(key)["state"] != "not-sent":
             continue
-        await operator_reports.send_report(key, text)
-        logger.info(f"provider watch reported {key}")
+        state = signals.offer(
+            agent,
+            key=f"note:{key.replace(':', '-')}",
+            source="provider status",
+            material=text
+            + "\nThe operator asked to hear about provider events that reach his checks.",
+        )
+        if state == "accepted":
+            logger.info(f"provider watch offered {key} to phi")

@@ -1,4 +1,4 @@
-"""The provider watch: a Fly event that reaches the operator's checks is one DM.
+"""The provider watch: a Fly event that reaches the operator's checks is one signal for Phi.
 
 2026-10-16: pds.zzstoatzz.io went down during Fly's platform-wide rolling host
 reboots, posted 28 minutes before they began, and nothing told the operator
@@ -6,12 +6,15 @@ the outage was Fly's. The fixture is evergreen's /providers response from that
 incident, trimmed to three of its nineteen checks.
 """
 
+import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 
-from bot.core import provider_watch
+from bot.core import operator_reports, provider_watch
 from bot.core.provider_watch import PROVIDER_NAMESPACE, provider_notices
+from bot.services import signals
 
 REBOOTS_URL = "https://status.flyio.net//incidents/01M52RAWMVC0NKEBRDKC3VXT3K"
 REBOOTS = {
@@ -88,57 +91,54 @@ def test_a_long_service_list_is_summarized_within_the_dm_limit():
 
 
 @pytest.fixture
-def journal(monkeypatch):
-    states: dict[str, str] = {}
-    sent: list[tuple[str, str]] = []
-
-    async def report_state(key):
-        return {"incident": key, "state": states.get(key, "not-sent")}
-
-    async def send_report(key, text):
-        sent.append((key, text))
-        states[key] = "sent"
-        return {"incident": key, "state": "sent"}
-
-    monkeypatch.setattr(provider_watch.operator_reports, "report_state", report_state)
-    monkeypatch.setattr(provider_watch.operator_reports, "send_report", send_report)
+def journal(monkeypatch, tmp_path):
+    monkeypatch.setattr(operator_reports, "JOURNAL", tmp_path / "r.sqlite3")
     monkeypatch.setattr(
         provider_watch,
         "fetch_provider_report",
         AsyncMock(return_value=_report(REBOOTS)),
     )
-    monkeypatch.setattr(
-        provider_watch, "get_override", AsyncMock(return_value={"active": False})
-    )
-    monkeypatch.setattr(provider_watch.bot_status, "paused", False)
-    return states, sent
+    ready = AsyncMock(return_value=True)
+    monkeypatch.setattr(signals, "available", ready)
+    agent = SimpleNamespace(process_signal=AsyncMock(return_value=True))
+    return agent, ready
 
 
-async def test_each_event_is_sent_once_across_polls(journal):
-    _states, sent = journal
-    await provider_watch.check_provider_watch()
-    await provider_watch.check_provider_watch()
-    assert [key for key, _ in sent] == [
-        f"{PROVIDER_NAMESPACE}fly:incident:{REBOOTS['id']}"
-    ]
+async def settle():
+    await asyncio.gather(*signals._running.values())
 
 
-async def test_an_uncertain_send_is_never_repeated(journal):
-    states, sent = journal
-    states[f"{PROVIDER_NAMESPACE}fly:incident:{REBOOTS['id']}"] = "uncertain"
-    await provider_watch.check_provider_watch()
-    assert sent == []
+async def test_each_event_reaches_phi_once_and_never_the_operator_directly(
+    journal, monkeypatch
+):
+    agent, _ = journal
+    send = AsyncMock()
+    monkeypatch.setattr(operator_reports, "_send_text", send)
+    await provider_watch.check_provider_watch(agent)
+    await settle()
+    await provider_watch.check_provider_watch(agent)
+    await settle()
+    [call] = agent.process_signal.await_args_list
+    assert call.kwargs["key"] == f"note:provider-fly-incident-{REBOOTS['id']}"
+    assert "of your checks" in call.kwargs["material"]
+    send.assert_not_awaited()
 
 
-async def test_override_and_pause_keep_phi_quiet(journal, monkeypatch):
-    _, sent = journal
-    monkeypatch.setattr(
-        provider_watch, "get_override", AsyncMock(return_value={"active": True})
-    )
-    await provider_watch.check_provider_watch()
-    monkeypatch.setattr(
-        provider_watch, "get_override", AsyncMock(return_value={"active": False})
-    )
-    monkeypatch.setattr(provider_watch.bot_status, "paused", True)
-    await provider_watch.check_provider_watch()
-    assert sent == []
+async def test_a_legacy_receipt_is_not_offered_again(journal):
+    agent, _ = journal
+    with operator_reports.connect() as db:
+        db.execute(
+            "INSERT INTO reports (incident, attempted, state) VALUES (?, 0, 'sent')",
+            (f"{PROVIDER_NAMESPACE}fly:incident:{REBOOTS['id']}",),
+        )
+    await provider_watch.check_provider_watch(agent)
+    await settle()
+    agent.process_signal.assert_not_awaited()
+
+
+async def test_override_and_pause_keep_phi_quiet(journal):
+    agent, ready = journal
+    ready.return_value = False
+    await provider_watch.check_provider_watch(agent)
+    await settle()
+    agent.process_signal.assert_not_awaited()

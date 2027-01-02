@@ -15,9 +15,7 @@ from pydantic import AwareDatetime, BaseModel, Field
 
 from bot.config import settings
 from bot.core import operator_reports
-from bot.core.override import get_override
-from bot.core.policy import check_action
-from bot.status import bot_status
+from bot.services.signals import available, deliver, seen
 
 EVENT_NAME = "incident.recovery_failed"
 POLLZ_HEALTH = "https://api.pollz.waow.tech/health"
@@ -75,12 +73,6 @@ def checkpoint(endpoint: str, update: str | None = None) -> str | None:
         return row["cursor"] if row else None
 
 
-async def available() -> bool:
-    return not (
-        bot_status.paused or settings.voice_reset or (await get_override())["active"]
-    )
-
-
 def report_text(data: RecoveryFailed, status: int, checked_at: datetime) -> str:
     reason = "an OOM kill" if data.oom_killed else f"process exit {data.exit_code}"
     step = (
@@ -117,15 +109,12 @@ async def current_health() -> int:
         return response.status_code
 
 
-async def handle_recovery(event_id: UUID, data: RecoveryFailed) -> bool:
+async def handle_recovery(agent, event_id: UUID, data: RecoveryFailed) -> bool:
     """Return whether it is safe to acknowledge this event."""
     key = f"note:recovery-{event_id}"
     with logfire.span("recovery failed", event_id=str(event_id)):
-        previous = operator_reports.delivery_record(key)
-        if previous["state"] != "not-sent":
-            logger.info(
-                "Recovery event has an existing private receipt (%s)", previous["state"]
-            )
+        if seen(key) or operator_reports.delivery_record(key)["state"] != "not-sent":
+            logger.info("Phi has already seen this recovery event")
             return True
         if not await available():
             return False
@@ -135,28 +124,15 @@ async def handle_recovery(event_id: UUID, data: RecoveryFailed) -> bool:
             return True
         if status < 500:
             raise RuntimeError("Pollz health returned an inconclusive status")
-        checked_at = datetime.now(UTC)
-        text = report_text(data, status, checked_at)
-        verdict = await check_action(
-            action=f"Private Bluesky DM to operator: {text}",
-            provenance=(
-                "The operator requested one private recovery report only after "
-                "Fly exhausted automatic restart and a new health probe still failed. "
-                "Fly lifecycle fields and a fresh Pollz HTTP probe corroborate this."
-            ),
-            tool="report_operator",
+        material = (
+            "Fly exhausted automatic restarts and a fresh health probe still "
+            "fails. Fly lifecycle fields and the probe corroborate this.\n"
+            + report_text(data, status, datetime.now(UTC))
         )
-        if verdict["verdict"] == "block":
-            logger.warning("Recovery report blocked by the private delivery judge")
-            return True
-        if verdict["verdict"] != "allow" or not await available():
-            return False
-        receipt = await operator_reports.send_report(key, text)
-        logger.info("Recovery report receipt: %s", receipt["state"])
-        return receipt["state"] != "not-sent"
+        return await deliver(agent, key=key, source="recovery", material=material)
 
 
-async def poll_once(endpoint: str, client: Client) -> float:
+async def poll_once(agent, endpoint: str, client: Client) -> float:
     cursor = checkpoint(endpoint)
     async with client:
         batch = await poll_events_mcp(client, EVENT_NAME, cursor=cursor, max_events=1)
@@ -170,14 +146,14 @@ async def poll_once(endpoint: str, client: Client) -> float:
         if event.name != EVENT_NAME:
             raise RuntimeError("Unexpected event in the private recovery feed")
         if not await handle_recovery(
-            UUID(event.event_id), RecoveryFailed.model_validate(event.data)
+            agent, UUID(event.event_id), RecoveryFailed.model_validate(event.data)
         ):
             return 30
     checkpoint(endpoint, batch.cursor)
     return 1 if batch.has_more else max(15, min(120, batch.next_poll_ms / 1000))
 
 
-async def watch(endpoint: str, token: str) -> None:
+async def watch(agent, endpoint: str, token: str) -> None:
     client = Client(
         endpoint,
         auth=token,
@@ -188,7 +164,9 @@ async def watch(endpoint: str, token: str) -> None:
     delay = 15.0
     while True:
         try:
-            delay = await poll_once(endpoint, client) if await available() else 30
+            delay = (
+                await poll_once(agent, endpoint, client) if await available() else 30
+            )
         except Exception as exc:
             logger.warning(
                 "Private recovery event poll failed (%s); keeping cursor",
@@ -198,7 +176,7 @@ async def watch(endpoint: str, token: str) -> None:
         await asyncio.sleep(delay)
 
 
-def start_recovery_watch() -> asyncio.Task | None:
+def start_recovery_watch(agent) -> asyncio.Task | None:
     endpoint = settings.recovery_mcp_url
     token = settings.recovery_mcp_token
     if not endpoint and not token:
@@ -214,5 +192,5 @@ def start_recovery_watch() -> asyncio.Task | None:
         )
         return None
     return asyncio.create_task(
-        watch(endpoint, token.get_secret_value()), name="recovery-events"
+        watch(agent, endpoint, token.get_secret_value()), name="recovery-events"
     )

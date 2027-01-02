@@ -196,7 +196,7 @@ class NotificationPoller:
                     self._next_provider_watch_poll = (
                         time.monotonic() + settings.provider_watch_interval
                     )
-                    await check_provider_watch()
+                    await check_provider_watch(self.handler.agent)
             except Exception:
                 logger.exception("provider watch error")
 
@@ -255,6 +255,7 @@ class NotificationPoller:
                 if not turn:
                     return
                 ids = turn.ids
+                await operator_reports.acknowledge(turn)
                 material = operator_reports.conversation_material(turn.history, ids)
                 result = await self.handler.agent.process_operator_dm(
                     material, ids[-1], turn.reactions

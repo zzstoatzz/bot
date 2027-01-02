@@ -17,6 +17,8 @@ from bot.core import policy
 from bot.tools import operator_reports as tool_module
 from bot.tools.posting import _build_allowed_handles
 
+CTX = SimpleNamespace(deps=SimpleNamespace(event_material=""))
+
 
 @pytest.fixture
 def report(monkeypatch):
@@ -58,7 +60,7 @@ def report(monkeypatch):
 async def test_a_note_key_sends_without_an_alert_incident(report):
     registered, sent, _ = report
     result = await registered["report_operator"](
-        "note:cosmik-skill-stale", "the cosmik-records skill still teaches execute"
+        CTX, "note:cosmik-skill-stale", "the cosmik-records skill still teaches execute"
     )
     assert result["state"] == "sent"
     assert sent == [
@@ -69,14 +71,14 @@ async def test_a_note_key_sends_without_an_alert_incident(report):
 async def test_a_note_is_judged_like_any_private_report(report):
     registered, sent, judge = report
     judge.return_value = {"verdict": "block", "reason": "x"}
-    result = await registered["report_operator"]("note:x", "text")
+    result = await registered["report_operator"](CTX, "note:x", "text")
     assert "withheld" in result["error"]
     assert sent == []
 
 
 async def test_an_unknown_incident_key_still_refuses(report):
     registered, sent, _ = report
-    result = await registered["report_operator"]("some-alert", "text")
+    result = await registered["report_operator"](CTX, "some-alert", "text")
     assert "absent or closed" in result["error"]
     assert sent == []
 
@@ -130,7 +132,7 @@ async def test_delivery_check_and_reviewer_share_workload_evidence(report):
         "detail": "5 of 6 requests over 3s; fastest 0.03s",
         "detail_at": "14:58Z",
     }
-    check = await registered["report_operator"]("apps:slow")
+    check = await registered["report_operator"](CTX, "apps:slow")
     assert sent == []
     judge.assert_not_awaited()
     evidence = check["alert_evidence"]
@@ -138,7 +140,9 @@ async def test_delivery_check_and_reviewer_share_workload_evidence(report):
     assert evidence["last_match_detail_at"] == "14:58Z"
     assert evidence["last_match_detail"] == "5 of 6 requests over 3s; fastest 0.03s"
     judge.return_value = {"verdict": "block"}
-    refused = await registered["report_operator"]("apps:slow", "slow since yesterday")
+    refused = await registered["report_operator"](
+        CTX, "apps:slow", "slow since yesterday"
+    )
     assert refused["alert_evidence"] == evidence
     assert str(evidence) in judge.await_args.kwargs["provenance"]
     assert sent == []

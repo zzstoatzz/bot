@@ -12,6 +12,20 @@ LLM-based workflow classification, the process rail. when a subsystem stops
 earning its complexity, remove it fully (code, lexicon, docs) rather than
 letting it rot. refactors should propose deletions alongside additions.
 
+## signals are perception, never messages
+
+every watcher is tempted to format its own DM: it is fast, it works when the
+model is down, and the operator "asked to hear about it". it has shipped four
+times: workflow failures ordering a post (2160fbd, july), typeahead thresholds
+as fixed sentences (a3c8899, reverted by 4b0dabf), ecosystem links as a fixed
+receipt (8c2456d), and the provider, recovery and noti watches. each time the
+operator got a message in phi's name that phi didn't write and couldn't
+explain. a watcher hands phi a signal (`services/signals.py`); she decides what
+it means and what he hears. `tests/test_signals_only.py` keeps the send
+functions out of reach of anything but her tools. if a signal has to reach him
+when her model is down, it belongs in that service's own alerting, not in
+phi's DMs.
+
 ## feedback loops are the recurring enemy
 
 the hardest production bugs are phi consuming her own outputs:

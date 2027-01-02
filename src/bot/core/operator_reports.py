@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+import logging
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -23,6 +24,7 @@ from bot.status import bot_status
 
 JOURNAL = Path("/data/operator-reports.sqlite3")
 LOCK = asyncio.Lock()
+logger = logging.getLogger("bot.operator-reports")
 
 
 @contextmanager
@@ -356,6 +358,26 @@ async def incoming_messages() -> PrivateTurn | None:
     if account and available.can_chat and account.did != settings.owner_did:
         reactions = bsky_capability(available.convo.id, history_view, account.did)
     return PrivateTurn(history_view, ids, reactions)
+
+
+SEEN = "👀"
+
+
+async def acknowledge(turn: PrivateTurn) -> bool:
+    """Show the operator his message was seen before the run that answers it.
+
+    A receipt, not a response: it carries no content, does not use the turn's
+    reply slot and is skipped when Phi has already reacted to that message.
+    """
+    target = turn.ids[-1]
+    if not turn.reactions or target not in turn.reactions.targets:
+        return False
+    try:
+        await turn.reactions.send(target, SEEN)
+    except Exception as exc:
+        logger.warning("seen reaction failed (%s)", type(exc).__name__)
+        return False
+    return True
 
 
 def _finish(db, scope, pending, presented):
