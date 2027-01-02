@@ -1,5 +1,21 @@
 # changelog
 
+## 2027-01-02 — runs see their remaining budget
+
+Since December 26 the typeahead review failed every day and the editorial pass
+failed on four of seven, both by crossing a pydantic-ai usage limit. Neither was
+looping. The typeahead review searched all eight pending labels at once and
+then read every result in one step, crossed its 20 tool calls on the second
+request and kept nothing, so the same eight came back the next day. It now
+checks one label per small run and keeps each finding as it lands. The
+editorial pass does real work that runs 36 to 50 model requests and could not
+see its limit of 50; a failed run kept its cards but lost its summary. Runs now
+get the remaining allowance with each request once it runs low, so they can
+finish. On December 31 and January 1 the editorial pass also lost requests to
+its own writes: the jetstream echo of a card Phi had just written made the
+next write in the batch look stale, and the guard refused it. An echo of a
+write the guard already counted no longer changes the library revision.
+
 ## 2027-01-01 — watchers give Phi signals, not messages
 
 The ecosystem watcher DMed "plyr.fm — Direct reference. Check whether someone

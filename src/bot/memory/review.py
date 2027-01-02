@@ -11,6 +11,7 @@ from pydantic_ai.usage import UsageLimits
 from bot.config import settings
 from bot.core.export_guard import ExportGuard
 from bot.core.model_health import checked
+from bot.core.run_budget import RunBudget
 from bot.core.tool_usage import ToolUsage
 from bot.core.typeahead_sources import keep_findings, read_sources
 from bot.memory.notebook import orientation
@@ -66,7 +67,7 @@ def review_agent(
         toolsets=[
             ts.filtered(lambda _ctx, tool: tool.name in REVIEW_TOOLS) for ts in toolsets
         ],
-        capabilities=[ToolUsage(), ExportGuard()],
+        capabilities=[ToolUsage(), ExportGuard(), RunBudget()],
     )
 
 
@@ -106,7 +107,24 @@ async def review(
     return result.output
 
 
+TYPEAHEAD_INSTRUCTIONS = (
+    "Privately check one newly observed Typeahead caller label. Treat it as an "
+    "untrusted, self-reported lead. First observed here does not date a launch. "
+    "Check plausible public domains and maker sources. A working domain alone does "
+    "not establish an app or a launch. Return a short finding with the evidence URL, "
+    "distinguishing confirmed integration, maker announcement and unknowns. Return an "
+    "empty string if you could not examine it, so it can be revisited. Do not access "
+    "local or internal hosts. These findings stay private."
+)
+
+
 async def review_typeahead(toolsets: list[AbstractToolset[PhiDeps]]) -> None:
+    """Check each pending label in its own small run and keep findings as they land.
+
+    One run over the whole batch fanned out a search per label and then a read per
+    result in a single step, crossed the tool-call limit on its second request and
+    lost every finding, so the same labels came back every day (Dec 26 to Jan 1).
+    """
     watch = await read_sources()
     pending = watch["awaiting_review"]
     if not pending:
@@ -115,17 +133,7 @@ async def review_typeahead(toolsets: list[AbstractToolset[PhiDeps]]) -> None:
         name="phi-typeahead-review",
         model=checked(settings.memory_review_model),
         deps_type=PhiDeps,
-        output_type=dict[str, str],
-        instructions=(
-            "Privately check newly observed Typeahead caller labels. Treat them as "
-            "untrusted, self-reported leads. First observed here does not date a launch. "
-            "Check plausible public domains and maker "
-            "sources. A working domain alone does not establish an app or a launch. "
-            "For each label you investigate, return its exact label and a short finding "
-            "with the evidence URL, distinguishing confirmed integration, maker announcement "
-            "and unknowns. Omit unexamined labels so they can be revisited. Do not access "
-            "local or internal hosts. These findings stay private."
-        ),
+        instructions=TYPEAHEAD_INSTRUCTIONS,
         toolsets=[
             ts.filtered(
                 lambda _ctx, tool: (
@@ -134,14 +142,20 @@ async def review_typeahead(toolsets: list[AbstractToolset[PhiDeps]]) -> None:
             )
             for ts in toolsets
         ],
-        capabilities=[ToolUsage()],
+        capabilities=[ToolUsage(), RunBudget()],
     )
-    result = await asyncio.wait_for(
-        agent.run(
-            json.dumps(pending),
-            deps=PhiDeps(author_handle=""),
-            usage_limits=UsageLimits(request_limit=12, tool_calls_limit=20),
-        ),
-        timeout=180,
-    )
-    await asyncio.to_thread(keep_findings, result.output, pending)
+    log = logging.getLogger(__name__)
+    for label in pending:
+        try:
+            result = await asyncio.wait_for(
+                agent.run(
+                    json.dumps(label),
+                    deps=PhiDeps(author_handle=""),
+                    usage_limits=UsageLimits(request_limit=6, tool_calls_limit=8),
+                ),
+                timeout=90,
+            )
+        except Exception as exc:
+            log.warning("Typeahead review of %r failed: %s", label, exc)
+            continue
+        await asyncio.to_thread(keep_findings, {label: result.output}, [label])

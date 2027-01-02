@@ -185,6 +185,17 @@ def _structural_refusal(
     )
 
 
+def _written_rkey(result: Any) -> str:
+    """The rkey of the record a create_record result names, or empty."""
+    if isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except ValueError:
+            return ""
+    uri = result.get("uri") if isinstance(result, dict) else None
+    return uri.rsplit("/", 1)[-1] if isinstance(uri, str) and "/" in uri else ""
+
+
 _library_lock = asyncio.Lock()
 _record_locks = {key: asyncio.Lock() for key in record_writes.REVIEW_KEYS}
 
@@ -287,6 +298,7 @@ async def _reviewed_write(ctx, call_tool, name: str, args: dict, run_label: str)
                 return "Library changed during review. Recheck the targets. No call executed."
             call_id = str(uuid4())
             await library_call("started", call_id, action)
+        result = None
         try:
             result = await _invoke(call_tool, "pdsx", name, args, run_label)
             if call_id:
@@ -294,6 +306,7 @@ async def _reviewed_write(ctx, call_tool, name: str, args: dict, run_label: str)
         finally:
             if library:
                 ops_log.library_changed()
+                ops_log.account_library_write(collection, rkey or _written_rkey(result))
                 if deps is not None:
                     deps.library_revision = ops_log.library_revision
             elif collection == persona.PERSONA_COLLECTION:

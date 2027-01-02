@@ -100,6 +100,11 @@ def _iso_from_us(time_us: int) -> str:
 
 library_revision = 0
 
+# Library writes the guard already counted when it made them. Their jetstream
+# echo arrives a moment later; counting it again made the rest of a batch of
+# Phi's own writes look stale and refused them (9 of 28 on 2027-01-01).
+_accounted_library_writes: set[tuple[str, str]] = set()
+
 
 def library_changed() -> None:
     """Invalidate local library snapshots after an observed or possible write."""
@@ -107,9 +112,19 @@ def library_changed() -> None:
     library_revision += 1
 
 
+def account_library_write(nsid: str, rkey: str) -> None:
+    """Note a library write whose revision bump already happened at write time."""
+    if nsid and rkey:
+        _accounted_library_writes.add((nsid, rkey))
+
+
 def append_op(row: OpRow) -> None:
     if row["nsid"].startswith("network.cosmik."):
-        library_changed()
+        key = (row["nsid"], row["rkey"])
+        if key in _accounted_library_writes:
+            _accounted_library_writes.discard(key)
+        else:
+            library_changed()
     path = _log_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:

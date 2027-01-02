@@ -69,6 +69,7 @@ from bot.core.public_memory import get_public_memory_block
 from bot.core.recent_flow_mentions import get_recent_flow_mentions_block
 from bot.core.recent_operations import get_operations_block
 from bot.core.reply_coverage import encounter_replies
+from bot.core.run_budget import RunBudget
 from bot.core.self_record import get_self_block
 from bot.core.self_state import get_inventory_block, get_state_block
 from bot.core.signals import signal_task
@@ -487,7 +488,13 @@ class PhiAgent:
             model_settings=model_cache_settings(observed_model.system),
             output_type=str,
             deps_type=PhiDeps,
-            capabilities=[ToolUsage(), ExportGuard(), Inquiry(), self.skills],
+            capabilities=[
+                ToolUsage(),
+                ExportGuard(),
+                Inquiry(),
+                RunBudget(),
+                self.skills,
+            ],
         )
 
         async def personality_instructions() -> str:

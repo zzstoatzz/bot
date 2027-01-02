@@ -222,3 +222,50 @@ async def test_pause_during_review(library, monkeypatch):
     await library.guard(library.ctx, library.send, "create_record", CREATE)
     library.judge.assert_awaited_once()
     library.send.assert_not_awaited()
+
+
+def _echo(nsid: str, rkey: str) -> ops_log.OpRow:
+    return ops_log.OpRow(
+        time_us=1,
+        at="",
+        op="create",
+        nsid=nsid,
+        rkey=rkey,
+        local=False,
+        record=None,
+        rev="r",
+    )
+
+
+async def test_own_write_echo_does_not_refuse_the_next_write(
+    library, monkeypatch, tmp_path
+):
+    """2027-01-01: the jetstream echo of Phi's own card made her next write look stale."""
+    monkeypatch.setattr(ops_log.settings, "ops_log_path", str(tmp_path / "ops.jsonl"))
+    monkeypatch.setattr(ops_log, "_accounted_library_writes", set())
+    library.send.return_value = json.dumps(
+        {"uri": f"at://{DID}/{CARD}/first", "cid": "c"}
+    )
+    assert "first" in await library.guard(
+        library.ctx, library.send, "create_record", CREATE
+    )
+    ops_log.append_op(_echo(CARD, "first"))
+    second = await library.guard(library.ctx, library.send, "create_record", CREATE)
+    assert "Library changed" not in second
+    assert library.send.await_count == 2
+
+
+async def test_someone_elses_library_change_still_refuses(
+    library, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(ops_log.settings, "ops_log_path", str(tmp_path / "ops.jsonl"))
+    monkeypatch.setattr(ops_log, "_accounted_library_writes", set())
+    monkeypatch.setattr(
+        mcp_guard,
+        "get_public_memory_block",
+        AsyncMock(return_value="[SEMBLE] new shelf"),
+    )
+    ops_log.append_op(_echo(CARD, "written-elsewhere"))
+    result = await library.guard(library.ctx, library.send, "create_record", CREATE)
+    assert "Library changed" in result
+    library.send.assert_not_awaited()

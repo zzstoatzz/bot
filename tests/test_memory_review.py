@@ -154,14 +154,7 @@ async def test_typeahead_research_cannot_publish_or_write_notebook(
 
     def respond(messages, info):
         seen.extend(t.name for t in info.function_tools)
-        return ModelResponse(
-            parts=[
-                ToolCallPart(
-                    info.output_tools[0].name,
-                    {"response": {"quiet.example": "Unconfirmed."}},
-                )
-            ]
-        )
+        return ModelResponse(parts=[TextPart("Unconfirmed.")])
 
     source = Agent()
 
@@ -189,6 +182,47 @@ async def test_typeahead_research_cannot_publish_or_write_notebook(
     await review_module.review_typeahead(list(source.toolsets))
     assert seen == ["read_web_page"]
     keep.assert_called_once_with({"quiet.example": "Unconfirmed."}, ["quiet.example"])
+
+
+async def test_typeahead_label_that_runs_out_of_room_does_not_lose_the_others(
+    monkeypatch, tmp_path
+):
+    """Dec 26 to Jan 1: one batch run fanned out past tool_calls_limit and kept nothing."""
+
+    def respond(messages, info):
+        label = str(messages[0])
+        if "sprawling.example" in label:
+            # fan out wider than the per-label allowance in one step
+            return ModelResponse(
+                parts=[
+                    ToolCallPart("read_web_page", {"url": f"https://x/{i}"})
+                    for i in range(12)
+                ]
+            )
+        return ModelResponse(parts=[TextPart(f"Checked {label[-20:]}")])
+
+    source = Agent()
+
+    @source.tool_plain
+    def read_web_page(url: str) -> str:
+        return "a public source"
+
+    monkeypatch.setattr(settings, "memory_review_model", FunctionModel(respond))
+    monkeypatch.setattr(tool_usage, "JOURNAL", tmp_path / "usage.sqlite3")
+    monkeypatch.setattr(
+        review_module,
+        "read_sources",
+        AsyncMock(
+            return_value={
+                "awaiting_review": ["a.example", "sprawling.example", "b.example"]
+            }
+        ),
+    )
+    keep = Mock()
+    monkeypatch.setattr(review_module, "keep_findings", keep)
+    await review_module.review_typeahead(list(source.toolsets))
+    kept = [call.args[1] for call in keep.call_args_list]
+    assert kept == [["a.example"], ["b.example"]]
 
 
 async def test_reflection_keeps_maintenance_private_and_reviews_goals(monkeypatch):
