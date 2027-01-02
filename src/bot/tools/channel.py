@@ -75,6 +75,7 @@ def register(agent):
         ],
     ) -> dict:
         """Reply in the channel that woke you. Every member reads it.
+        @handle tags someone from the channel and notifies them.
         One reply per wake; silence is a complete answer."""
         capability = ctx.deps.channel
         if not capability:
@@ -91,7 +92,9 @@ def register(agent):
             return refusal
         capability.replied = True
         try:
-            sent = await capability.send(text, capability.reply_to)
+            sent = await capability.send(
+                text, capability.reply_to, capability.participants
+            )
         except Exception as exc:
             return {"error": f"Delivery uncertain; do not resend. ({exc})"[:300]}
         return {

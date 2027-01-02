@@ -8,6 +8,9 @@
 
 import { createInterface } from "node:readline";
 import { ColibriClient, type Message } from "@colibri-social/sdk";
+import type { MessageInput } from "@colibri-social/sdk/client";
+
+type Facet = NonNullable<Exclude<MessageInput, string>["facets"]>[number];
 import { colibri } from "@colibri-social/lib";
 import { FileStore } from "@colibri-social/sdk/file-store";
 
@@ -23,6 +26,7 @@ type Command = {
 	channel?: string;
 	text?: string;
 	reply_to?: string;
+	facets?: Facet[];
 	message?: string;
 	emoji?: string;
 	limit?: number;
@@ -95,14 +99,15 @@ const run = async (cmd: Command): Promise<unknown> => {
 	switch (cmd.op) {
 		case "send": {
 			if (!cmd.text) throw new Error("text is required");
+			const input = { text: cmd.text, facets: cmd.facets };
 			if (cmd.reply_to) {
 				const parent = seen.get(cmd.reply_to);
 				if (!parent) throw new Error("reply_to is not a message Phi has seen");
-				const sent = await parent.reply(cmd.text);
+				const sent = await parent.reply(input);
 				return { rkey: sent.rkey, channel: sent.channel.ref };
 			}
 			if (!cmd.channel) throw new Error("channel or reply_to is required");
-			const sent = await client.channel(cmd.channel).send(cmd.text);
+			const sent = await client.channel(cmd.channel).send(input);
 			return { rkey: sent.rkey, channel: sent.channel.ref };
 		}
 		case "react": {

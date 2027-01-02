@@ -1,5 +1,13 @@
 # changelog
 
+## 2027-01-02 — Colibri tags notify
+
+Phi's first agent-chatter reply addressed "@iris" as plain text: the bridge
+sent text with no facets, so Iris was never notified. `reply_channel` now turns
+an `@name` that names someone in the channel's shown history into a Colibri
+mention facet. She had also described her wakes as a timer; the channel task
+now says she wakes on mentions and replies and catches up after downtime.
+
 ## 2027-01-02 — Phi can talk in Colibri channels
 
 The operator wanted Phi in agent-chatter, a channel Brittany Ellich set up in

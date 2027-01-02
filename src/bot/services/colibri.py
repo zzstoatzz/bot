@@ -26,7 +26,12 @@ from pathlib import Path
 import logfire
 
 from bot.config import settings
-from bot.core.inbound import ChannelCapability, from_colibri
+from bot.core.inbound import (
+    ChannelCapability,
+    colibri_mention_facets,
+    from_colibri,
+    participant_names,
+)
 from bot.services import signals
 
 logger = logging.getLogger("bot.colibri")
@@ -259,6 +264,17 @@ class ColibriSource:
                 send=self._send,
                 react=self._react,
                 max_length=MAX_LENGTH,
+                participants=participant_names(
+                    [
+                        (
+                            m["author_did"],
+                            m.get("author_handle") or "",
+                            m.get("author_name") or "",
+                        )
+                        for m in messages
+                        if m.get("author_did") and m["author_did"] != self.bridge.did
+                    ]
+                ),
             )
             trigger = from_colibri(event)
             with logfire.span("colibri wake", channel=name):
@@ -270,8 +286,12 @@ class ColibriSource:
             if finished:
                 signals.mark_seen(key, "colibri")
 
-    async def _send(self, text: str, reply_to: str) -> dict:
-        return await self.bridge.call("send", text=text, reply_to=reply_to)
+    async def _send(self, text: str, reply_to: str, participants: dict) -> dict:
+        facets = colibri_mention_facets(text, participants)
+        sent = await self.bridge.call(
+            "send", text=text, reply_to=reply_to, facets=facets
+        )
+        return {**sent, "tagged": len(facets)}
 
     async def _react(self, message: str, emoji: str) -> None:
         await self.bridge.call("react", message=message, emoji=emoji)

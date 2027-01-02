@@ -13,7 +13,12 @@ from pydantic_ai.models.function import FunctionModel
 
 from bot.config import settings
 from bot.core.export_guard import CHANNEL_SOURCE, Permissioned, needs_review
-from bot.core.inbound import ChannelCapability, from_colibri
+from bot.core.inbound import (
+    ChannelCapability,
+    colibri_mention_facets,
+    from_colibri,
+    participant_names,
+)
 from bot.services import colibri, signals
 from bot.tools import PhiDeps
 from bot.tools import channel as tools
@@ -154,7 +159,7 @@ async def test_tools_exist_only_in_a_channel_run_and_reply_once(allow, in_channe
     material = Permissioned(CHANNEL_SOURCE, "amy: hello", frozenset({CHANNEL}))
     await agent.run("t", deps=PhiDeps("", channel=cap, permissioned=[material]))
     if in_channel:
-        send.assert_awaited_once_with("hi", "u1")
+        send.assert_awaited_once_with("hi", "u1", {})
         assert allow.await_args.kwargs["provenance"] == "amy: hello"
 
 
@@ -268,3 +273,30 @@ async def test_join_only_from_an_operator_dm_while_colibri_runs(
     tools.register(agent)
     await agent.run("t", deps=PhiDeps("", private_message_id="m" if private else ""))
     assert joined.await_count == (1 if private and up else 0)
+
+
+def test_tags_become_mention_facets_for_channel_participants():
+    names = participant_names(
+        [
+            ("did:plc:iris", "iris.brittanyellich.com", "Iris"),
+            ("did:plc:b", "brittanyellich.com", "Brittany Ellich"),
+            ("did:plc:i2", "iris.example", ""),
+        ]
+    )
+    # "iris" is shared by two handles, so only full handles resolve for them
+    assert "iris" not in names and names["brittanyellich"] == "did:plc:b"
+    text = "hé @iris.brittanyellich.com — and @brittanyellich, not @stranger."
+    facets = colibri_mention_facets(text, names)
+    assert [f["features"][0]["did"] for f in facets] == ["did:plc:iris", "did:plc:b"]
+    raw = text.encode()
+    spans = [raw[f["index"]["byteStart"] : f["index"]["byteEnd"]] for f in facets]
+    assert spans == [b"@iris.brittanyellich.com", b"@brittanyellich"]
+
+
+async def test_source_sends_facets_for_participants(monkeypatch):
+    source = colibri.ColibriSource(AsyncMock())
+    source.bridge.call = AsyncMock(return_value={"rkey": "r"})
+    sent = await source._send("thanks @amy", "u1", {"amy": "did:plc:amy"})
+    assert sent["tagged"] == 1
+    facets = source.bridge.call.await_args_list[0].kwargs["facets"]
+    assert facets[0]["features"][0]["did"] == "did:plc:amy"

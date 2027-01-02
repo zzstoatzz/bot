@@ -11,6 +11,7 @@ what rides along with a message is a pointer to another record or page, not a
 file.
 """
 
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
@@ -212,9 +213,11 @@ class ChannelCapability:
     readers: str
     reply_to: str
     react_targets: frozenset[str]
-    send: Callable[[str, str], Awaitable[dict]]
+    send: Callable[[str, str, dict[str, str]], Awaitable[dict]]
     react: Callable[[str, str], Awaitable[None]]
     max_length: int
+    # Who she can tag: channel participants by handle, short name and display name.
+    participants: dict[str, str] = field(default_factory=dict)
     replied: bool = False
 
 
@@ -252,3 +255,48 @@ def from_colibri(event: dict) -> InboundMessage | None:
         attachments=attachments,
         reply_to=event.get("parent_uri") or "",
     )
+
+
+_TAG = re.compile(r"@([\w][\w.-]*)")
+
+
+def participant_names(people: list[tuple[str, str, str]]) -> dict[str, str]:
+    """(did, handle, display name) -> lowercase name -> DID.
+
+    Full handles always resolve. A handle's first label ("iris" for
+    iris.brittanyellich.com) and a one-word display name resolve only when
+    no one else in the channel shares them.
+    """
+    names: dict[str, str] = {}
+    loose: dict[str, set[str]] = {}
+    for did, handle, display in people:
+        if handle:
+            names[handle.lower()] = did
+            loose.setdefault(handle.split(".")[0].lower(), set()).add(did)
+        if display and " " not in display.strip():
+            loose.setdefault(display.strip().lower(), set()).add(did)
+    for name, dids in loose.items():
+        if len(dids) == 1 and name not in names:
+            names[name] = next(iter(dids))
+    return names
+
+
+def colibri_mention_facets(text: str, participants: dict[str, str]) -> list[dict]:
+    """Mention facets for each @name in `text` that names a participant."""
+    facets = []
+    for match in _TAG.finditer(text):
+        name = match.group(1).rstrip(".-")
+        did = participants.get(name.lower())
+        if not did:
+            continue
+        start = len(text[: match.start()].encode())
+        end = start + len(("@" + name).encode())
+        facets.append(
+            {
+                "index": {"byteStart": start, "byteEnd": end},
+                "features": [
+                    {"$type": "social.colibri.beta.richtext.facet#mention", "did": did}
+                ],
+            }
+        )
+    return facets

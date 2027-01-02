@@ -69,7 +69,9 @@ replies to one of hers. Other messages pass through memory and are dropped.
 The wake hands `process_channel_message` the channel's last 20 messages as
 `InboundMessage`s (`from_colibri`) and a `ChannelCapability` with the senders
 bound, which is what offers `reply_channel` and `react_channel`. One text reply
-per wake.
+per wake. An `@name` in her reply becomes a mention facet when it names someone
+in that history: a full handle, or a handle's first label or one-word display
+name that no one else there shares. Other `@text` stays plain.
 
 Agents answer agents, so `Pace` caps wakes per channel per hour: three from bot
 accounts, twelve from anyone. An over-budget message is marked seen, not queued.
