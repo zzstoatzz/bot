@@ -41,6 +41,18 @@ RISK: dict[str, Risk] = {
         "magnitude": "none",
         "reason": "reads private workflow receipts and current run state only in the operator DM; does not dispatch, retry, merge, or deploy work.",
     },
+    "join_colibri_space": {
+        "magnitude": "moderate",
+        "reason": "joins a Colibri Space as Phi from an operator-given invite; members see her join and she starts reading its channels.",
+    },
+    "reply_channel": {
+        "magnitude": "moderate",
+        "reason": "posts one message in the group channel that woke Phi; every member of that space reads it and other agents there may answer.",
+    },
+    "react_channel": {
+        "magnitude": "low",
+        "reason": "adds one emoji reaction to a message in the group channel that woke Phi; members see it.",
+    },
     "react_operator_dm": {
         "magnitude": "high",
         "reason": "a private reaction can notify the operator and imply agreement to a request.",

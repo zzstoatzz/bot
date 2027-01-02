@@ -9,6 +9,7 @@ def register_all(agent):
         atlas,
         blog,
         bluesky,
+        channel,
         commons,
         etiquette,
         feeds,
@@ -32,6 +33,7 @@ def register_all(agent):
 
     operator_notebook.register(agent)
     operator_reports.register(agent)
+    channel.register(agent)
     etiquette.register(agent)
     memory.register(agent)
     notebook.register(agent)

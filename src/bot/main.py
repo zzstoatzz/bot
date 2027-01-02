@@ -44,6 +44,7 @@ from bot.logging_config import _clear_uvicorn_handlers
 from bot.memory import NamespaceMemory, notebook
 from bot.memory.namespace_memory import summary_is_current
 from bot.services import ecosystem
+from bot.services.colibri import start_colibri
 from bot.services.noti_events import start_noti_watch
 from bot.services.notification_poller import NotificationPoller
 from bot.services.platform_events import watch as watch_platform
@@ -106,6 +107,7 @@ async def lifespan(app: FastAPI):
     catalog_task = asyncio.create_task(context_catalog_loop(), name="context-catalog")
     noti_watch = start_noti_watch(poller.handler.agent)
     recovery_watch = start_recovery_watch(poller.handler.agent)
+    colibri = start_colibri(poller.handler.agent)
     typeahead_watch = (
         asyncio.create_task(
             watch_typeahead(poller.handler.agent), name="typeahead-watch"
@@ -176,6 +178,9 @@ async def lifespan(app: FastAPI):
     if recovery_watch:
         recovery_watch.cancel()
         await asyncio.gather(recovery_watch, return_exceptions=True)
+    if colibri:
+        colibri.cancel()
+        await asyncio.gather(colibri, return_exceptions=True)
     notebook_move.cancel()
     if backfill_task:
         backfill_task.cancel()

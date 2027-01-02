@@ -1,0 +1,16 @@
+{
+  "name": "phi-colibri-bridge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bridge": "bun bridge.ts"
+  },
+  "dependencies": {
+    "@colibri-social/lib": "0.4.0",
+    "@colibri-social/sdk": "0.2.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.1.2"
+  }
+}

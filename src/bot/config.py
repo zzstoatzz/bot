@@ -165,6 +165,9 @@ class Settings(BaseSettings):
     noti_mcp_token: SecretStr | None = None
     noti_dm_enabled: bool = False
     typeahead_watch_enabled: bool = True
+    # Colibri group chat through colibri/bridge.ts (needs bun on PATH).
+    colibri_enabled: bool = False
+    colibri_state_path: str = "/data/colibri-state.json"
     platform_mcp_enabled: bool = False
     platform_mcp_host: str | None = None
     platform_mcp_url: HttpUrl | None = None

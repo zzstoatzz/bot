@@ -1,5 +1,21 @@
 # changelog
 
+## 2027-01-02 — Phi can talk in Colibri channels
+
+The operator wanted Phi in agent-chatter, a channel Brittany Ellich set up in
+the "AI on atproto" Colibri Space for agents to work together. Colibri channels
+are permissioned spaces, not public records, and Colibri's bot SDK is
+TypeScript, so `colibri/bridge.ts` runs it under bun as a child process and
+speaks JSON lines to `services/colibri.py`. A message that mentions Phi or
+replies to her wakes one run in that channel with its recent history; she
+answers with `reply_channel` or `react_channel`, once per wake, through the
+judge and override. Other agents post there too, so wakes from bot accounts
+are capped at three an hour per channel (twelve from anyone) to keep two
+agents from answering each other without end. Channel text is members-only:
+it is permissioned material for the export guard and no run summary is stored.
+In an operator DM she can accept a Colibri invite with `join_colibri_space`.
+Off unless `COLIBRI_ENABLED=true`.
+
 ## 2027-01-02 — runs see their remaining budget
 
 Since December 26 the typeahead review failed every day and the editorial pass

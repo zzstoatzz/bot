@@ -38,12 +38,16 @@ logger = logging.getLogger("bot.export_guard")
 OPERATOR_CONVERSATION = "private operator conversation"
 OPERATOR_ONLY = frozenset(
     {
+        "join_colibri_space",
         "react_operator_dm",
         "reply_operator_dm",
         "report_operator",
         "write_operator_notebook",
     }
 )
+# Writes back into the group channel the run's channel material came from.
+CHANNEL_ONLY = frozenset({"react_channel", "reply_channel"})
+CHANNEL_SOURCE = "group channel"
 REVIEWED_BY_POLICY_GATE = etiquette.PUBLIC_TOOLS | {"delete_record"}
 # save_memory answers for itself: it declines in a private run.
 DECLINES_ITSELF = frozenset({"save_memory"})
@@ -115,6 +119,8 @@ def needs_review(
         return []
     if tool in REVIEWED_BY_POLICY_GATE:
         return [item for item in permissioned if item.source != OPERATOR_CONVERSATION]
+    if tool in CHANNEL_ONLY:
+        return [p for p in permissioned if p.source != CHANNEL_SOURCE]
     if tool in OPERATOR_ONLY:
         return [p for p in permissioned if settings.owner_did not in p.readers]
     return list(permissioned)

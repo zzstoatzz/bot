@@ -21,3 +21,4 @@ logs/
 .DS_Store
 .vscode/
 .idea/
+colibri/node_modules/

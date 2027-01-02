@@ -45,3 +45,6 @@ scratch/
 .ci-cache/
 
 /web/.wrangler/
+
+# colibri bridge deps
+colibri/node_modules/

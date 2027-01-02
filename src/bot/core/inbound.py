@@ -194,3 +194,61 @@ def from_bsky_chat(message) -> InboundMessage | None:
         attachments=attachments,
         reply_to=getattr(reply, "id", "") or "",
     )
+
+
+# --- group channels (Colibri today) -----------------------------------------
+
+
+@dataclass
+class ChannelCapability:
+    """What Phi can do in the channel that woke her, with the senders bound.
+
+    `place` names the channel the way its members see it. One text reply per
+    wake; reactions only on messages she was shown.
+    """
+
+    surface: str
+    place: str
+    readers: str
+    reply_to: str
+    react_targets: frozenset[str]
+    send: Callable[[str, str], Awaitable[dict]]
+    react: Callable[[str, str], Awaitable[None]]
+    max_length: int
+    replied: bool = False
+
+
+def from_colibri(event: dict) -> InboundMessage | None:
+    """One `message` line from the Colibri bridge (`colibri/bridge.ts`)."""
+    uri, author, sent_at = (
+        event.get("uri"),
+        event.get("author_did"),
+        event.get("created_at"),
+    )
+    if not uri or not author or not sent_at:
+        return None
+    text = event.get("text") or ""
+    attachments = [Attachment(kind="file")] * int(event.get("attachments") or 0)
+    if not text and not attachments:
+        return None
+    references = []
+    if event.get("parent_uri"):
+        references.append(
+            Reference(
+                kind="record",
+                uri=event["parent_uri"],
+                author_did=event.get("parent_author_did") or "",
+                text=event.get("parent_text") or "",
+            )
+        )
+    return InboundMessage(
+        channel="colibri",
+        id=uri,
+        author=author,
+        sent=datetime.fromisoformat(sent_at).timestamp(),
+        text=text,
+        mentions=[Mention(did=did, text="") for did in event.get("mentions") or []],
+        references=references,
+        attachments=attachments,
+        reply_to=event.get("parent_uri") or "",
+    )

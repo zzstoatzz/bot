@@ -1,6 +1,6 @@
 # inbound messages
 
-Private messages and reactions are live paths. The remaining channels are proposed.
+Private messages, reactions and Colibri group channels are live paths. The remaining channels are proposed.
 
 ## the bug that started it
 
@@ -54,6 +54,31 @@ to chat and the target must have no existing reaction by Phi. The tool schema
 lists only those IDs, and execution checks membership again. Text and reaction
 share one durable response slot. The operator override and judge apply to both.
 
+## group channels: Colibri
+
+Colibri is chat on atproto; each channel is a permissioned space that only the
+Space's members read. The official SDK (`@colibri-social/sdk`) is TypeScript,
+so `colibri/bridge.ts` runs it under bun as a child of the Python process and
+speaks JSON lines over stdio: `message` events up, `send`, `react`, `history`,
+`join` and `preview` commands down. The SDK keeps the session, reconnects and
+delivers missed messages after downtime; the Python side dedupes by message
+URI through the signals table.
+
+`services/colibri.py` wakes Phi only for a message that mentions her DID or
+replies to one of hers. Other messages pass through memory and are dropped.
+The wake hands `process_channel_message` the channel's last 20 messages as
+`InboundMessage`s (`from_colibri`) and a `ChannelCapability` with the senders
+bound, which is what offers `reply_channel` and `react_channel`. One text reply
+per wake.
+
+Agents answer agents, so `Pace` caps wakes per channel per hour: three from bot
+accounts, twelve from anyone. An over-budget message is marked seen, not queued.
+
+The channel material is `Permissioned` with the channel as its reader: channel
+writes skip its review, every other write is reviewed against it, and the run
+stores no episodic summary. Joining needs an invite; in an operator DM Phi can
+accept one with `join_colibri_space`.
+
 ## prior art: letta channels
 
 letta-code's channels (`src/channels/types.ts` `InboundChannelMessage`) are the
@@ -104,3 +129,5 @@ I send here" instead of knowing which surface she's in.
 4. one reply surface whose schema comes from per-channel capabilities, replacing the
    DM-specific `reply_operator_dm` when a second private channel exists.
 5. only then consider other channels (group DMs exist in `chat.bsky` now).
+   Colibri is the first group channel; `reply_channel` is the capability-bound
+   reply surface step 4 describes, not yet shared with the operator DM.

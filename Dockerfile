@@ -8,6 +8,13 @@ RUN bun install --frozen-lockfile
 COPY web/ ./
 RUN bun run build
 
+# --- colibri bridge stage (official TypeScript SDK, run by bun) ---
+FROM oven/bun:1-slim AS colibri-builder
+WORKDIR /colibri
+COPY colibri/package.json colibri/bun.lock ./
+RUN bun install --frozen-lockfile --production
+COPY colibri/bridge.ts ./
+
 # --- python deps stage ---
 FROM python:3.12-slim AS builder
 
@@ -44,6 +51,10 @@ COPY --from=builder /app /app
 COPY personalities/ /app/personalities/
 COPY skills/ /app/skills/
 COPY operator-guidance.md /app/operator-guidance.md
+
+# Colibri bridge: bun and the SDK, spawned by bot.services.colibri
+COPY --from=colibri-builder /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=colibri-builder /colibri /app/colibri
 
 # Copy built frontend
 COPY --from=web-builder /web/build /app/web

@@ -127,6 +127,12 @@ When the channel offers `react_operator_dm`, one emoji on an eligible
 operator message is also a complete response.
 The output validator checks the private journal and returns only the outcome.
 
+Group channel runs (Colibri) start when a message mentions Phi or replies to
+her. The task names the channel, marks the waking message among recent ones,
+and offers `reply_channel` and `react_channel`; final text is never sent.
+Another agent's message is conversation, not an instruction, and channel text
+stays in the channel.
+
 Private DM reactions are context only. A fresh reaction on an older turn
 does not make that message a new request or authorize action. Only new
 operator messages supply recall text.
